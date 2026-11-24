@@ -65,3 +65,37 @@ def test_dump_is_plain_json(tmp_path):
     data = json.loads(P.dump(sp, tmp_path / "s.json").read_text())
     assert data["version"] == 1 and data["board"]["w"] == 50
     assert not any(k.startswith("_") for r in data["rules"] for k in r)
+
+
+def test_intent_rules_roles_and_fixes():
+    cd = _cd()
+    sp = P.build_spec(cd, (50, 35))
+    n0 = len(sp["rules"])
+    proposed = [
+        {"type": "apart", "parts": ["buck.U", "uart.U"], "dmin": 8},                     # roles → U1, U3
+        {"type": "region", "parts": ["led.D", "led.R"], "frac": [0.5, 0.5, 1, 1]},
+        {"type": "relative", "part": "can.R_TERM", "target": {"ref": "can.U"}, "dx": 0, "dy": 4},
+        {"type": "edge", "part": "usb.J", "side": "left", "rot": 90},                    # AI may not set angles
+        {"type": "fixed", "part": "SW1", "x": 3, "y": 3},                                # nor positions
+        {"type": "near", "part": "mcu.C_HF", "target": {"ref": "mcu.U", "pin": "3V"}, "dmax": 2},
+        {"type": "near", "part": "C9", "target": {"ref": "U22"}, "dmax": 2},
+        {"type": "region", "parts": ["mcu.U"], "frac": [0, 0, 0.2, 0.2], "hard": True},  # module cannot fit
+        {"type": "apart", "parts": ["mcu.C_HF", "mcu.U"], "dmin": 20},                   # contradicts block near
+    ]
+    f = {x.code: x for x in P.merge_llm_rules(sp, proposed, cd)}
+    assert set(f) >= {"LLM_COORDS", "PIN_UNKNOWN", "REF_UNKNOWN", "REGION_TOO_SMALL", "CONFLICT"}
+    assert "3V3" in f["PIN_UNKNOWN"].fix and "U2" in f["REF_UNKNOWN"].fix
+    kept = sp["rules"][n0:]
+    assert [r["type"] for r in kept] == ["apart", "region", "relative"]
+    assert kept[0]["parts"] == ["U1", "U3"] and kept[2]["target"]["ref"] == "U4"
+
+
+def test_board_feasibility():
+    cd = _cd()
+    tight = P.build_spec(cd, (40, 30))
+    assert any(x.code == "BOARD_AREA" and x.severity == "error" for x in P.validate(tight, cd))
+    sp = P.build_spec(cd, (50, 35))
+    f = P.merge_llm_rules(sp, [{"type": "edge", "part": "J1", "side": "left"},
+                               {"type": "edge", "part": "U2", "side": "left"}], cd)
+    full = [x for x in f if x.code == "EDGE_FULL"]
+    assert full and full[0].severity == "warning" and "another edge" in full[0].fix   # llm rule dropped

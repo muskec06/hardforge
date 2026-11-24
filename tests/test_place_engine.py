@@ -62,3 +62,20 @@ def test_board_intent_fixes_edges():
     assert edge["usb"] == "left" and edge["conn"] == "bottom"
     with pytest.raises(ValueError):
         E.build_geometry(_bm1(edges={"usb": "north"})[0], pin_net)
+
+
+@needs_lib
+def test_intent_rules_are_met_by_the_engine():
+    from hardforge.place import spec as P
+    cd, pin_net = _bm1()
+    sp = P.build_spec(cd, (50, 35))
+    f = P.merge_llm_rules(sp, [
+        {"type": "apart", "parts": ["buck.U", "uart.U"], "dmin": 8},
+        {"type": "region", "parts": ["led.D", "led.R"], "frac": [0.5, 0.5, 1, 1]},
+        {"type": "relative", "part": "can.R_TERM", "target": {"ref": "can.U"}, "dx": 0, "dy": 4, "tol": 3},
+    ], cd)
+    assert not [x for x in f if x.severity == "error"]
+    _, res = E.place(cd, pin_net, (50, 35), seeds=tuple(range(1, 9)), iters=120000, spec=sp)
+    intent = {x["rule"]: x for x in res.rule_report if x["rule"] in ("apart", "region", "relative")}
+    assert res.legal and set(intent) == {"apart", "region", "relative"}
+    assert all(x["ok"] for x in intent.values()), intent

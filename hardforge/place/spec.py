@@ -14,7 +14,9 @@ finding; block/derived rules that fail are bugs (errors).
 """
 from __future__ import annotations
 
+import difflib
 import json
+import math
 import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -24,7 +26,11 @@ from hardforge.circuit.library import default_library
 from hardforge.core.model import PinType
 
 SPEC_VERSION = 1
-RULE_TYPES = {"near", "hot_loop", "noisy", "edge", "ui", "diff_pair", "keepout", "fixed"}
+RULE_TYPES = {"near", "hot_loop", "noisy", "edge", "ui", "diff_pair", "keepout", "fixed",
+              "apart", "relative", "region"}
+# placement is the engine's job: an AI-proposed rule may not carry coordinates or angles
+COORD_KEYS = ("x", "y", "at", "pos", "rot", "rots", "angle")
+TRUSTED_COORDS = ("user", "mechanical")
 EDGES = ("top", "right", "bottom", "left")
 _GND = re.compile(r"^(/.*/)?(A|D|P)?GND\w*$|^VSS\w*$", re.I)
 _DIFF = [(re.compile(r"(.*?)(DP|D\+|_P)$", re.I), re.compile(r"(.*?)(DN|D-|_N)$", re.I)),
@@ -37,6 +43,54 @@ class Finding:
     code: str
     rule: str                # rule id or ""
     message: str
+    fix: Optional[str] = None    # what to change so the rule validates (for the AI architect)
+
+
+def _sugg(x, options, n=3) -> Optional[str]:
+    if x is None:
+        return None
+    m = difflib.get_close_matches(str(x), [str(o) for o in options], n=n, cutoff=0.5)
+    return f"did you mean: {', '.join(m)}?" if m else None
+
+
+def roles(compiled) -> dict[str, str]:
+    """Block-role names an AI may use instead of reference designators: 'buck.CHF' → 'C3'.
+    Designators are renumbered when the schematic changes; roles are stable."""
+    return {f"{p.instance}.{p.key}": ref for ref, p in compiled.parts.items()}
+
+
+def resolve_roles(rule: dict, compiled) -> dict:
+    """Replace block-role names by designators in part/parts/target.ref (unknown names stay,
+    so validation reports them with suggestions)."""
+    rm = roles(compiled)
+    fix = lambda x: rm.get(x, x) if isinstance(x, str) else x
+    r = dict(rule)
+    if "part" in r:
+        r["part"] = fix(r["part"])
+    if "parts" in r:
+        r["parts"] = [fix(x) for x in r["parts"]]
+    if isinstance(r.get("target"), dict):
+        r["target"] = {**r["target"], "ref": fix(r["target"].get("ref"))}
+    return r
+
+
+def _sizes(compiled) -> dict:
+    """ref → (w, h, along-edge extent) of the placement rect, from the real footprints."""
+    from hardforge.place.engine import build_geometry
+    out = {}
+    for g in build_geometry(compiled, {}):
+        w, h = g.rect[2] - g.rect[0], g.rect[3] - g.rect[1]
+        out[g.ref] = (w, h, g)
+    return out
+
+
+def region_rect(rule: dict, board: dict) -> Optional[tuple]:
+    if rule.get("rect"):
+        return tuple(float(v) for v in rule["rect"])
+    f = rule.get("frac")
+    if f and board.get("w") and board.get("h"):
+        return (f[0] * board["w"], f[1] * board["h"], f[2] * board["w"], f[3] * board["h"])
+    return None
 
 
 def is_ground(net: str) -> bool:
@@ -187,31 +241,47 @@ def derive_diff_pairs(nets: dict) -> list[tuple[str, str]]:
 
 # ---------------------------------------------------------------- validate
 def validate(spec: dict, compiled, strict_sources=("block:", "derived")) -> list[Finding]:
-    """Cross-check every rule against the netlist and the library. Rules from trusted
-    sources that fail are errors (our bug); llm/user rules that fail are dropped."""
+    """Cross-check every rule against the netlist, the library and the board. Rules from
+    trusted sources that fail are errors (our bug); llm/user rules that fail are dropped.
+    Every finding about a proposed rule carries a `fix` the AI architect can apply."""
     lib = default_library()
     pin_net = {(pr.ref, pr.pin): n for n, net in compiled.board.nets.items() for pr in net.nodes}
     edge_ok = {h.data.get("part") for h in compiled.hints if h.rule == "edge"}
     nets = set(compiled.board.nets)
+    board = spec.get("board", {}) or {}
+    W, H = board.get("w"), board.get("h")
+    names = list(compiled.parts) + list(roles(compiled))
     out: list[Finding] = []
     seen_target: dict[str, str] = {}
 
-    def bad(rule, code, msg):
+    def bad(rule, code, msg, fix=None):
         trusted = str(rule.get("source", "")).startswith(strict_sources)
-        out.append(Finding("error" if trusted else "warning", code, rule.get("id", ""), msg))
+        out.append(Finding("error" if trusted else "warning", code, rule.get("id", ""), msg, fix))
         rule["_invalid"] = True
+
+    def num(v, lo, hi):
+        return isinstance(v, (int, float)) and lo <= v <= hi
 
     for r in spec.get("rules", []):
         t = r.get("type")
+        src = str(r.get("source", ""))
         if t not in RULE_TYPES:
-            bad(r, "RULE_TYPE", f"unknown rule type '{t}'")
+            bad(r, "RULE_TYPE", f"unknown rule type '{t}'", _sugg(t, sorted(RULE_TYPES)))
+            continue
+        if not src.startswith(TRUSTED_COORDS + strict_sources) and (
+                t == "fixed" or any(k in r for k in COORD_KEYS)):
+            bad(r, "LLM_COORDS", f"{t} rule carries coordinates/angles {[k for k in COORD_KEYS if k in r]}",
+                "state intent only (edge side, region, apart, relative); the engine computes positions and "
+                "rotations — fixed positions come from the user or a mechanical drawing")
             continue
         refs = ([r["part"]] if r.get("part") else []) + list(r.get("parts", []))
         if r.get("target"):
             refs.append(r["target"].get("ref"))
         missing = [x for x in refs if x not in compiled.parts]
         if missing:
-            bad(r, "REF_UNKNOWN", f"no such part: {', '.join(map(str, missing))}")
+            bad(r, "REF_UNKNOWN", f"no such part: {', '.join(map(str, missing))}",
+                "; ".join(f"{m}: {_sugg(m, names) or 'use a designator or a block role like buck.CHF'}"
+                          for m in missing))
             continue
         if t == "near":
             tg = r.get("target")
@@ -219,18 +289,25 @@ def validate(spec: dict, compiled, strict_sources=("block:", "derived")) -> list
                 bad(r, "TARGET_MISSING", f"{r.get('part')}: target not resolvable ({r.get('why', '')})")
                 continue
             dmax = r.get("dmax")
-            if not isinstance(dmax, (int, float)) or not 0.1 <= dmax <= 60:
-                bad(r, "DMAX_RANGE", f"dmax {dmax!r} outside 0.1–60 mm")
+            if not num(dmax, 0.1, 60):
+                bad(r, "DMAX_RANGE", f"dmax {dmax!r} outside 0.1–60 mm", "dmax in mm, typically 1–10")
                 continue
             if tg.get("pin") is not None:
-                pd = lib.part(compiled.parts[tg["ref"]].part).pin(str(tg["pin"]))
+                part = lib.part(compiled.parts[tg["ref"]].part)
+                pd = part.pin(str(tg["pin"]))
                 if pd is None:
-                    bad(r, "PIN_UNKNOWN", f"{tg['ref']} has no pin '{tg['pin']}'")
+                    bad(r, "PIN_UNKNOWN", f"{tg['ref']} has no pin '{tg['pin']}'",
+                        _sugg(tg["pin"], [p.name for p in part.pins] + [p.number for p in part.pins])
+                        or f"pins: {', '.join(p.name for p in part.pins[:16])}")
                     continue
                 tnet = pin_net.get((tg["ref"], pd.number))
                 mine = {pin_net.get((r["part"], p.number)) for p in lib.part(compiled.parts[r["part"]].part).pins}
                 if tnet is None or tnet not in mine:
-                    bad(r, "NOT_CONNECTED", f"{r['part']} shares no net with {tg['ref']}.{pd.name} ({tnet})")
+                    on = sorted(f"{x}.{y}" for (x, y), n in pin_net.items()
+                                if n in mine and x == tg["ref"]) if mine else []
+                    bad(r, "NOT_CONNECTED", f"{r['part']} shares no net with {tg['ref']}.{pd.name} ({tnet})",
+                        f"{r['part']} connects to {tg['ref']} pins {', '.join(on)}" if on else
+                        f"{r['part']} is not connected to {tg['ref']}; pick a part on net {tnet}")
                     continue
                 if r["part"].startswith("C") and _pin_type(pd.type) == "power_in":
                     other = mine - {tnet}
@@ -241,22 +318,52 @@ def validate(spec: dict, compiled, strict_sources=("block:", "derived")) -> list
                 if key in seen_target and seen_target[key] != f"{tg['ref']}.{pd.number}" and r["part"].startswith("C"):
                     # a capacitor decouples one pin; the earlier (more trusted) rule wins
                     bad(r, "DECAP_TWO_PINS", f"{r['part']} already assigned to {seen_target[key]}, "
-                                             f"not {tg['ref']}.{pd.number}")
+                                             f"not {tg['ref']}.{pd.number}",
+                        f"drop this rule, or pick another capacitor on net {tnet}")
                     continue
                 seen_target[key] = f"{tg['ref']}.{pd.number}"
         elif t == "edge":
-            if r["part"] not in edge_ok and not str(r.get("source", "")).startswith("user"):
+            if r["part"] not in edge_ok and not src.startswith("user"):
                 ref = r["part"]
                 if not ref.startswith(("J", "P", "U", "ANT", "AE")):
-                    bad(r, "EDGE_NOT_CONNECTOR", f"{ref} is not a connector/module")
+                    bad(r, "EDGE_NOT_CONNECTOR", f"{ref} is not a connector/module",
+                        "edge rules are for connectors, modules with antennas and user-facing parts; "
+                        "use region for others")
                     continue
             if r.get("side") not in (None, *EDGES):
-                bad(r, "EDGE_SIDE", f"side '{r.get('side')}' not in {EDGES}")
+                bad(r, "EDGE_SIDE", f"side '{r.get('side')}' not in {EDGES}", _sugg(r.get("side"), EDGES))
         elif t == "diff_pair":
             if len(r.get("nets", [])) != 2 or any(n not in nets for n in r["nets"]):
-                bad(r, "NET_UNKNOWN", f"diff pair nets {r.get('nets')} not in the netlist")
+                bad(r, "NET_UNKNOWN", f"diff pair nets {r.get('nets')} not in the netlist",
+                    "; ".join(f"{n}: {_sugg(n, nets)}" for n in r.get("nets", []) if n not in nets))
         elif t == "noisy" and r.get("net") and not any(r["net"] == n or n.endswith("/" + r["net"]) for n in nets):
-            bad(r, "NET_UNKNOWN", f"noisy net '{r['net']}' not in the netlist")
+            bad(r, "NET_UNKNOWN", f"noisy net '{r['net']}' not in the netlist", _sugg(r["net"], nets))
+        elif t == "apart":
+            if len(r.get("parts", [])) != 2 or r["parts"][0] == r["parts"][1]:
+                bad(r, "PARTS_COUNT", "apart needs two different parts", '"parts": ["buck.U", "mcu.U"]')
+            elif not num(r.get("dmin"), 0.5, 100):
+                bad(r, "DMIN_RANGE", f"dmin {r.get('dmin')!r} outside 0.5–100 mm", "dmin in mm, e.g. 10")
+        elif t == "relative":
+            tg = r.get("target") or {}
+            if not r.get("part") or not tg.get("ref") or r["part"] == tg["ref"]:
+                bad(r, "PARTS_COUNT", "relative needs part and target.ref (different parts)")
+            elif not (num(r.get("dx", 0), -200, 200) and num(r.get("dy", 0), -200, 200)) or \
+                    (W and H and (abs(r.get("dx", 0)) > W or abs(r.get("dy", 0)) > H)):
+                bad(r, "OFFSET_RANGE", f"offset ({r.get('dx')}, {r.get('dy')}) larger than the board",
+                    "dx/dy are centre-to-centre mm, within the board size")
+            elif not num(r.get("tol", 2.0), 0.5, 50):
+                bad(r, "TOL_RANGE", f"tol {r.get('tol')!r} outside 0.5–50 mm")
+        elif t == "region":
+            rc = region_rect(r, board)
+            if rc is None:
+                bad(r, "REGION_RECT", "region needs rect [x0,y0,x1,y1] mm or frac [0..1] with a board size",
+                    '"frac": [0, 0, 0.5, 1] is the left half')
+            elif not (0 <= rc[0] < rc[2] and 0 <= rc[1] < rc[3]) or (W and H and (rc[2] > W + 1e-6 or rc[3] > H + 1e-6)):
+                bad(r, "REGION_RECT", f"region {[round(v, 1) for v in rc]} is reversed or outside the board",
+                    "x0 < x1, y0 < y1, inside the board")
+            elif not r.get("parts"):
+                bad(r, "PARTS_COUNT", "region needs parts")
+    _check_geometry(spec, compiled, out, bad)
     # coverage: decoupling caps without any rule (an LLM that forgot one)
     have = {r["part"] for r in spec.get("rules", []) if r.get("type") == "near" and not r.get("_invalid")}
     for c in derive_decoupling(compiled, pin_net):
@@ -265,12 +372,100 @@ def validate(spec: dict, compiled, strict_sources=("block:", "derived")) -> list
     return out
 
 
+GAP = 0.25
+
+
+def _check_geometry(spec, compiled, out, bad) -> None:
+    """Feasibility before placement: area, edge length, region capacity, and apart rules
+    that near/relative chains make impossible."""
+    board = spec.get("board", {}) or {}
+    W, H = board.get("w"), board.get("h")
+    rules = [r for r in spec.get("rules", []) if not r.get("_invalid")]
+    sz = _sizes(compiled)
+    if W and H:
+        area = sum((w + GAP) * (h + GAP) for w, h, _ in sz.values())
+        use = area / (W * H)
+        if use > 0.9:
+            out.append(Finding("error", "BOARD_AREA", "", f"courtyards need {area:.0f} mm² = {100 * use:.0f}% of "
+                               f"{W:g}×{H:g} mm; placement cannot fit",
+                               f"board ≥ {math.sqrt(area / 0.8):.0f}×{math.sqrt(area / 0.8):.0f} mm equivalent, "
+                               "two-sided assembly, or smaller packages"))
+        elif use > 0.82:
+            out.append(Finding("warning", "BOARD_DENSE", "", f"courtyards fill {100 * use:.0f}% of the board; "
+                               "placement may fail or routing get tight"))
+        # edges: parts assigned to one side must fit along it
+        along: dict[str, list] = {}
+        for r in rules:
+            if r["type"] == "edge" and r.get("side") and r.get("part") in sz:
+                w, h, g = sz[r["part"]]
+                along.setdefault(r["side"], []).append((r, w if g.out_dir in ("+y", "-y") else h))
+        for side, items in along.items():
+            length = (W if side in ("top", "bottom") else H) - 1.0
+            need = sum(v + GAP for _, v in items)
+            if need > length:
+                worst = max(items, key=lambda x: str(x[0].get("source", "")).startswith(("llm", "user")))[0]
+                bad(worst, "EDGE_FULL", f"{side} edge: {', '.join(x[0]['part'] for x in items)} need "
+                    f"{need:.1f} mm of {length:.1f} mm", "move one connector to another edge")
+    for r in rules:
+        if r["type"] == "region" and not r.get("_invalid"):
+            rc = region_rect(r, board)
+            if rc is None:
+                continue
+            need = sum((sz[p][0] + GAP) * (sz[p][1] + GAP) for p in r["parts"] if p in sz) * 1.3
+            have = (rc[2] - rc[0]) * (rc[3] - rc[1])
+            if need > have:
+                msg = f"region {[round(v, 1) for v in rc]} holds {have:.0f} mm², its parts need ~{need:.0f} mm²"
+                if r.get("hard"):
+                    bad(r, "REGION_TOO_SMALL", msg, "enlarge the region or make it soft (hard: false)")
+                else:
+                    out.append(Finding("warning", "REGION_TIGHT", r.get("id", ""), msg, "enlarge the region"))
+    # apart vs chains of near/relative: an upper bound on centre distance
+    def half_diag(p):
+        return math.hypot(sz[p][0], sz[p][1]) / 2 if p in sz else 0.0
+    adj: dict[str, list] = {}
+    for r in rules:
+        if r.get("_invalid"):
+            continue
+        if r["type"] == "near" and r.get("target"):
+            a, b, ub = r["part"], r["target"]["ref"], r["dmax"] + half_diag(r["part"]) + half_diag(r["target"]["ref"])
+        elif r["type"] == "relative":
+            a, b = r["part"], r["target"]["ref"]
+            ub = math.hypot(r.get("dx", 0), r.get("dy", 0)) + r.get("tol", 2.0)
+        else:
+            continue
+        adj.setdefault(a, []).append((b, ub))
+        adj.setdefault(b, []).append((a, ub))
+    for r in rules:
+        if r["type"] == "apart" and not r.get("_invalid"):
+            a, b = r["parts"]
+            ub = _shortest(adj, a, b)
+            if ub < r["dmin"]:
+                bad(r, "CONFLICT", f"apart {a}–{b} needs ≥ {r['dmin']:g} mm but near/relative rules keep them "
+                    f"within ~{ub:.1f} mm", "relax dmin, or the near/relative rules linking them")
+
+
+def _shortest(adj, s, t) -> float:
+    import heapq
+    dist, pq = {s: 0.0}, [(0.0, s)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if u == t:
+            return d
+        if d > dist.get(u, 1e18):
+            continue
+        for v, w in adj.get(u, []):
+            if d + w < dist.get(v, 1e18):
+                dist[v] = d + w
+                heapq.heappush(pq, (d + w, v))
+    return float("inf")
+
+
 def merge_llm_rules(spec: dict, rules: list[dict], compiled, source: str = "llm") -> list[Finding]:
     """Add proposed rules (from the AI architect or the user), validate them, keep only
     the valid ones. Returns all findings."""
     base = len(spec["rules"])
     for i, r in enumerate(rules):
-        r = dict(r)
+        r = resolve_roles(r, compiled)
         r["source"] = source
         r["id"] = f"{source}{i + 1}"
         spec["rules"].append(r)

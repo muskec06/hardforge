@@ -172,7 +172,7 @@ def build_geometry(compiled, pin_net: dict, envelope_margin: float = 0.5, spec: 
 # ---------------------------------------------------------------- rules
 @dataclass
 class Rule:
-    kind: str                   # near | hot_loop | noisy
+    kind: str                   # near | hot_loop | noisy | apart | relative | region
     parts: list[int]
     target: Optional[tuple[int, str]] = None      # (part index, pin number) for near
     max_mm: float = 0.0
@@ -180,6 +180,7 @@ class Rule:
     label: str = ""
     weight: float = 1.0
     source: str = ""
+    extra: dict = field(default_factory=dict)     # apart: dmin; relative: dx, dy, tol; region: rect, hard
 
 
 def build_rules(compiled, geos: list[Geo], notes: list[str], spec: Optional[dict] = None) -> list[Rule]:
@@ -204,7 +205,35 @@ def build_rules(compiled, geos: list[Geo], notes: list[str], spec: Optional[dict
             ps = [idx[x] for x in r.get("parts", []) if x in idx]
             rules.append(Rule(t, ps, net=r.get("net", ""), label=f"{t} " + "/".join(r.get("parts", [])),
                               weight=float(r.get("weight", 1.0)), source=src))
+        elif t == "apart":
+            a, b = r["parts"]
+            rules.append(Rule("apart", [idx[a], idx[b]], label=f"{a}↔{b} ≥{r['dmin']:g}mm",
+                              weight=float(r.get("weight", 1.0)), source=src, extra={"dmin": float(r["dmin"])}))
+        elif t == "relative":
+            a, b = r["part"], r["target"]["ref"]
+            dx, dy, tol = float(r.get("dx", 0)), float(r.get("dy", 0)), float(r.get("tol", 2.0))
+            rules.append(Rule("relative", [idx[a]], (idx[b], ""), label=f"{a}−{b} = ({dx:g},{dy:g})±{tol:g}mm",
+                              weight=float(r.get("weight", 1.0)), source=src, extra={"dx": dx, "dy": dy, "tol": tol}))
+        elif t == "region":
+            from hardforge.place.spec import region_rect
+            rc = region_rect(r, spec.get("board", {}) or {})
+            ps = [idx[x] for x in r.get("parts", []) if x in idx]
+            if rc is None or not ps:
+                notes.append(f"{r.get('id')}: region without a rect/board size, skipped")
+                continue
+            rules.append(Rule("region", ps, label=f"region {'/'.join(r['parts'])} in {[round(v, 1) for v in rc]}",
+                              weight=float(r.get("weight", 1.0)), source=src,
+                              extra={"rect": rc, "hard": bool(r.get("hard"))}))
     return rules
+
+
+def _centre(a):
+    return (a[0] + a[2]) / 2, (a[1] + a[3]) / 2
+
+
+def _beyond(a, rc) -> float:
+    """How far rect a sticks out of rect rc (mm, summed over sides)."""
+    return max(0.0, rc[0] - a[0]) + max(0.0, a[2] - rc[2]) + max(0.0, rc[1] - a[1]) + max(0.0, a[3] - rc[3])
 
 
 # ---------------------------------------------------------------- engine
@@ -412,7 +441,20 @@ class Placer:
                     for k in self.antennas(e, s):
                         c += max(0.0, self.ANT_MM - rect_dist(a, k))
             return self.W_NOISY * c
+        if r.kind == "apart":
+            d = rect_dist(self.rect(r.parts[0], s), self.rect(r.parts[1], s))
+            return r.weight * self.W_NEAR * max(0.0, r.extra["dmin"] - d)
+        if r.kind == "relative":
+            return r.weight * self.W_NEAR * 0.5 * max(0.0, self.rel_err(r, s) - r.extra["tol"])
+        if r.kind == "region":
+            over = sum(_beyond(self.rect(i, s), r.extra["rect"]) for i in r.parts)
+            return (self.W_OUT * self.hard if r.extra["hard"] else r.weight * self.W_NEAR * 0.5) * over
         return 0.0
+
+    def rel_err(self, r: Rule, s) -> float:
+        ax, ay = _centre(self.rect(r.parts[0], s))
+        bx, by = _centre(self.rect(r.target[0], s))
+        return math.hypot(ax - bx - r.extra["dx"], ay - by - r.extra["dy"])
 
     def total(self, s) -> float:
         c = sum(self.net_cost(n, s) for n in self.nets)
@@ -689,6 +731,18 @@ class Placer:
                 cs = [self.rect(i, s) for i in r.parts]
                 span = max(c[2] for c in cs) - min(c[0] for c in cs) + max(c[3] for c in cs) - min(c[1] for c in cs)
                 out.append({"rule": "hot_loop", "label": r.label, "span_mm": round(span, 2), "ok": True})
+            elif r.kind == "apart":
+                d = rect_dist(self.rect(r.parts[0], s), self.rect(r.parts[1], s))
+                out.append({"rule": "apart", "label": r.label, "value_mm": round(d, 2), "min_mm": r.extra["dmin"],
+                            "ok": d >= r.extra["dmin"] - 1e-6})
+            elif r.kind == "relative":
+                e = self.rel_err(r, s)
+                out.append({"rule": "relative", "label": r.label, "error_mm": round(e, 2), "tol_mm": r.extra["tol"],
+                            "ok": e <= r.extra["tol"] + 1e-6})
+            elif r.kind == "region":
+                over = max(_beyond(self.rect(i, s), r.extra["rect"]) for i in r.parts)
+                out.append({"rule": "region", "label": r.label, "outside_mm": round(over, 2),
+                            "hard": r.extra["hard"], "ok": over <= 1e-6})
         return out
 
     def result(self, s, seed) -> Result:

@@ -235,7 +235,7 @@ def cmd_pcb(args) -> int:
     pspec.dump(sp, out_dir / f"{design.name}.placement_spec.json")
     if any(f.severity == "error" for f in spec_findings):
         for f in spec_findings:
-            print(f"{_SEV_ICON.get(f.severity, '•')} spec {f.code}: {f.message}")
+            print(f"{_SEV_ICON.get(f.severity, '•')} spec {f.code}: {f.message}" + (f"  → {f.fix}" if f.fix else ""))
         print("Yerleşim kuralları geçersiz; kart yazılmadı.")
         return 1
     r = write_pcb(cd, pcb, size=size, fab=args.fab or design.board.fab, pin_nets=pin_nets, placer=args.placer,
@@ -291,7 +291,7 @@ def cmd_pcb(args) -> int:
     print(f"Kurallar: {len(sp['rules'])} (blok {src['block']}, türetilmiş {src['derived']}, "
           f"LLM {src['llm']}, kullanıcı {src['user']}) → {out_dir / (design.name + '.placement_spec.json')}")
     for f in spec_findings:
-        print(f"  {_SEV_ICON.get(f.severity, '•')} spec {f.code}: {f.message}")
+        print(f"  {_SEV_ICON.get(f.severity, '•')} spec {f.code}: {f.message}" + (f"  → {f.fix}" if f.fix else ""))
     print(f"İnceleme: {rv['passed']}/{rv['total']} kontrol (puan {rv['score']})  " +
           "  ".join(f"{k} {v['ok']}/{v['total']}" for k, v in rv["summary"].items()))
     for c in rv["checks"]:

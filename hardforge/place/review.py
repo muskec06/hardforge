@@ -13,6 +13,7 @@ Rules (docs/benchmarks/BM1_esp32s3_can.md):
   6 UI_ACCESS        buttons/LEDs on the top side
   + EDGE_CONNECTOR   connectors flush with a board edge, facing out
   + ANTENNA_KEEPOUT  antenna at the board edge, no part inside its on-board keep-out
+  + APART / RELATIVE / REGION  intent rules from the AI architect or the user
 """
 from __future__ import annotations
 
@@ -168,8 +169,44 @@ def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
             detail += "; keep-out boş" if not inside else f"; keep-out içinde: {', '.join(sorted(set(inside)))}"
         checks.append(Check(code, ok, detail, [ref]))
 
+    # intent rules (AI architect / user): apart, relative, region — courtyard boxes on the board
+    def box(ref):
+        return _bbox(fps[ref]["crt"]) or world(ref, geo[ref].rect)
+
+    from hardforge.place.spec import region_rect
+    for rr in rules:
+        t, tag = rr["type"], f" [{rr.get('source')}]"
+        if t == "apart" and all(p in fps for p in rr["parts"]):
+            a, c = rr["parts"]
+            d = rect_dist(box(a), box(c))
+            checks.append(Check("APART", d >= rr["dmin"] - 1e-6, f"{a} ↔ {c}: {d:.1f} mm (≥ {rr['dmin']:g}){tag}", [a, c]))
+        elif t == "relative" and rr["part"] in fps and rr["target"]["ref"] in fps:
+            a, c = rr["part"], rr["target"]["ref"]
+            (ax, ay), (cx, cy) = [((q[0] + q[2]) / 2, (q[1] + q[3]) / 2) for q in (box(a), box(c))]
+            e = ((ax - cx - rr.get("dx", 0)) ** 2 + (ay - cy - rr.get("dy", 0)) ** 2) ** 0.5
+            tol = rr.get("tol", 2.0)
+            checks.append(Check("RELATIVE", e <= tol + 1e-6,
+                                f"{a} − {c} = ({ax - cx:.1f}, {ay - cy:.1f}) mm, hedef ({rr.get('dx', 0):g}, "
+                                f"{rr.get('dy', 0):g}) ± {tol:g}{tag}", [a, c]))
+        elif t == "region":
+            rc = region_rect(rr, {"w": X1 - X0, "h": Y1 - Y0})
+            if rc is None:
+                continue
+            rc = (rc[0] + X0, rc[1] + Y0, rc[2] + X0, rc[3] + Y0)
+            out_ = []
+            for p in rr["parts"]:
+                if p in fps:
+                    q = box(p)
+                    o = max(0.0, rc[0] - q[0]) + max(0.0, q[2] - rc[2]) + max(0.0, rc[1] - q[1]) + max(0.0, q[3] - rc[3])
+                    if o > 0.05:
+                        out_.append(f"{p} {o:.1f} mm")
+            checks.append(Check("REGION", not out_, f"{'/'.join(rr['parts'])} bölgede" if not out_ else
+                                f"bölge dışında: {', '.join(out_)}" + ("" if rr.get("hard") else " (yumuşak)") + tag,
+                                list(rr["parts"])))
+
     order = ["LAYER_BUDGET", "SINGLE_SIDE", "DECAP_PROXIMITY", "BUCK_HOT_LOOP", "NOISY_KEEPOUT", "UI_ACCESS",
-             "EDGE_CONNECTOR", "ANTENNA_KEEPOUT", "NEAR"]
+             "EDGE_CONNECTOR", "ANTENNA_KEEPOUT", "NEAR",
+             "APART", "RELATIVE", "REGION"]
     checks.sort(key=lambda c: order.index(c.code))
     summary = {}
     for c in checks:
