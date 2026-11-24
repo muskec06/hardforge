@@ -150,6 +150,41 @@ def cmd_compile(args) -> int:
     return 1 if s["error"] else 0
 
 
+def cmd_libcheck(args) -> int:
+    from hardforge.circuit.library import default_library
+    from hardforge.eda.kicad_lib import footprint_dir, symbol_dir, validate_library
+    if symbol_dir() is None or footprint_dir() is None:
+        print("hata: KiCad kütüphaneleri bulunamadı (HARDFORGE_KICAD_SYMBOLS / _FOOTPRINTS ayarlayın)",
+              file=sys.stderr)
+        return 2
+    res = validate_library(default_library())
+    if args.json:
+        print(json.dumps({k: [f.to_dict() for f in v] for k, v in res.items()}, indent=2, ensure_ascii=False))
+    else:
+        for key, fs in res.items():
+            worst = "error" if any(f.severity == "error" for f in fs) else \
+                    "warning" if any(f.severity == "warning" for f in fs) else "ok"
+            print(f"{_SEV_ICON.get(worst, '✓')} {key}")
+            for f in fs:
+                if f.severity != "info" or args.verbose:
+                    print(f"    {f.severity.upper():7} {f.code:18} {f.message}")
+    n_err = sum(f.severity == "error" for fs in res.values() for f in fs)
+    if not args.json:
+        print(f"\n{len(res)} parça, {n_err} hata  (kütüphane: {symbol_dir()})")
+    return 1 if n_err else 0
+
+
+def cmd_libpins(args) -> int:
+    from hardforge.eda.kicad_lib import load_symbol, official_pin_lines
+    sym = load_symbol(args.lib_id)
+    if sym is None:
+        print(f"hata: sembol bulunamadı: {args.lib_id}", file=sys.stderr)
+        return 2
+    print(f"# {sym.lib_id}  footprint: {sym.properties.get('Footprint', '')}")
+    print("pins: [" + ", ".join(f'"{l}"' for l in official_pin_lines(args.lib_id)) + "]")
+    return 0
+
+
 def _later(step: str):
     def run(args) -> int:
         print(f"Bu komut yol haritasında {step} adımında gelecek (docs/ROADMAP.md).")
@@ -181,6 +216,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--out", help="çıktı klasörü (varsayılan: tasarımın yanında out/)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_compile)
+    p = sub.add_parser("libcheck", help="katalogu resmi KiCad sembol/footprint kütüphanesiyle doğrula")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("-v", "--verbose", action="store_true", help="bilgi notlarını da göster")
+    p.set_defaults(fn=cmd_libcheck)
+    p = sub.add_parser("libpins", help="resmi sembolden katalog pin satırları üret")
+    p.add_argument("lib_id", help="ör. Interface_USB:CP2104")
+    p.set_defaults(fn=cmd_libpins)
     add("bom", _later("B5"), "sipariş edilebilir BOM")
     add("spice", _later("D"), "ngspice simülasyonu")
     add("run", _later("E"), "tüm pipeline")

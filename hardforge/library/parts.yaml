@@ -128,13 +128,13 @@ LED:
   pins: ["1 K passive", "2 A passive"]
 
 Conn_01x02:
-  symbol: Connector:Conn_01x02
+  symbol: Connector_Generic:Conn_01x02
   footprint: Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical
   prefix: J
   pins: ["1 Pin_1 passive", "2 Pin_2 passive"]
 
 Conn_01x06:
-  symbol: Connector:Conn_01x06
+  symbol: Connector_Generic:Conn_01x06
   footprint: Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical
   prefix: J
   pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive", "4 Pin_4 passive", "5 Pin_5 passive", "6 Pin_6 passive"]
@@ -145,3 +145,111 @@ Screw_Terminal_01x03:
   prefix: J
   description: 3 pinli vidalı klemens, 5.08 mm, 250V/13.5A
   pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive"]
+
+# ---- BM1 parçaları (pin tabloları `hardforge libpins` ile resmi KiCad 9 sembolünden üretildi) ----
+ESP32-S3-WROOM-1:
+  symbol: RF_Module:ESP32-S3-WROOM-1
+  footprint: "RF_Module:ESP32-S3-WROOM-1"
+  prefix: U
+  mpn: ESP32-S3-WROOM-1-N8
+  description: Wi-Fi/BLE MCU modülü, 8MB flash, PCB anten (anten bölgesi keep-out ister)
+  pins: ["1 GND power_in", "2 3V3 power_in", "3 EN input", "4 IO4 bidirectional", "5 IO5 bidirectional", "6 IO6 bidirectional", "7 IO7 bidirectional", "8 IO15 bidirectional", "9 IO16 bidirectional", "10 IO17 bidirectional", "11 IO18 bidirectional", "12 IO8 bidirectional", "13 USB_D- bidirectional", "14 USB_D+ bidirectional", "15 IO3 bidirectional", "16 IO46 bidirectional", "17 IO9 bidirectional", "18 IO10 bidirectional", "19 IO11 bidirectional", "20 IO12 bidirectional", "21 IO13 bidirectional", "22 IO14 bidirectional", "23 IO21 bidirectional", "24 IO47 bidirectional", "25 IO48 bidirectional", "26 IO45 bidirectional", "27 IO0 bidirectional", "28 IO35 bidirectional", "29 IO36 bidirectional", "30 IO37 bidirectional", "31 IO38 bidirectional", "32 IO39 bidirectional", "33 IO40 bidirectional", "34 IO41 bidirectional", "35 IO42 bidirectional", "36 RXD0 bidirectional", "37 TXD0 bidirectional", "38 IO2 bidirectional", "39 IO1 bidirectional", "40 GND passive", "41 GND passive"]
+
+CP2104:
+  symbol: Interface_USB:CP2104
+  footprint: "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm"
+  prefix: U
+  mpn: CP2104-F03-GMR
+  description: USB–UART köprüsü, dahili 3.3V regülatör
+  pins: ["1 nRI input", "2 GND power_in", "3 D+ bidirectional", "4 D- bidirectional", "5 VIO power_in", "6 VDD power_in", "7 REGIN power_in", "8 VBUS input", "9 nRST bidirectional", "10 NC no_connect", "11 GPIO.3 bidirectional", "12 RS485/GPIO.2 bidirectional", "13 RXT/GPIO.1 bidirectional", "14 TXT/GPIO.0 bidirectional", "15 nSUSPEND output", "16 VPP passive", "17 SUSPEND output", "18 nCTS input", "19 nRTS output", "20 RXD input", "21 TXD output", "22 nDSR input", "23 nDTR output", "24 nDCD input", "25 GND passive"]
+
+LMR36510:
+  symbol: Regulator_Switching:LMR36510ADDA
+  footprint: "Package_SO:Texas_HTSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias"
+  prefix: U
+  mpn: LMR36510ADDAR
+  description: Senkron buck, 4.2–65V giriş, 1A, ayarlanabilir çıkış
+  pins: ["1 PGND power_in", "2 VIN power_in", "3 EN input", "4 PG open_collector", "5 FB input", "6 VCC power_out", "7 BOOT input", "8 SW output", "9 PAD power_in"]
+
+SN65HVD230:
+  symbol: Interface_CAN_LIN:SN65HVD230
+  footprint: "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+  prefix: U
+  mpn: SN65HVD230DR
+  description: 3.3V CAN transceiver
+  pins: ["1 D input", "2 GND power_in", "3 VCC power_in", "4 R output", "5 Vref output", "6 CANL bidirectional", "7 CANH bidirectional", "8 Rs input"]
+
+NUP2105L:
+  symbol: Power_Protection:NUP2105L
+  footprint: "Package_TO_SOT_SMD:SOT-23"
+  prefix: D
+  mpn: NUP2105LT1G
+  description: CAN hattı çift TVS/ESD koruma
+  pins: ["1 K passive", "2 K passive", "3 A passive"]
+
+USB_C_16P:
+  symbol: Connector:USB_C_Receptacle_USB2.0_16P
+  footprint: "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+  prefix: J
+  mpn: TYPE-C-31-M-12
+  description: USB 2.0 Type-C dişi, 16 pin, SMD
+  pins: ["A1 GND passive", "A12 GND passive", "A4 VBUS passive", "A5 CC1 bidirectional", "A6 D+ bidirectional", "A7 D- bidirectional", "A8 SBU1 bidirectional", "A9 VBUS passive", "B1 GND passive", "B12 GND passive", "B4 VBUS passive", "B5 CC2 bidirectional", "B6 D+ bidirectional", "B7 D- bidirectional", "B8 SBU2 bidirectional", "B9 VBUS passive", "S1 SHIELD passive"]
+
+USBLC6-2SC6:
+  symbol: Power_Protection:USBLC6-2SC6
+  footprint: "Package_TO_SOT_SMD:SOT-23-6"
+  prefix: D
+  mpn: USBLC6-2SC6
+  description: USB D+/D- ESD koruma
+  pins: ["1 I/O1 passive", "2 GND passive", "3 I/O2 passive", "4 I/O2 passive", "5 VBUS passive", "6 I/O1 passive"]
+
+SS110:
+  symbol: Diode:SS110
+  footprint: "Diode_SMD:D_SMA"
+  prefix: D
+  mpn: SS110
+  description: 1A 100V Schottky, ters polarite koruma
+  pins: ["1 K passive", "2 A passive"]
+
+SMAJ24A:
+  symbol: Diode:SMAJ24A
+  footprint: "Diode_SMD:D_SMA"
+  prefix: D
+  mpn: SMAJ24A
+  description: 24V tek yönlü TVS, 400W (araç girişi)
+  pins: ["1 A1 passive", "2 A2 passive"]
+
+Fuse_1206:
+  symbol: Device:Fuse
+  footprint: "Fuse:Fuse_1206_3216Metric"
+  prefix: F
+  description: SMD sigorta 1206 (değer bloktan)
+  pins: ["1 ~ passive", "2 ~ passive"]
+
+L_SRN6045:
+  symbol: Device:L
+  footprint: "Inductor_SMD:L_Bourns_SRN6045TA"
+  prefix: L
+  description: Güç bobini 6x6 mm (değer bloktan)
+  pins: ["1 1 passive", "2 2 passive"]
+
+SW_Push_TL3342:
+  symbol: Switch:SW_Push
+  footprint: "Button_Switch_SMD:SW_SPST_TL3342"
+  prefix: SW
+  description: SMD tact buton (BOOT/EN)
+  pins: ["1 1 passive", "2 2 passive"]
+
+Screw_Terminal_01x05_3.5:
+  symbol: Connector:Screw_Terminal_01x05
+  footprint: "TerminalBlock_Phoenix:TerminalBlock_Phoenix_PT-1,5-5-3.5-H_1x05_P3.50mm_Horizontal"
+  prefix: J
+  description: 5 pin vidalı klemens, 3.5 mm
+  pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive", "4 Pin_4 passive", "5 Pin_5 passive"]
+
+SolderJumper_2_Open:
+  symbol: Jumper:SolderJumper_2_Open
+  footprint: "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"
+  prefix: JP
+  description: Lehim köprüsü (CAN 120Ω sonlandırma seçimi)
+  pins: ["1 A passive", "2 B passive"]
