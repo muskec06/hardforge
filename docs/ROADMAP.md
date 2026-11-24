@@ -16,6 +16,7 @@ yerleşimi zayıf (bkz. `docs/benchmarks/BM1_esp32s3_can.md`). **Farkımız yerl
 | İz genişliği | Şimdilik IPC-2221 (dış katmanda temkinli); IPC-2152 katman yığını verisiyle M2'de |
 | Kart–şema bağı | Kart net adları KiCad'in şemadan türettiği adlarla yazılır (`pin_nets`); DRC `--schematic-parity` 0 olmalı |
 | Üretim uyarlaması | Fab sınırının altındaki termal via'lar (ör. ESP32 0.2 mm) sınıra büyütülür ve raporlanır; diğer delikler uyarı |
+| Yerleşim kuralları | Tek belge: `PlacementSpec` (`place/spec.py`), her kuralın kaynağı var (block/derived/llm/user). LLM kural önerir, koordinat üretmez; doğrulayıcıdan geçmeyen LLM kuralı atılır |
 | Şema stili (M1) | Bağlantılar net etiketiyle; blok içi tel çizimi M1 sonrası. Tek sayfa + blok çerçeveleri; sığmayan tasarımlar için hiyerarşik sayfalar ileride |
 
 ## Mimari ilkeler
@@ -67,6 +68,9 @@ göre gruplama, blok içi tel çizimi, OBD2 pin notu (metin) yazımı.
 | ✔ | **BM1 yerleşim karşılaştırması** (Vector'ün 6 zayıf noktasında 0 ihlal) |
 
 ## M3 — Yönlendirme ve üretim
+**M3.0 ✅ Rotalanabilirlik kontrolü** (`hardforge/route/grid.py`): 2 katman ızgara (adım = iz + açıklık), A* + PathFinder,
+anten keep-out'u, GND dökümle (pad başına via yeri kontrolü). BM1 50×35: 73/73 bağlantı, taşma 0; alt katman payı %10'a
+zorlansa da rotalanıyor (via 63→124). 46×32'de sınır yerleşim (doluluk %88), rotalama değil.
 Kritik ağların önce yönlendirilmesi (buck sıcak döngüsü, güç, USB diferansiyel çifti, CAN),
 akıma göre iz genişliği, GND dökümü, kalanı Freerouting (DSN/SES); `kicad-cli` DRC + otomatik düzeltme
 döngüsü; Gerber/drill/BOM/CPL; JLCPCB kabul testi. ✔ BM1 tam akış ve süre ölçümü.

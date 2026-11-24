@@ -243,6 +243,13 @@ def cmd_pcb(args) -> int:
     from hardforge.eda.kicad_pcb import load_fab
     from hardforge.place.review import review
     rv = review(pcb, cd, load_fab(args.fab or design.board.fab), spec=sp)
+    route = None
+    if not args.no_route_check and r.fits:
+        from hardforge.route.grid import antenna_keepouts, check
+        ko = antenna_keepouts(pcb, cd, sp)
+        route = check(pcb, load_fab(args.fab or design.board.fab), ko)
+        preview_svg(pcb, out_dir / f"{design.name}.routecheck.svg", routes=route.paths, keepouts=ko,
+                    title=f"rotalanabilirlik {route.routed}/{route.connections}")
     marks = {}
     for c in rv["checks"]:
         if not c["ok"]:
@@ -254,6 +261,10 @@ def cmd_pcb(args) -> int:
               "fits": r.fits, "courtyard_utilisation": round(r.utilisation, 3), "warnings": r.warnings,
               "fab_adaptations": r.adaptations, "preview": str(prev),
               "placement": r.placement, "review": rv,
+              "route_check": None if route is None else {
+                  "routed": route.routed, "connections": route.connections, "failed": route.failed,
+                  "overflow_cells": route.overflow_cells, "length_mm": route.length_mm, "vias": route.vias,
+                  "bottom_share": route.bottom_share, "gnd_pads_without_via_room": route.gnd_pads_without_via_room},
               "spec": {"rules": len(sp["rules"]), "findings": [vars(f) for f in spec_findings],
                        "sources": {k: sum(1 for x in sp["rules"] if x.get("source", "").split(":")[0] == k)
                                    for k in ("block", "derived", "llm", "user")}}}
@@ -265,7 +276,8 @@ def cmd_pcb(args) -> int:
         report["parity"] = [v["description"] for v in d["schematic_parity"]]
         report["svg"] = str(kicad_cli.export_pcb_svg(pcb, out_dir / f"{design.name}.pcb.svg"))
         errors = [v for v in d["violations"] if v["severity"] == "error"]
-        rc = 1 if d["schematic_parity"] or errors or not r.fits or rv["passed"] < rv["total"] else 0
+        rc = 1 if (d["schematic_parity"] or errors or not r.fits or rv["passed"] < rv["total"]
+                   or (route is not None and not route.ok)) else 0
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
         return rc
@@ -285,6 +297,14 @@ def cmd_pcb(args) -> int:
     for c in rv["checks"]:
         if not c["ok"]:
             print(f"  ✖ {c['code']:16} {c['detail']}")
+    if route is not None:
+        print(f"Rotalanabilirlik: {route.routed}/{route.connections} bağlantı, taşma {route.overflow_cells} hücre, "
+              f"{route.length_mm} mm iz, {route.vias} via, alt katman %{100 * route.bottom_share:.0f} "
+              f"(GND dökümle; ızgara tahmini, son rota değil)")
+        for f_ in route.failed[:8]:
+            print(f"  ✖ rotalanamadı: {f_}")
+        if route.gnd_pads_without_via_room:
+            print(f"  ▲ GND pad'i via yeri yok: {', '.join(route.gnd_pads_without_via_room)}")
     if r.placement:
         pr = r.placement
         bad = [x for x in pr["rules"] if not x["ok"]]
@@ -405,6 +425,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="engine: M2.4 yerleşim motoru (varsayılan), pack: blok paketleme")
     p.add_argument("--seeds", type=int, default=8, help="motor için paralel aday sayısı")
     p.add_argument("--iters", type=int, default=120000, help="aday başına tavlama adımı")
+    p.add_argument("--no-route-check", action="store_true", help="ızgara rotalanabilirlik kontrolünü atla")
     p.add_argument("--rules", help="ek yerleşim kuralları (JSON: {rules: [...]}); doğrulanır, geçersizler atılır")
     p.add_argument("--rules-source", default="user", choices=["user", "llm"], help="--rules kaynağı")
     p.add_argument("--no-verify", action="store_true", help="kicad-cli DRC/eşlik atla")

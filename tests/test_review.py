@@ -39,6 +39,25 @@ def test_engine_board_passes_review_and_drc(tmp_path):
         assert rv["summary"][code]["ok"] == rv["summary"][code]["total"], code
     d = kicad_cli.pcb_drc(r.path)
     assert d["schematic_parity"] == []
+    from hardforge.route.grid import antenna_keepouts, check
+    res = check(r.path, load_fab(), antenna_keepouts(r.path, cd))
+    assert res.ok, (res.failed, res.overflow_cells)
     kinds = Counter(v["type"] for v in d["violations"])
     # only expected leftovers: edge parts' own silk past the edge, adapted ESP32 footprint
     assert set(kinds) <= {"silk_edge_clearance", "lib_footprint_mismatch"}, kinds
+
+
+@needs_lib
+def test_route_check_on_small_board(tmp_path):
+    """Grid router finds paths and respects the antenna keep-out on a roomy packing."""
+    from hardforge.route.grid import antenna_keepouts, check
+    cd = Compiler().compile(Design.load(BM1))
+    r = write_pcb(cd, tmp_path / "p.kicad_pcb", size=(70, 41), placer="pack")
+    ko = antenna_keepouts(r.path, cd)
+    assert ko, "ESP32 antenna wings expected"
+    res = check(r.path, load_fab(), ko, max_iter=12)
+    assert res.connections > 50 and res.routed >= res.connections - 2
+    for net, paths in res.paths.items():
+        for path in paths:
+            for L, x, y in path:
+                assert not any(k[0] <= x <= k[2] and k[1] <= y <= k[3] for k in ko), (net, x, y)

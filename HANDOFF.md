@@ -8,7 +8,7 @@ Ortam (geçici konteyner, yeni oturumda tekrar kur):
   add-apt-repository -y ppa:kicad/kicad-9.0-releases && apt-get install -y --no-install-recommends kicad kicad-symbols kicad-footprints kicad-demos librsvg2-bin
   cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/9.0/   (yoksa ERC lib_symbol_issues verir)
   Playwright: Node (`NODE_PATH=$(npm root -g) node x.js`).
-Durum: M1.1–M1.4, M2.1–M2.5 tamam. 71 test yeşil (pytest -q). libcheck 29 parça 0 hata.
+Durum: M1.1–M1.4, M2.1–M2.5 tamam. 76 test yeşil (pytest -q). libcheck 29 parça 0 hata.
 - eda/kicad_lib.py okuyucular + katalog doğrulama; eda/kicad_sch.py yazıcı (skyline blok/parça yerleşimi, güç bus, global label,
   PWR_FLAG pin tipine göre, sayfa A4→A1, taşma uyarısı); eda/kicad_cli.py (erc, svg, roundtrip); eda/netlist_to_sch.py (demo yeniden çizimi).
 - BM1: examples/bm1_esp32s3_can/design/bm1.design.yaml, 7 yeni blok (library/blocks). `hardforge schematic` → A2, ERC 0, 32/32 net.
@@ -22,9 +22,14 @@ Durum: M1.1–M1.4, M2.1–M2.5 tamam. 71 test yeşil (pytest -q). libcheck 29 p
   `hardforge pcb` varsayılan motor, 8 tohum ×120k ≈ 60 s: BM1 50×35 yasal, 17/17 kural, DRC bakır ihlali 0.
 - place/review.py (M2.5): .kicad_pcb + hints → LAYER_BUDGET, SINGLE_SIDE, DECAP_PROXIMITY, BUCK_HOT_LOOP, NOISY_KEEPOUT,
   UI_ACCESS, EDGE_CONNECTOR, ANTENNA_KEEPOUT, NEAR. BM1 motor 20/20, paketleme 9/20. Writer._place_refs: silk ref (0.8 mm), 22/44 gizli.
+- place/spec.py: PlacementSpec (block+derived decap/diff/net ağırlığı, kaynak etiketi), validate (PIN_UNKNOWN, NOT_CONNECTED,
+  DECAP_TWO_PINS, DMAX_RANGE, EDGE_NOT_CONNECTOR, NET_UNKNOWN, RULE_TYPE, DECAP_UNCOVERED), merge_llm_rules; motor+inceleyici spec okur.
+  CLI: <ad>.placement_spec.json yazar, --rules ile LLM/kullanıcı kuralı alır.
+- route/grid.py (M3.0): A*+PathFinder ızgara rotalanabilirlik; CLI'da varsayılan, <ad>.routecheck.svg. BM1 50×35: 73/73.
 - tools/sch_benchmark.py: 7 KiCad demosu, 7/7 eşlik tam; ERC 5'inde orijinalle eşit, royalblue 1 (orijinal 9), video 1 uyarı.
 Önizleme: https://claude.ai/artifact/Nnxr8TUksPBQqrZdPCnPGf (scratchpad/sch-view; sheets/*.svg files ile; DOCTYPE silinmeli).
 Parça önizleme: https://claude.ai/artifact/B2sFEEwseNsRv81LD1suZ1.
 Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gruplama; blok içi tel; OBD2 pin notu metni; CP2104 RST boş (datasheet teyidi);
   J2 GND global label komşuya değiyor; BM1 A3'e sığmıyor (alan ~72k mm² / 89k).
-Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next: M2.6 (AI yerleşim niyeti) veya M3 yönlendirme (kritik ağlar + Freerouting + DRC döngüsü); %74 doluluğun yönlendirilebilirliği M3'te ölçülecek.
+Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) rota→yerleşim geri bildirimi (aday seçiminde RUDY, başarısızlıkta sıcak noktalarla yeniden yerleşim);
+  2) eksik kural tipleri (diff pair uzunluk/aralık, kristal, termal, yükseklik, bölge); 3) M3.1 gerçek rota: kritik ağlar + Freerouting (DSN/SES) + DRC döngüsü.

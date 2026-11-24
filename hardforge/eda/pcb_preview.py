@@ -72,7 +72,8 @@ def read_board(pcb: Path) -> dict:
             layers = [str(x) for x in (S.child(p, "layers") or [None])[1:]]
             pads.append({"x": fx + px, "y": fy + py, "w": w, "h": h, "shape": str(p[3]),
                          "net": str(net[2]) if net and len(net) > 2 else "", "num": str(p[1]),
-                         "front": any(l.startswith(("F.", "*")) for l in layers)})
+                         "front": any(l.startswith(("F.", "*")) for l in layers),
+                         "tht": str(p[2]) == "thru_hole"})
         crt = []
         for kind in ("fp_line", "fp_rect", "fp_poly"):
             for g in S.children(fp, kind):
@@ -116,7 +117,7 @@ def board_bounds(pcb: Path, margin: float = 0.0) -> tuple[float, float, float, f
 
 
 def preview_svg(pcb: Path, out: Path, px_per_mm: float = 14.0, title: str = "",
-                marks: dict | None = None) -> Path:
+                marks: dict | None = None, routes: dict | None = None, keepouts: list | None = None) -> Path:
     """marks: {ref: note} — parts drawn with a red ring (reviewer findings)."""
     marks = marks or {}
     b = read_board(pcb)
@@ -154,13 +155,36 @@ def preview_svg(pcb: Path, out: Path, px_per_mm: float = 14.0, title: str = "",
                 rx = min(p["w"], p["h"]) * k * (0.5 if p["shape"] == "oval" else 0.15)
                 o.append(f'<rect x="{X(p["x"] - p["w"] / 2)}" y="{Y(p["y"] - p["h"] / 2)}" width="{p["w"] * k:.1f}" '
                          f'height="{p["h"] * k:.1f}" rx="{rx:.1f}" fill="{fill}"/>')
+    for kr in keepouts or []:
+        o.append(f'<rect x="{X(kr[0])}" y="{Y(kr[1])}" width="{(kr[2] - kr[0]) * k:.1f}" height="{(kr[3] - kr[1]) * k:.1f}" '
+                 f'fill="#ff4d4d" fill-opacity="0.08" stroke="#ff4d4d" stroke-dasharray="6 4" stroke-width="1"/>')
+    for net, segs in (routes or {}).items():
+        for path in segs:
+            for layer in (1, 0):
+                pts, run = [], []
+                for (L, x, y) in path:
+                    if L == layer:
+                        run.append(f"{X(x)},{Y(y)}")
+                    elif run:
+                        pts.append(run)
+                        run = []
+                if run:
+                    pts.append(run)
+                col = "#c83434" if layer == 0 else "#4b7bd8"
+                for r_ in pts:
+                    if len(r_) > 1:
+                        o.append(f'<polyline points="{" ".join(r_)}" fill="none" stroke="{col}" stroke-opacity="0.85" '
+                                 f'stroke-width="{0.2 * k:.1f}" stroke-linejoin="round"><title>{escape(net)}</title></polyline>')
+            for (L1, x1, y1), (L2, _, _) in zip(path, path[1:]):
+                if L1 != L2:
+                    o.append(f'<circle cx="{X(x1)}" cy="{Y(y1)}" r="{0.3 * k:.1f}" fill="#e8e3c8"/>')
     nets: dict[str, list] = {}
     for f in b["footprints"]:
         for p in f["pads"]:
             if p["net"] and not p["net"].startswith("unconnected-"):
                 nets.setdefault(p["net"], []).append((p["x"], p["y"]))
     n_air = 0
-    for name, pts in nets.items():
+    for name, pts in ({} if routes else nets).items():
         pts = list(dict.fromkeys(pts))
         for i, j in _mst(pts):
             n_air += 1
