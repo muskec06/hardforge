@@ -8,7 +8,7 @@ Ortam (geçici konteyner, yeni oturumda tekrar kur):
   add-apt-repository -y ppa:kicad/kicad-9.0-releases && apt-get install -y --no-install-recommends kicad kicad-symbols kicad-footprints kicad-demos librsvg2-bin
   cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/9.0/   (yoksa ERC lib_symbol_issues verir)
   Playwright: Node (`NODE_PATH=$(npm root -g) node x.js`).
-Durum: M1.1–M1.4, M2.1–M2.5 tamam. 76 test yeşil (pytest -q). libcheck 29 parça 0 hata.
+Durum: M1.1–M1.4, M2.1–M2.8 tamam (tam test ~10 dk; yavaşlar test_flow/test_place_engine). libcheck 29 parça 0 hata.
 - eda/kicad_lib.py okuyucular + katalog doğrulama; eda/kicad_sch.py yazıcı (skyline blok/parça yerleşimi, güç bus, global label,
   PWR_FLAG pin tipine göre, sayfa A4→A1, taşma uyarısı); eda/kicad_cli.py (erc, svg, roundtrip); eda/netlist_to_sch.py (demo yeniden çizimi).
 - BM1: examples/bm1_esp32s3_can/design/bm1.design.yaml, 7 yeni blok (library/blocks). `hardforge schematic` → A2, ERC 0, 32/32 net.
@@ -31,5 +31,18 @@ Durum: M1.1–M1.4, M2.1–M2.5 tamam. 76 test yeşil (pytest -q). libcheck 29 p
 Parça önizleme: https://claude.ai/artifact/B2sFEEwseNsRv81LD1suZ1.
 Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gruplama; blok içi tel; OBD2 pin notu metni; CP2104 RST boş (datasheet teyidi);
   J2 GND global label komşuya değiyor; BM1 A3'e sığmıyor (alan ~72k mm² / 89k).
-Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) rota→yerleşim geri bildirimi (aday seçiminde RUDY, başarısızlıkta sıcak noktalarla yeniden yerleşim);
-  2) eksik kural tipleri (diff pair uzunluk/aralık, kristal, termal, yükseklik, bölge); 3) M3.1 gerçek rota: kritik ağlar + Freerouting (DSN/SES) + DRC döngüsü.
+- M2.6–M2.8 (hfplace v0.3 / LLM protokolü uyarlaması, docs/LLM_PROTOCOL.md):
+  spec: niyet tipleri apart/relative/region; blok rolü referansı (usb.J → J2, spec.roles/resolve_roles); Finding.fix + did-you-mean;
+  LLM_COORDS (llm kuralında x/y/rot/rots/fixed yasak); _check_geometry: BOARD_AREA(>%90 hata)/BOARD_DENSE(>%82), EDGE_FULL (edge_extent
+  anten kanatları dahil), REGION_TOO_SMALL/TIGHT, CONFLICT (apart vs near/relative en kısa yol üst sınırı).
+  engine: Rule.extra; apart/relative/region maliyet + rule_report; build_clusters/_preplace/place_cluster/_rigid_move (ilk %50 rijit);
+  snap() yazıcı ızgarasına (0.05) yuvarlar + itme; envelope_margin 0.75 (=ESP32 courtyard); Placer.fixed; place_incremental (ECO);
+  place(inflate=) cell inflation. review: APART/RELATIVE/REGION. flow.run: tek akış (CLI + araçlar), durum sözleşmesi, otomatik onarım
+  (_hot_parts, 2 tur, kötüleşirse geri yükle), ECO (--eco; _pin_edges değişmeyen kenar parçalarını kenarında tutar; kötüleşirse tam).
+  CLI rc: ok 0, needs_attention 2, diğer 1. agent/place_tools.py (4 araç, TOOLS, SYSTEM_PROMPT, place_tools.json), agent/mcp_server.py
+  (`hardforge mcp`, stdio JSON-RPC, SDK'sız).
+  Ölçüm: BM1 50×35 8 tohum: düz maliyet 820 / hiyerarşik 564, HPWL ~293–297, 20/20. 47×33 ikisi de yasal değil (alan sınırı); düz 414 s,
+  hiyerarşik 330 s — yasal olmayan durumda legalise yavaş (bilinen sorun). ECO LED bölge: 15 s, 12 parça, 27/27; USB'yi sola: ECO 21/27 → tam yerleşime düştü 26/27.
+Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) M3.1 gerçek rota: kritik ağlar + Freerouting (DSN/SES) + DRC döngüsü;
+  2) aday seçiminde RUDY (ucuz sıkışıklık) + legalise'yi yasal olmayan durumda sınırlama; 3) kalan kural tipleri (diff pair uzunluk/aralık,
+  kristal, termal, yükseklik); 4) M1.5 AI Mimar döngüsü (Anthropic API, place_tools ile); 5) ECO kalitesi (kenar değişikliğinde yerel başarı).

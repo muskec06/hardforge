@@ -80,7 +80,7 @@ def test_intent_rules_roles_and_fixes():
         {"type": "near", "part": "mcu.C_HF", "target": {"ref": "mcu.U", "pin": "3V"}, "dmax": 2},
         {"type": "near", "part": "C9", "target": {"ref": "U22"}, "dmax": 2},
         {"type": "region", "parts": ["mcu.U"], "frac": [0, 0, 0.2, 0.2], "hard": True},  # module cannot fit
-        {"type": "apart", "parts": ["mcu.C_HF", "mcu.U"], "dmin": 20},                   # contradicts block near
+        {"type": "apart", "parts": ["mcu.C_HF", "mcu.U"], "dmin": 30},                   # contradicts block near
     ]
     f = {x.code: x for x in P.merge_llm_rules(sp, proposed, cd)}
     assert set(f) >= {"LLM_COORDS", "PIN_UNKNOWN", "REF_UNKNOWN", "REGION_TOO_SMALL", "CONFLICT"}

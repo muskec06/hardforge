@@ -1,0 +1,243 @@
+"""The placement flow behind `hardforge pcb` (and the AI architect's place tool).
+
+    spec (block + derived + proposed rules) → validate → place → write .kicad_pcb
+        → review → routability check → automatic repair → DRC + schematic parity
+
+Returns one report with a status the caller (a person or the AI architect) can act on:
+
+  invalid          the rules do not validate: fix them (every finding has a `fix`)
+  failed           no legal placement, unroutable, DRC errors or schematic mismatch
+  needs_attention  legal and routable, but some rules are not met or proposals were dropped
+  ok               everything passed
+
+Routability repair stays inside the engine (no AI round trip): the parts around the most
+congested cells and on the failed connections get extra room (cell inflation), the board is
+placed again, and the new placement is kept only when it routes better.
+"""
+from __future__ import annotations
+
+from collections import Counter
+from pathlib import Path
+from typing import Optional
+
+INFLATE_MM = 0.5
+REPAIR_ROUNDS = 2
+
+
+def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple] = None, fab: Optional[str] = None,
+        placer: str = "engine", seeds: int = 8, iters: int = 120000, rules: Optional[list] = None,
+        rules_source: str = "llm", verify: bool = True, route_check: bool = True,
+        repair_rounds: int = REPAIR_ROUNDS, changed: Optional[list] = None) -> dict:
+    """changed: incremental (ECO) mode — keep the board already written in out_dir and
+    re-place only these parts (designators or block roles), the parts the new rules name,
+    parts new to the design, and their neighbourhood."""
+    from hardforge.circuit.compiler import Design, compile_design
+    from hardforge.eda import kicad_cli
+    from hardforge.eda.kicad_pcb import load_fab, write_pcb
+    from hardforge.eda.kicad_sch import write_schematic
+    from hardforge.place import spec as pspec
+    from hardforge.place.review import review
+
+    src = Path(design_path)
+    design = Design.load(src)
+    cd = compile_design(design)
+    if not cd.ok:
+        return {"status": "invalid", "stage": "compile",
+                "errors": [{"path": i.path, "message": i.message} for i in cd.issues if i.severity == "error"]}
+    size = tuple(size) if size else (tuple(design.board.size) if design.board.size else None)
+    fab = fab or design.board.fab
+    fab_rules = load_fab(fab)
+    out_dir = Path(out_dir) if out_dir else src.parent / "out"
+    sch = out_dir / f"{design.name}.kicad_sch"
+    write_schematic(cd, sch)
+    have_cli = verify and kicad_cli.available()
+    pin_nets = kicad_cli.pin_nets(sch) if have_cli else None
+
+    sp = pspec.build_spec(cd, size)
+    pcb = out_dir / f"{design.name}.kicad_pcb"
+    prev_pos, eco = None, changed is not None
+    if eco:
+        from hardforge.eda.kicad_pcb import board_positions
+        if not pcb.exists():
+            return {"status": "invalid", "stage": "eco",
+                    "suggestions": [f"no previous board at {pcb}; run a full placement first"]}
+        prev_pos = board_positions(pcb)
+        rm = pspec.roles(cd)
+        explicit = {rm.get(c, c) for c in changed}
+        named = set(explicit)
+        for r in rules or []:
+            r2 = pspec.resolve_roles(r, cd)
+            named |= {x for x in [r2.get("part"), *(r2.get("parts") or []), (r2.get("target") or {}).get("ref")] if x}
+        _pin_edges(sp, cd, prev_pos, named)
+    findings = pspec.validate(sp, cd)
+    if rules:
+        findings += pspec.merge_llm_rules(sp, rules, cd, source=rules_source)
+    spec_path = pspec.dump(sp, out_dir / f"{design.name}.placement_spec.json")
+    spec_rep = {"path": str(spec_path), "rules": len(sp["rules"]),
+                "sources": {k: sum(1 for x in sp["rules"] if x.get("source", "").split(":")[0] == k)
+                            for k in ("block", "derived", "llm", "user")},
+                "findings": [vars(f) for f in findings]}
+    if any(f.severity == "error" for f in findings):
+        return {"status": "invalid", "stage": "spec", "spec": spec_rep,
+                "suggestions": [f"{f.code}: {f.fix}" for f in findings if f.severity == "error" and f.fix]}
+
+    inflate: dict[str, float] = {}
+    if eco:
+        kept_refs = {x for r in sp["rules"] if str(r.get("source", "")).startswith(("llm", "user"))
+                     for x in [r.get("part"), *(r.get("parts") or []), (r.get("target") or {}).get("ref")] if x}
+        changed = sorted(explicit | kept_refs | (set(cd.parts) - set(prev_pos)))
+        placer = "eco"
+
+    def attempt():
+        r = write_pcb(cd, pcb, size=size, fab=fab, pin_nets=pin_nets, placer=placer,
+                      seeds=tuple(range(1, (4 if placer == "eco" else seeds) + 1)), iters=iters, spec=sp,
+                      inflate=dict(inflate),
+                      prev=prev_pos, changed=changed or ())
+        rv = review(pcb, cd, fab_rules, spec=sp)
+        route, ko = None, []
+        if route_check and r.fits:
+            from hardforge.route.grid import antenna_keepouts, check
+            ko = antenna_keepouts(pcb, cd, sp)
+            route = check(pcb, fab_rules, ko)
+        return r, rv, route, ko
+
+    eco_fallback = None
+    if eco:
+        base = review(pcb, cd, fab_rules, spec=sp)
+        base_failed = base["total"] - base["passed"]
+    r, rv, route, ko = attempt()
+    if eco and (not r.fits or rv["total"] - rv["passed"] > base_failed):
+        # the local edit could not keep the board's quality: place the whole board again
+        eco_fallback = {"reason": "not legal" if not r.fits else
+                        f"review {rv['passed']}/{rv['total']} worse than before ({base_failed} failing)",
+                        "eco_review": f"{rv['passed']}/{rv['total']}"}
+        eco_moved = r.moved
+        placer = "engine"
+        r, rv, route, ko = attempt()
+        r.moved = eco_moved
+    repairs = []
+    for rnd in range(repair_rounds):
+        if placer != "engine" or route is None or route.ok:
+            break
+        hot = _hot_parts(pcb, route)
+        if not hot:
+            break
+        saved = {p: p.read_bytes() for p in (pcb, pcb.with_suffix(".kicad_pro")) if p.exists()}
+        before = (len(route.failed), route.overflow_cells)
+        prev_inflate = dict(inflate)
+        for ref in hot:
+            inflate[ref] = inflate.get(ref, 0.0) + INFLATE_MM
+        r2, rv2, route2, ko2 = attempt()
+        after = (len(route2.failed), route2.overflow_cells) if route2 else (10 ** 6, 10 ** 6)
+        kept = r2.fits and after < before
+        repairs.append({"round": rnd + 1, "inflated": sorted(hot), "mm": INFLATE_MM,
+                        "before": {"failed": before[0], "overflow": before[1]},
+                        "after": {"failed": after[0], "overflow": after[1]}, "kept": kept})
+        if kept:
+            r, rv, route, ko = r2, rv2, route2, ko2
+        else:                                   # never keep a worse board
+            inflate = prev_inflate
+            for p, data in saved.items():
+                p.write_bytes(data)
+            break
+
+    from hardforge.eda.pcb_preview import preview_svg
+    if route is not None:
+        preview_svg(pcb, out_dir / f"{design.name}.routecheck.svg", routes=route.paths, keepouts=ko,
+                    title=f"rotalanabilirlik {route.routed}/{route.connections}")
+    marks = {c["refs"][0]: f"{c['code']}: {c['detail']}" for c in rv["checks"] if not c["ok"] and c["refs"]}
+    prev = preview_svg(pcb, out_dir / f"{design.name}.placement.svg", marks=marks,
+                       title=f"inceleme {rv['passed']}/{rv['total']}")
+    report = {"pcb": str(pcb), "size_mm": r.size, "footprints": r.footprints, "nets": r.nets, "fits": r.fits,
+              "courtyard_utilisation": round(r.utilisation, 3), "warnings": r.warnings,
+              "fab_adaptations": r.adaptations, "preview": str(prev), "placement": r.placement, "review": rv,
+              "route_check": None if route is None else {
+                  "routed": route.routed, "connections": route.connections, "failed": route.failed,
+                  "overflow_cells": route.overflow_cells, "length_mm": route.length_mm, "vias": route.vias,
+                  "bottom_share": route.bottom_share, "hot_cells_mm": [[round(x, 1), round(y, 1)]
+                                                                       for x, y in route.hot_cells[:4]],
+                  "gnd_pads_without_via_room": route.gnd_pads_without_via_room},
+              "auto_repairs": repairs, "spec": spec_rep, "mode": "eco" if eco else "full"}
+    if eco:
+        from hardforge.eda.kicad_pcb import board_positions
+        now = board_positions(pcb)
+        report["eco"] = {"changed": changed, "free": r.moved, "fallback_to_full": eco_fallback,
+                         "moved": sorted(k for k, v in now.items() if k not in prev_pos or
+                                         abs(v[0] - prev_pos[k][0]) > 0.01 or abs(v[1] - prev_pos[k][1]) > 0.01 or
+                                         abs(v[2] - prev_pos[k][2]) > 0.1)}
+    drc_errors, parity = [], []
+    if have_cli:
+        d = kicad_cli.pcb_drc(pcb)
+        report["drc"] = {k: dict(Counter(v["type"] for v in d[k])) for k in d}
+        parity = [v["description"] for v in d["schematic_parity"]]
+        report["parity"] = parity
+        report["svg"] = str(kicad_cli.export_pcb_svg(pcb, out_dir / f"{design.name}.pcb.svg"))
+        drc_errors = [v for v in d["violations"] if v["severity"] == "error"]
+    kept = {x.get("id") for x in sp["rules"]}
+    dropped = [f for f in findings if f.rule and f.rule.startswith(("llm", "user")) and f.rule not in kept]
+    report.update(_status(report, dropped, drc_errors, parity))
+    return report
+
+
+def _pin_edges(sp: dict, cd, prev_pos: dict, named: set) -> None:
+    """ECO: an edge part that is not being changed stays on the edge it is on now."""
+    from hardforge.place.engine import build_geometry, rot_pt
+    vec = {"+y": (0, 1), "-y": (0, -1), "+x": (1, 0), "-x": (-1, 0)}
+    side_of = {(0, -1): "top", (0, 1): "bottom", (-1, 0): "left", (1, 0): "right"}
+    geo = {g.ref: g for g in build_geometry(cd, {})}
+    for r in sp["rules"]:
+        ref = r.get("part")
+        if r["type"] != "edge" or r.get("side") or ref in named or ref not in prev_pos or ref not in geo:
+            continue
+        vx, vy = rot_pt(*vec[geo[ref].out_dir], int(round(prev_pos[ref][2])) % 360)
+        r["side"] = side_of.get((round(vx), round(vy)))
+        r["why"] = (r.get("why", "") + " [eco: kept on its current edge]").strip()
+
+
+def _hot_parts(pcb: Path, route, radius: float = 2.0, top: int = 4) -> list[str]:
+    """Multi-pin, non-connector parts next to the most contested cells or on a failed
+    connection. Passives are not inflated: extra room around a decoupling capacitor would
+    break its proximity rule."""
+    from hardforge.eda.pcb_preview import read_board
+    b = read_board(pcb)
+    out = set()
+    failed_refs = {p.split(".")[0] for f in route.failed for p in f.split(": ", 1)[-1].split("→")}
+    for f in b["footprints"]:
+        if len({p["num"] for p in f["pads"]}) <= 3 or f["ref"].startswith(("J", "SW")) or not f["crt"]:
+            continue
+        xs = [v for s in f["crt"] for v in (s[0], s[2])]
+        ys = [v for s in f["crt"] for v in (s[1], s[3])]
+        box = (min(xs) - radius, min(ys) - radius, max(xs) + radius, max(ys) + radius)
+        if f["ref"] in failed_refs or any(box[0] <= x <= box[2] and box[1] <= y <= box[3]
+                                          for x, y in route.hot_cells[:top]):
+            out.add(f["ref"])
+    return sorted(out)
+
+
+def _status(rep: dict, dropped, drc_errors, parity) -> dict:
+    sugg: list[str] = []
+    viol = [c for c in rep["review"]["checks"] if not c["ok"]]
+    route = rep["route_check"]
+    if not rep["fits"]:
+        w, h = rep["size_mm"]
+        sugg.append(f"no legal placement on {w:g}×{h:g} mm (courtyards {100 * rep['courtyard_utilisation']:.0f}%): "
+                    f"enlarge the board (~{w * 1.08:.0f}×{h * 1.08:.0f} mm), allow two-sided assembly or relax rules")
+    if route and (route["failed"] or route["overflow_cells"]):
+        sugg.append(f"{len(route['failed'])} connections unroutable after automatic repair; congested around "
+                    f"{route['hot_cells_mm'][:2]} mm: enlarge the board, spread the parts there (region/apart) "
+                    "or use 4 layers")
+    for c in viol:
+        if c["code"] in ("DECAP_PROXIMITY", "NEAR", "BUCK_HOT_LOOP"):
+            sugg.append(f"{c['detail']}: the target is crowded; loosen dmax slightly or move a neighbour away")
+        elif c["code"] in ("APART", "RELATIVE", "REGION"):
+            sugg.append(f"{c['detail']}: intent rule not met; relax it or explain the trade-off to the user")
+    for f in dropped:
+        sugg.append(f"proposed rule {f.rule} dropped ({f.code}): {f.fix or f.message}")
+    if not rep["fits"] or (route and (route["failed"] or route["overflow_cells"])) or drc_errors or parity:
+        status = "failed"
+    elif viol or dropped:
+        status = "needs_attention"
+    else:
+        status = "ok"
+    return {"status": status, "violations": [{"code": c["code"], "detail": c["detail"], "refs": c["refs"]} for c in viol],
+            "suggestions": sugg[:8]}

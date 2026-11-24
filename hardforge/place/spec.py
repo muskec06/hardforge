@@ -84,6 +84,17 @@ def _sizes(compiled) -> dict:
     return out
 
 
+def edge_extent(g) -> float:
+    """Length an edge part occupies along its edge, keep-out wings included (an RF module's
+    antenna keep-out can take a whole board side)."""
+    rs = [g.rect] + list(g.keepouts)
+    if g.out_dir in ("+y", "-y"):
+        return max(r[2] for r in rs) - min(r[0] for r in rs)
+    return max(r[3] for r in rs) - min(r[1] for r in rs)
+
+
+
+
 def region_rect(rule: dict, board: dict) -> Optional[tuple]:
     if rule.get("rect"):
         return tuple(float(v) for v in rule["rect"])
@@ -394,11 +405,13 @@ def _check_geometry(spec, compiled, out, bad) -> None:
             out.append(Finding("warning", "BOARD_DENSE", "", f"courtyards fill {100 * use:.0f}% of the board; "
                                "placement may fail or routing get tight"))
         # edges: parts assigned to one side must fit along it
-        along: dict[str, list] = {}
+        last: dict[str, dict] = {}          # a later rule (a proposal) overrides a part's side
         for r in rules:
             if r["type"] == "edge" and r.get("side") and r.get("part") in sz:
-                w, h, g = sz[r["part"]]
-                along.setdefault(r["side"], []).append((r, w if g.out_dir in ("+y", "-y") else h))
+                last[r["part"]] = r
+        along: dict[str, list] = {}
+        for ref, r in last.items():
+            along.setdefault(r["side"], []).append((r, edge_extent(sz[ref][2])))
         for side, items in along.items():
             length = (W if side in ("top", "bottom") else H) - 1.0
             need = sum(v + GAP for _, v in items)

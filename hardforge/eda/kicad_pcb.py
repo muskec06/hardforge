@@ -91,6 +91,7 @@ class PcbResult:
     warnings: list[str] = field(default_factory=list)
     adaptations: list[str] = field(default_factory=list)
     placement: dict = field(default_factory=dict)       # engine report (seed, breakdown, rules)
+    moved: Optional[list] = None                         # eco: parts that were free to move
 
 
 # ---------------------------------------------------------------- geometry helpers
@@ -265,14 +266,16 @@ class PcbWriter:
                 self.placed[pi.ref] = Placed(pi.ref, inst, pi.footprint, _snap(bx + x - b[0]),
                                              _snap(by + y - b[1]), 0.0, "F", b)
 
-    def place_engine(self, seeds=(1, 2, 3), iters: int = 60000, spec: Optional[dict] = None) -> None:
+    def place_engine(self, seeds=(1, 2, 3), iters: int = 60000, spec: Optional[dict] = None,
+                     inflate: Optional[dict] = None) -> None:
         """M2.4 placement engine (hardforge.place.engine)."""
         from hardforge.place.engine import place
         if self.size is None:
             self.place()                       # packing estimates a board size
             self.placed.clear()
         notes: list[str] = []
-        geos, res = place(self.cd, self.pin_net, self.size, seeds=seeds, iters=iters, notes=notes, spec=spec)
+        geos, res = place(self.cd, self.pin_net, self.size, seeds=seeds, iters=iters, notes=notes, spec=spec,
+                          inflate=inflate)
         self.warnings += notes
         for g, x, y, r in zip(geos, res.x, res.y, res.r):
             self.placed[g.ref] = Placed(g.ref, g.instance, g.lib_id, _snap(x), _snap(y), float(r), "F", g.rect)
@@ -281,6 +284,24 @@ class PcbWriter:
         self.courtyard_area = sum((g.rect[2] - g.rect[0]) * (g.rect[3] - g.rect[1]) for g in geos)
         if not res.legal:
             self.warnings.append(f"placement not legal at {self.size[0]:g}×{self.size[1]:g} mm: {res.breakdown}")
+
+    def place_eco(self, prev: dict, changed, seeds=(1, 2, 3, 4), iters: int = 30000,
+                  spec: Optional[dict] = None) -> list[str]:
+        """Incremental placement: keep `prev` ({ref: (x, y, rot)} board mm), re-place the
+        changed parts and their neighbourhood. Returns the refs that were free to move."""
+        from hardforge.place.engine import place_incremental
+        notes: list[str] = []
+        geos, res, moved = place_incremental(self.cd, self.pin_net, self.size, prev, changed, seeds=seeds,
+                                             iters=iters, notes=notes, spec=spec)
+        self.warnings += notes
+        for g, x, y, r in zip(geos, res.x, res.y, res.r):
+            self.placed[g.ref] = Placed(g.ref, g.instance, g.lib_id, _snap(x), _snap(y), float(r), "F", g.rect)
+        self.fits = res.legal
+        self.engine_result = res
+        self.courtyard_area = sum((g.rect[2] - g.rect[0]) * (g.rect[3] - g.rect[1]) for g in geos)
+        if not res.legal:
+            self.warnings.append(f"incremental placement not legal: {res.breakdown}")
+        return moved
 
     def _placement_report(self) -> dict:
         r = getattr(self, "engine_result", None)
@@ -542,9 +563,23 @@ def _ref_key(ref: str):
 def write_pcb(compiled, path: Path, size: Optional[tuple[float, float]] = None,
               fab: str = "jlcpcb_2layer", pin_nets: Optional[dict] = None,
               placer: str = "pack", seeds=(1, 2, 3), iters: int = 60000,
-              spec: Optional[dict] = None) -> PcbResult:
+              spec: Optional[dict] = None, inflate: Optional[dict] = None,
+              prev: Optional[dict] = None, changed=()) -> PcbResult:
+    """placer: pack | engine | eco (incremental from `prev`, re-placing `changed`)."""
     w = PcbWriter(compiled, size=size, fab=fab, pin_nets=pin_nets,
                   schematic_name=Path(path).with_suffix(".kicad_sch").name)
+    moved = None
     if placer == "engine":
-        w.place_engine(seeds=seeds, iters=iters, spec=spec)
-    return w.write(path)
+        w.place_engine(seeds=seeds, iters=iters, spec=spec, inflate=inflate)
+    elif placer == "eco":
+        moved = w.place_eco(prev or {}, changed, seeds=seeds, spec=spec)
+    r = w.write(path)
+    r.moved = moved
+    return r
+
+
+def board_positions(pcb: Path) -> dict:
+    """{ref: (x, y, rot)} in board coordinates (origin = board top-left) of a written board."""
+    from hardforge.eda.pcb_preview import read_board
+    ox, oy = ORIGIN
+    return {f["ref"]: (f["x"] - ox, f["y"] - oy, f["rot"]) for f in read_board(pcb)["footprints"]}

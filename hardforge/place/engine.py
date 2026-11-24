@@ -112,7 +112,7 @@ def _edge_rot(out_dir: str, edge: str) -> int:
     return (to_plus_y + _ROT_FOR_PLUS_Y[edge]) % 360
 
 
-def build_geometry(compiled, pin_net: dict, envelope_margin: float = 0.5, spec: Optional[dict] = None) -> list[Geo]:
+def build_geometry(compiled, pin_net: dict, envelope_margin: float = 0.75, spec: Optional[dict] = None) -> list[Geo]:
     if spec is not None:
         er = [r for r in spec["rules"] if r.get("type") == "edge" and not r.get("_invalid")]
         edge_refs = {r["part"] for r in er}
@@ -282,6 +282,8 @@ class Placer:
         self.part_rules = [[k for k, r in enumerate(rules) if i in r.parts or (r.target and r.target[0] == i)]
                            for i in range(self.n)]
         self.env = [i for i, g in enumerate(geos) if g.keepouts]
+        self.clusters, self.cluster_of = {}, {}
+        self.fixed: set[int] = set()     # parts that keep their position (incremental placement)
         self.noisy_parts = {i for r in rules if r.kind == "noisy" for i in r.parts}
         # per-rotation local geometry caches
         self._rect = [{r: rot_rect(g.rect, r) for r in (0, 90, 180, 270)} for g in geos]
@@ -487,6 +489,140 @@ class Placer:
         out = sum(self.self_cost(i, s) for i in range(self.n)) / (self.W_OUT * self.hard)
         return {"overlap_mm2": round(ovl, 3), "outside_mm2": round(out, 3)}
 
+    # ---- hierarchy: functional blocks as rigid clusters during global annealing
+    CLUSTER_DMAX = 6.0       # near rules up to this distance bind a satellite to its target
+    CLUSTER_PHASE = 0.5      # share of the annealing run with rigid clusters
+
+    def build_clusters(self) -> dict:
+        """Satellites (small parts bound by near rules: decoupling, boot caps, ESD, pull-ups)
+        are pre-placed around their anchor once; during the first annealing phase the
+        cluster moves as one body. Returns {anchor: [(member, dx, dy, dr)]}."""
+        parent = list(range(self.n))
+
+        def find(i):
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+
+        def area(i):
+            r = self.g[i].rect
+            return (r[2] - r[0]) * (r[3] - r[1])
+
+        edge_root = {i for i in range(self.n) if self.g[i].edge}
+        for r in self.rules:
+            if r.kind != "near" or not r.target or r.max_mm > self.CLUSTER_DMAX:
+                continue
+            i, t = r.parts[0], r.target[0]
+            if self.g[i].edge or self.g[i].keepouts or area(i) > area(t):
+                continue
+            a, b = find(i), find(t)
+            if a == b:
+                continue
+            ea = any(find(e) == a for e in edge_root)
+            eb = any(find(e) == b for e in edge_root)
+            if ea and eb:
+                continue
+            parent[a] = b
+        groups: dict[int, list[int]] = {}
+        for i in range(self.n):
+            groups.setdefault(find(i), []).append(i)
+        clusters = {}
+        for mem in groups.values():
+            if len(mem) < 2:
+                continue
+            edges = [i for i in mem if self.g[i].edge]
+            anc = edges[0] if edges else max(mem, key=lambda i: (bool(self.g[i].keepouts), area(i), len(self.g[i].pads)))
+            sats = self._preplace(anc, [i for i in mem if i != anc])
+            if sats:
+                clusters[anc] = sats
+        self.clusters = clusters
+        self.cluster_of = {m: a for a, ms in clusters.items() for m, *_ in ms}
+        for a in clusters:
+            self.cluster_of[a] = a
+        return clusters
+
+    def _preplace(self, anc: int, sats: list[int], step: float = 0.25) -> list:
+        """Greedy placement of satellites around the anchor at the origin (rotation 0):
+        closest-rule first, each at the cheapest spot that overlaps nothing placed."""
+        far = 1e4
+        s = [[far + 50 * i for i in range(self.n)], [far] * self.n, [0] * self.n, [None] * self.n, [0.0] * self.n]
+        s[0][anc], s[1][anc] = 0.0, 0.0
+        placed = {anc}
+        out = []
+        todo = list(sats)
+        rules_of = {i: [k for k in self.part_rules[i]] for i in sats}
+
+        def ready(k):
+            r = self.rules[k]
+            return all(p in placed for p in r.parts) and (not r.target or r.target[0] in placed)
+
+        while todo:
+            # next: a satellite with a near rule whose target is already placed, tightest first
+            cand = []
+            for i in todo:
+                ks = [k for k in rules_of[i] if self.rules[k].kind == "near" and self.rules[k].parts[0] == i
+                      and self.rules[k].target[0] in placed]
+                if ks:
+                    cand.append((min(self.rules[k].max_mm for k in ks), i, ks))
+            if not cand:
+                break
+            _, i, ks = min(cand)
+            todo.remove(i)
+            r0 = self.rules[min(ks, key=lambda k: self.rules[k].max_mm)]
+            ti, pin = r0.target
+            kk = next((k for k, p in enumerate(self.g[ti].pads) if p[0] == pin), None) if pin else None
+            if kk is not None:
+                cx, cy = self.pad_xy(ti, kk, s)
+            else:
+                a = self.rect(ti, s)
+                cx, cy = (a[0] + a[2]) / 2, (a[1] + a[3]) / 2
+            g = self.g[i].rect
+            rad = r0.max_mm + max(g[2] - g[0], g[3] - g[1]) + (0 if pin else max(self.rect(ti, s)[2] - self.rect(ti, s)[0],
+                                                                                 self.rect(ti, s)[3] - self.rect(ti, s)[1]) / 2)
+            nets = self.part_nets[i]
+            best = None
+            steps = int(rad / step)
+            placed.add(i)
+            for dx in range(-steps, steps + 1):
+                for dy in range(-steps, steps + 1):
+                    for rr in (0, 90, 180, 270):
+                        s[0][i], s[1][i], s[2][i] = cx + dx * step, cy + dy * step, rr
+                        a = self.rect(i, s)
+                        if any(_overlap(a, self.rect(j, s), self.GAP) > 0 or
+                               any(_overlap(a, k) > 0 for k in self.keeps(j, s)) for j in placed if j != i):
+                            continue
+                        c = sum(self.rule_cost(k, s) for k in rules_of[i] if ready(k))
+                        for n in nets:
+                            pts = [self.pad_xy(j, k, s) for j, k in self.nets[n] if j in placed]
+                            if len(pts) > 1:
+                                xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+                                c += self.net_w[n] * (max(xs) - min(xs) + max(ys) - min(ys))
+                        if best is None or c < best[0]:
+                            best = (c, s[0][i], s[1][i], rr)
+            if best is None:
+                placed.discard(i)
+                s[0][i] = far + 50 * i
+                continue
+            s[0][i], s[1][i], s[2][i] = best[1], best[2], best[3]
+            out.append((i, best[1], best[2], best[3]))
+        return out
+
+    def place_cluster(self, a: int, s) -> None:
+        """Put the satellites of anchor a at their offsets for the anchor's pose."""
+        X, Y, R = s[0][a], s[1][a], s[2][a]
+        for m, dx, dy, dr in self.clusters[a]:
+            ox, oy = rot_pt(dx, dy, R)
+            s[0][m], s[1][m], s[2][m] = X + ox, Y + oy, (dr + R) % 360
+
+    def local_set(self, parts, s) -> float:
+        nets = {n for i in parts for n in self.part_nets[i]}
+        rules = {k for i in parts for k in self.part_rules[i]}
+        c = sum(self.net_cost(n, s) for n in nets)
+        c += sum(self.pairs_of(i, s) + self.self_cost(i, s) for i in parts)
+        c += sum(self.rule_cost(k, s) for k in rules)
+        return c
+
     # ---- search
     def initial(self, rng) -> tuple:
         xs, ys, rs, es, ts = [0.0] * self.n, [0.0] * self.n, [0] * self.n, [None] * self.n, [0.0] * self.n
@@ -498,22 +634,39 @@ class Placer:
             else:
                 xs[i], ys[i] = rng.uniform(5, self.W - 5), rng.uniform(5, self.H - 5)
                 rs[i] = rng.choice((0, 90, 180, 270))
-        return [xs, ys, rs, es, ts]
+        st = [xs, ys, rs, es, ts]
+        for a in getattr(self, "clusters", {}):
+            self.place_cluster(a, st)
+        return st
 
-    def anneal(self, seed: int = 1, iters: int = 60000, init=None) -> Result:
+    def anneal(self, seed: int = 1, iters: int = 60000, init=None, t_scale: float = 1.0,
+               hard0: float = 0.2) -> Result:
         rng = random.Random(seed)
-        self.hard = 0.2
+        self.hard = hard0
         s = init or self.initial(rng)
         cost = self.total(s)
         stages = 8
-        free = [i for i in range(self.n) if not self.g[i].edge]
-        edge = [i for i in range(self.n) if self.g[i].edge]
+        free = [i for i in range(self.n) if not self.g[i].edge and i not in self.fixed]
+        edge = [i for i in range(self.n) if self.g[i].edge and i not in self.fixed]
         # temperature from typical uphill moves
-        T0 = max(5.0, cost / self.n * 0.5)
+        T0 = max(5.0, cost / self.n * 0.5) * t_scale
         Tend = 0.02
         span = max(self.W, self.H)
         best = (cost, [list(v) for v in s])
+        rigid_until = int(iters * self.CLUSTER_PHASE) if self.clusters else 0
         for it in range(iters):
+            if it == rigid_until and it:
+                cost = self.total(s)
+                best = (cost, [list(v) for v in s])
+            if it < rigid_until:
+                cost = self._rigid_move(s, rng, cost, T0, Tend, it, iters, span, free, edge)
+                if cost < best[0] - 1e-9:
+                    best = (cost, [list(v) for v in s])
+                if it % (iters // stages) == 0 and it:
+                    self.hard = min(self.HARD_MAX, self.hard * 2.3)
+                    cost = self.total(s)
+                    best = (cost, [list(v) for v in s])
+                continue
             if it % (iters // stages) == 0 and it:
                 # penalty continuation: soft overlaps early (parts can pass each other), hard late
                 self.hard = min(self.HARD_MAX, self.hard * 2.3)
@@ -571,7 +724,72 @@ class Placer:
         for _ in range(2):
             self.repair(s)
             self.refine(s, rng)
+        self.snap(s)
         return self.result(s, seed)
+
+    SNAP = 0.05               # the board writer's position grid
+
+    def snap(self, s) -> None:
+        """Round positions to the writer's grid here, so a part that just clears its
+        neighbour cannot overlap it after rounding; nudge any part that does."""
+        g = self.SNAP
+        for i in range(self.n):
+            s[0][i] = round(round(s[0][i] / g) * g, 4)
+            s[1][i] = round(round(s[1][i] / g) * g, 4)
+        for i in range(self.n):
+            if self.g[i].edge or i in self.fixed or self._bad(i, s) <= 1e-9:
+                continue
+            x0, y0 = s[0][i], s[1][i]
+            best = None
+            for k in range(1, 7):
+                for dx in range(-k, k + 1):
+                    for dy in range(-k, k + 1):
+                        if max(abs(dx), abs(dy)) != k:
+                            continue
+                        s[0][i], s[1][i] = round(x0 + dx * g, 4), round(y0 + dy * g, 4)
+                        if self._bad(i, s) <= 1e-9:
+                            c = self.local(i, s)
+                            if best is None or c < best[0]:
+                                best = (c, s[0][i], s[1][i])
+                if best:
+                    break
+            s[0][i], s[1][i] = (best[1], best[2]) if best else (x0, y0)
+
+    def _rigid_move(self, s, rng, cost, T0, Tend, it, iters, span, free, edge) -> float:
+        """One annealing move with clusters held rigid (first phase)."""
+        T = T0 * (Tend / T0) ** (it / iters)
+        frac = T / T0
+        u = rng.random()
+        if edge and u < 0.12:
+            i = rng.choice(edge)
+        else:
+            i = self.cluster_of.get(rng.choice(free), None)
+            i = i if i is not None else rng.choice(free)
+            i = self.cluster_of.get(i, i)
+        group = [i] + [m for m, *_ in self.clusters.get(i, [])]
+        old = [(j, s[0][j], s[1][j], s[2][j], s[3][j], s[4][j]) for j in group]
+        before = self.local_set(group, s)
+        if self.g[i].edge:
+            if rng.random() < 0.15:
+                s[3][i] = self.g[i].fixed_edge or rng.choice(EDGES)
+                s[4][i] = rng.uniform(0, span)
+            else:
+                s[4][i] += rng.gauss(0, max(0.5, span * 0.3 * frac))
+            s[0][i], s[1][i], s[2][i] = self.edge_pose(i, s[3][i], s[4][i])
+        elif rng.random() < 0.12:
+            s[2][i] = rng.choice((0, 90, 180, 270))
+        else:
+            sig = max(0.3, span * 0.35 * frac)
+            s[0][i] = min(max(s[0][i] + rng.gauss(0, sig), -2), self.W + 2)
+            s[1][i] = min(max(s[1][i] + rng.gauss(0, sig), -2), self.H + 2)
+        if i in self.clusters:
+            self.place_cluster(i, s)
+        d = self.local_set(group, s) - before
+        if d <= 0 or rng.random() < math.exp(-d / T):
+            return cost + d
+        for j, x, y, r, e, t in old:
+            s[0][j], s[1][j], s[2][j], s[3][j], s[4][j] = x, y, r, e, t
+        return cost
 
     def _bad(self, i, s) -> float:
         return self.pairs_of(i, s) + self.self_cost(i, s)
@@ -586,7 +804,7 @@ class Placer:
 
         # 1) edge parts: legal against each other (free parts will be moved out of the way)
         for i in edge:
-            if edge_bad(i) <= 1e-9:
+            if edge_bad(i) <= 1e-9 or i in self.fixed:
                 continue
             best = None
             for e in ((self.g[i].fixed_edge,) if self.g[i].fixed_edge else EDGES):
@@ -600,7 +818,7 @@ class Placer:
                 s[3][i], s[4][i] = best[1], best[2]
             s[0][i], s[1][i], s[2][i] = self.edge_pose(i, s[3][i], s[4][i])
         # 2) free parts, smallest first so big parts keep their annealed spots
-        order = sorted((i for i in range(self.n) if not self.g[i].edge),
+        order = sorted((i for i in range(self.n) if not self.g[i].edge and i not in self.fixed),
                        key=lambda i: (self.g[i].rect[2] - self.g[i].rect[0]) * (self.g[i].rect[3] - self.g[i].rect[1]))
         for _ in range(3):
             moved = False
@@ -636,7 +854,7 @@ class Placer:
             if r.kind != "near" or self.near_dist(r, s) <= r.max_mm + 1e-6:
                 continue
             i, (ti, pin) = r.parts[0], r.target
-            if self.g[i].edge:
+            if self.g[i].edge or i in self.fixed:
                 continue
             if pin:
                 k = next((k for k, p in enumerate(self.g[ti].pads) if p[0] == pin), None)
@@ -664,7 +882,7 @@ class Placer:
             ai = (self.g[i].rect[2] - self.g[i].rect[0]) * (self.g[i].rect[3] - self.g[i].rect[1])
             cands = []
             for j in range(self.n):
-                if j in (i, ti) or self.g[j].edge:
+                if j in (i, ti) or self.g[j].edge or j in self.fixed:
                     continue
                 aj = (self.g[j].rect[2] - self.g[j].rect[0]) * (self.g[j].rect[3] - self.g[j].rect[1])
                 if 0.5 <= aj / ai <= 2.0:
@@ -692,7 +910,7 @@ class Placer:
         for _ in range(passes):
             improved = False
             for i in range(self.n):
-                if self.g[i].edge:
+                if self.g[i].edge or i in self.fixed:
                     continue
                 if self._bad(i, s) > 1e-9:
                     continue
@@ -753,12 +971,10 @@ class Placer:
                       {**v, "signal_hpwl_mm": round(wl, 1)}, self.rule_report(s), seed)
 
 
-def place(compiled, pin_net: dict, size: tuple[float, float], seeds=(1, 2, 3), iters: int = 60000,
-          notes: Optional[list] = None, spec: Optional[dict] = None) -> tuple[list[Geo], Result]:
-    """pin_net uses the board's net names; spec nets use the compiler's names, so net
-    weights are mapped through the pins they share."""
+def _setup(compiled, pin_net: dict, size, notes: list, spec: Optional[dict], inflate: Optional[dict]):
+    """Geometry, rules and a Placer for a design. pin_net uses the board's net names; spec
+    nets use the compiler's names, so net weights are mapped through the pins they share."""
     from hardforge.place.spec import build_spec
-    notes = notes if notes is not None else []
     spec = spec or build_spec(compiled, size)
     geos = build_geometry(compiled, pin_net, spec=spec)
     rules = build_rules(compiled, geos, notes, spec)
@@ -766,18 +982,128 @@ def place(compiled, pin_net: dict, size: tuple[float, float], seeds=(1, 2, 3), i
     rename = {own[k]: v for k, v in pin_net.items() if k in own}
     weights = {rename.get(n["name"], n["name"]): n["weight"] for n in spec.get("nets", [])
                if n["weight"] not in (1.0,) and not n.get("plane")}
-    pl = Placer(geos, rules, size, net_weights=weights)
-    if len(seeds) > 1:
+    # cell inflation (routability repair): extra room around congested parts while placing;
+    # the written courtyards stay the footprint's own
+    import dataclasses
+    pgeos = [dataclasses.replace(g, rect=(g.rect[0] - inflate[g.ref], g.rect[1] - inflate[g.ref],
+                                          g.rect[2] + inflate[g.ref], g.rect[3] + inflate[g.ref]))
+             if inflate and inflate.get(g.ref) else g for g in geos]
+    return geos, Placer(pgeos, rules, size, net_weights=weights)
+
+
+def _run_seeds(pl: "Placer", jobs: list) -> Result:
+    if len(jobs) > 1:
         import concurrent.futures as cf
         import os
-        with cf.ProcessPoolExecutor(max_workers=min(len(seeds), os.cpu_count() or 1)) as ex:
-            results = list(ex.map(_anneal_job, [(pl, sd, iters) for sd in seeds]))
+        with cf.ProcessPoolExecutor(max_workers=min(len(jobs), os.cpu_count() or 1)) as ex:
+            results = list(ex.map(_anneal_job, [(pl, *j) for j in jobs]))
     else:
-        results = [pl.anneal(seeds[0], iters)]
-    best = min(results, key=lambda r: (not r.legal, sum(not x["ok"] for x in r.rule_report), r.cost))
-    return geos, best
+        results = [_anneal_job((pl, *jobs[0]))]
+    return min(results, key=lambda r: (not r.legal, sum(not x["ok"] for x in r.rule_report), r.cost))
+
+
+def place(compiled, pin_net: dict, size: tuple[float, float], seeds=(1, 2, 3), iters: int = 60000,
+          notes: Optional[list] = None, spec: Optional[dict] = None, hier: bool = True,
+          inflate: Optional[dict] = None) -> tuple[list[Geo], Result]:
+    notes = notes if notes is not None else []
+    geos, pl = _setup(compiled, pin_net, size, notes, spec, inflate)
+    if hier:
+        cl = pl.build_clusters()
+        notes.append("clusters: " + "; ".join(f"{geos[a].ref}+{','.join(geos[m].ref for m, *_ in ms)}"
+                                               for a, ms in cl.items()))
+    return geos, _run_seeds(pl, [(sd, iters, None, {}) for sd in seeds])
+
+
+def place_incremental(compiled, pin_net: dict, size: tuple[float, float], prev: dict, changed,
+                      seeds=(1, 2, 3, 4), iters: int = 30000, radius: float = 6.0,
+                      notes: Optional[list] = None, spec: Optional[dict] = None) -> tuple[list[Geo], Result, list]:
+    """ECO placement for conversational edits ("move USB to the top", "add a TVS"): keep the
+    previous placement, re-place only the changed/new parts, their rule partners and the
+    parts within `radius` mm; widen the radius if that cannot be made legal.
+    prev: {ref: (x, y, rot)} in board coordinates. Returns (geos, result, moved refs)."""
+    notes = notes if notes is not None else []
+    geos, pl = _setup(compiled, pin_net, size, notes, spec, None)
+    idx = {g.ref: i for i, g in enumerate(geos)}
+    n = pl.n
+    s = [[0.0] * n, [0.0] * n, [0] * n, [None] * n, [0.0] * n]
+    new = []
+    for i, g in enumerate(geos):
+        if g.ref in prev:
+            s[0][i], s[1][i], s[2][i] = prev[g.ref][0], prev[g.ref][1], int(round(prev[g.ref][2])) % 360
+        else:
+            new.append(i)
+    partners: dict[int, set] = {i: set() for i in range(n)}
+    for r in pl.rules:
+        grp = set(r.parts) | ({r.target[0]} if r.target else set())
+        for i in grp:
+            partners[i] |= grp - {i}
+    for i in new:                                       # a new part starts next to what it belongs to
+        ps = [j for j in partners[i] if j not in new] or \
+             [j for nn in pl.part_nets[i] for j, _ in pl.nets[nn] if j not in new and j != i]
+        a = pl.rect(ps[0], s) if ps else (pl.W / 2, pl.H / 2, pl.W / 2, pl.H / 2)
+        s[0][i], s[1][i] = (a[0] + a[2]) / 2, (a[1] + a[3]) / 2
+    for i, g in enumerate(geos):                        # edge parts: recover their side and position
+        if not g.edge:
+            continue
+        a = pl.rect(i, s)
+        side = (g.fixed_edge or _nearest_side(pl, i, s)) if i not in new else (g.fixed_edge or "top")
+        s[3][i] = side
+        s[4][i] = s[0][i] if side in ("top", "bottom") else s[1][i]
+        if i in new or side != _nearest_side(pl, i, s):
+            s[0][i], s[1][i], s[2][i] = pl.edge_pose(i, side, s[4][i])
+    moved = {idx[r] for r in changed if r in idx} | set(new)
+    if not moved:                                       # nothing to change: the previous placement as is
+        return geos, pl.result(s, 0), []
+    # a changed part starts where its rule wants it: region centre, relative offset, new edge
+    for r in pl.rules:
+        for i in [i for i in r.parts if i in moved and not geos[i].edge]:
+            if r.kind == "region":
+                rc = r.extra["rect"]
+                s[0][i], s[1][i] = (rc[0] + rc[2]) / 2, (rc[1] + rc[3]) / 2
+            elif r.kind == "relative" and i == r.parts[0]:
+                bx, by = _c(pl.rect(r.target[0], s))
+                s[0][i], s[1][i] = bx + r.extra["dx"], by + r.extra["dy"]
+    for i in moved:
+        g = geos[i]
+        if g.edge and g.fixed_edge and g.fixed_edge != _nearest_side(pl, i, s):
+            s[3][i] = g.fixed_edge
+            s[4][i] = pl.W / 2 if g.fixed_edge in ("top", "bottom") else pl.H / 2
+            s[0][i], s[1][i], s[2][i] = pl.edge_pose(i, g.fixed_edge, s[4][i])
+    centres = [_c(pl.rect(i, s)) for i in moved]
+    if any(geos[i].ref in prev for i in moved):
+        old = [list(v) for v in s]
+        for i in moved:
+            if geos[i].ref in prev:
+                old[0][i], old[1][i], old[2][i] = prev[geos[i].ref][0], prev[geos[i].ref][1], int(prev[geos[i].ref][2])
+        centres += [_c(pl.rect(i, old)) for i in moved if geos[i].ref in prev]
+    best = None
+    for attempt in range(3):
+        free = set(moved) | {j for i in moved for j in partners[i] if not geos[j].edge}
+        for j in range(n):
+            if not geos[j].edge and any(math.dist(_c(pl.rect(j, s)), c) < radius for c in centres):
+                free.add(j)
+        pl.fixed = set(range(n)) - free
+        res = _run_seeds(pl, [(sd, iters, [list(v) for v in s], {"t_scale": 0.05, "hard0": pl.HARD_MAX * 0.2})
+                              for sd in seeds])
+        best = res
+        if res.legal:
+            break
+        radius *= 2
+        notes.append(f"incremental placement not legal, widening the radius to {radius:g} mm")
+    pl.fixed = set()
+    return geos, best, sorted(geos[i].ref for i in free)
+
+
+def _c(a):
+    return (a[0] + a[2]) / 2, (a[1] + a[3]) / 2
+
+
+def _nearest_side(pl: "Placer", i: int, s) -> str:
+    a = pl.rect(i, s)
+    return min(zip((a[1], pl.H - a[3], a[0], pl.W - a[2]), ("top", "bottom", "left", "right")),
+               key=lambda x: x[0])[1]
 
 
 def _anneal_job(args):
-    pl, sd, iters = args
-    return pl.anneal(sd, iters)
+    pl, sd, iters, init, kw = args
+    return pl.anneal(sd, iters, init=init, **kw)

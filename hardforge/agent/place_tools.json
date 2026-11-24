@@ -1,0 +1,404 @@
+[
+  {
+    "name": "hf_infer_constraints",
+    "description": "What the engine already knows: block and netlist rules (do not restate them), part roles, nets, edge parts, and questions only the user or the product context can answer.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "design": {
+          "type": "string",
+          "description": "path of the design file (*.design.yaml)"
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "board size [w, h] mm; default: the design's board.size"
+        }
+      },
+      "required": [
+        "design"
+      ]
+    }
+  },
+  {
+    "name": "hf_validate",
+    "description": "Validate proposed intent rules against the netlist, library and board before placing. Rejected rules come back with a code and a fix; correct them and validate again (max 2 rounds).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "design": {
+          "type": "string",
+          "description": "path of the design file (*.design.yaml)"
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "board size [w, h] mm; default: the design's board.size"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "An intent rule. Never include x, y, rot or angles: the engine computes them.",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "edge",
+                  "region",
+                  "apart",
+                  "relative",
+                  "near",
+                  "diff_pair",
+                  "noisy"
+                ]
+              },
+              "part": {
+                "type": "string",
+                "description": "designator or block role, e.g. usb.J"
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "top",
+                  "right",
+                  "bottom",
+                  "left"
+                ],
+                "description": "edge rules"
+              },
+              "frac": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4,
+                "description": "region [x0, y0, x1, y1] as board fractions; left half = [0, 0, 0.5, 1]"
+              },
+              "hard": {
+                "type": "boolean",
+                "description": "region: must hold (default false = preference)"
+              },
+              "dmin": {
+                "type": "number",
+                "description": "apart: minimum courtyard distance, mm"
+              },
+              "target": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string"
+                  },
+                  "pin": {
+                    "type": "string"
+                  }
+                },
+                "description": "near/relative target part (and pin for near)"
+              },
+              "dmax": {
+                "type": "number",
+                "description": "near: maximum pad-to-pin distance, mm"
+              },
+              "dx": {
+                "type": "number"
+              },
+              "dy": {
+                "type": "number"
+              },
+              "tol": {
+                "type": "number",
+                "description": "relative: tolerance, mm"
+              },
+              "nets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "diff_pair nets"
+              },
+              "why": {
+                "type": "string",
+                "description": "one line: the user's reason"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          }
+        }
+      },
+      "required": [
+        "design",
+        "rules"
+      ]
+    }
+  },
+  {
+    "name": "hf_place",
+    "description": "Full placement (≈1 min): writes the KiCad board, reviews it, checks routability (with automatic repair) and runs DRC. Returns status ok | needs_attention | failed | invalid, violations and suggestions.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "design": {
+          "type": "string",
+          "description": "path of the design file (*.design.yaml)"
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "board size [w, h] mm; default: the design's board.size"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "An intent rule. Never include x, y, rot or angles: the engine computes them.",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "edge",
+                  "region",
+                  "apart",
+                  "relative",
+                  "near",
+                  "diff_pair",
+                  "noisy"
+                ]
+              },
+              "part": {
+                "type": "string",
+                "description": "designator or block role, e.g. usb.J"
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "top",
+                  "right",
+                  "bottom",
+                  "left"
+                ],
+                "description": "edge rules"
+              },
+              "frac": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4,
+                "description": "region [x0, y0, x1, y1] as board fractions; left half = [0, 0, 0.5, 1]"
+              },
+              "hard": {
+                "type": "boolean",
+                "description": "region: must hold (default false = preference)"
+              },
+              "dmin": {
+                "type": "number",
+                "description": "apart: minimum courtyard distance, mm"
+              },
+              "target": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string"
+                  },
+                  "pin": {
+                    "type": "string"
+                  }
+                },
+                "description": "near/relative target part (and pin for near)"
+              },
+              "dmax": {
+                "type": "number",
+                "description": "near: maximum pad-to-pin distance, mm"
+              },
+              "dx": {
+                "type": "number"
+              },
+              "dy": {
+                "type": "number"
+              },
+              "tol": {
+                "type": "number",
+                "description": "relative: tolerance, mm"
+              },
+              "nets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "diff_pair nets"
+              },
+              "why": {
+                "type": "string",
+                "description": "one line: the user's reason"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          }
+        }
+      },
+      "required": [
+        "design"
+      ]
+    }
+  },
+  {
+    "name": "hf_modify",
+    "description": "Conversational edit of an existing placement (≈15 s): keeps the board, re-places the named parts, the parts the new rules name and their neighbourhood. Falls back to a full placement when the local edit would make the board worse.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "design": {
+          "type": "string",
+          "description": "path of the design file (*.design.yaml)"
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "board size [w, h] mm; default: the design's board.size"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "An intent rule. Never include x, y, rot or angles: the engine computes them.",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "edge",
+                  "region",
+                  "apart",
+                  "relative",
+                  "near",
+                  "diff_pair",
+                  "noisy"
+                ]
+              },
+              "part": {
+                "type": "string",
+                "description": "designator or block role, e.g. usb.J"
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "top",
+                  "right",
+                  "bottom",
+                  "left"
+                ],
+                "description": "edge rules"
+              },
+              "frac": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4,
+                "description": "region [x0, y0, x1, y1] as board fractions; left half = [0, 0, 0.5, 1]"
+              },
+              "hard": {
+                "type": "boolean",
+                "description": "region: must hold (default false = preference)"
+              },
+              "dmin": {
+                "type": "number",
+                "description": "apart: minimum courtyard distance, mm"
+              },
+              "target": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string"
+                  },
+                  "pin": {
+                    "type": "string"
+                  }
+                },
+                "description": "near/relative target part (and pin for near)"
+              },
+              "dmax": {
+                "type": "number",
+                "description": "near: maximum pad-to-pin distance, mm"
+              },
+              "dx": {
+                "type": "number"
+              },
+              "dy": {
+                "type": "number"
+              },
+              "tol": {
+                "type": "number",
+                "description": "relative: tolerance, mm"
+              },
+              "nets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "diff_pair nets"
+              },
+              "why": {
+                "type": "string",
+                "description": "one line: the user's reason"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          }
+        },
+        "changed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "parts to re-place"
+        }
+      },
+      "required": [
+        "design"
+      ]
+    }
+  }
+]

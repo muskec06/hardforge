@@ -64,7 +64,9 @@ göre gruplama, blok içi tel çizimi, OBD2 pin notu (metin) yazımı.
 | M2.3 ✅ | Tasarım niyeti (`board:`): boyut, katman, yüz, fab profili, kenar tercihleri (`edges: {usb: left}`). Muhafaza/montaj delikleri sonra |
 | M2.4 ✅ | Yerleşim motoru (`hardforge/place/engine.py`): benzetimli tavlama (HPWL + çakışma + blok kuralları), kademeli ceza, kenar parçaları dışa bakar, anten zarfı, pin erişimi, yasallaştırma + kural onarımı, 8 paralel aday |
 | M2.5 ✅ | Yerleşim inceleyici (`hardforge/place/review.py`): .kicad_pcb'den bağımsız ölçüm, BM1 kuralları 1–6 + `EDGE_CONNECTOR`, `ANTENNA_KEEPOUT`, puan; önizlemede kırmızı işaret. Silk referans yazısı yerleşimi (sığmayan gizlenir) |
-| M2.6 | AI yerleşim niyeti: "USB-C sol kenarda" gibi isteklerden kısıt üretme, geri bildirimle yeniden yerleştirme |
+| M2.6 ✅ | AI yerleşim niyeti (`docs/LLM_PROTOCOL.md`): niyet kuralları `edge`/`region`/`apart`/`relative`, blok rolüyle referans (`usb.J`), her bulguda `fix` önerisi, LLM'den koordinat/açı yasak (`LLM_COORDS`), yerleşim öncesi olurluk (`BOARD_AREA`, `EDGE_FULL` anten kanatları dahil, `REGION_TOO_SMALL`, `apart`↔`near` çelişkisi). Araçlar `hf_infer_constraints / hf_validate / hf_place / hf_modify` + bağımlılıksız MCP stdio sunucusu (`hardforge mcp`) |
+| M2.7 ✅ | Hiyerarşik yerleşim: `near` kurallarıyla bağlı uydular çapaya göre bir kez ön yerleşir, tavlamanın ilk yarısında blok rijit hareket eder (BM1: 7 blok, toplam maliyet 820→564; 47×33'te 20/20 kural, düz 17/20). Yazıcı ızgarasına motor içinde yuvarlama |
+| M2.8 ✅ | Akış sözleşmesi (`hardforge/place/flow.py`): durum `ok / needs_attention / failed / invalid` + `violations` + `suggestions`; rotalama başarısızsa otomatik cell inflation (≤2 tur, yalnız iyileşirse tutulur); ECO `--eco` (BM1 LED bölge değişikliği 15 sn, 12 parça; kötüleşirse tam yerleşime düşer) |
 | ✔ | **BM1 yerleşim karşılaştırması** (Vector'ün 6 zayıf noktasında 0 ihlal) |
 
 ## M3 — Yönlendirme ve üretim

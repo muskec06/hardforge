@@ -202,122 +202,83 @@ def cmd_schematic(args) -> int:
 
 
 def cmd_pcb(args) -> int:
-    from hardforge.circuit.compiler import Design, compile_design
-    from hardforge.eda import kicad_cli
-    from hardforge.eda.kicad_pcb import write_pcb
-    from hardforge.eda.kicad_sch import write_schematic
-    from hardforge.eda.pcb_preview import preview_svg
-    src = Path(args.design)
-    design = Design.load(src)
-    cd = compile_design(design)
-    if not cd.ok:
-        for i in cd.issues:
-            print(f"{_SEV_ICON[i.severity]} {i.severity.upper():7} {i.path}: {i.message}")
-        print("Derleme başarısız; kart yazılmadı.")
-        return 1
-    size = tuple(design.board.size) if design.board.size else None
+    from hardforge.place import flow
+    size = None
     if args.size:
         w, _, h = args.size.lower().partition("x")
         size = (float(w), float(h))
-    out_dir = Path(args.out) if args.out else src.parent / "out"
-    sch = out_dir / f"{design.name}.kicad_sch"
-    write_schematic(cd, sch)
-    have_cli = kicad_cli.available() and not args.no_verify
-    pin_nets = kicad_cli.pin_nets(sch) if have_cli else None
-    pcb = out_dir / f"{design.name}.kicad_pcb"
-    from hardforge.place import spec as pspec
-    sp = pspec.build_spec(cd, size)
-    spec_findings = pspec.validate(sp, cd)
+    rules = None
     if args.rules:
-        import json as _json
-        extra = _json.loads(Path(args.rules).read_text(encoding="utf-8"))
-        spec_findings += pspec.merge_llm_rules(sp, extra.get("rules", extra), cd, source=args.rules_source)
-    pspec.dump(sp, out_dir / f"{design.name}.placement_spec.json")
-    if any(f.severity == "error" for f in spec_findings):
-        for f in spec_findings:
-            print(f"{_SEV_ICON.get(f.severity, '•')} spec {f.code}: {f.message}" + (f"  → {f.fix}" if f.fix else ""))
-        print("Yerleşim kuralları geçersiz; kart yazılmadı.")
-        return 1
-    r = write_pcb(cd, pcb, size=size, fab=args.fab or design.board.fab, pin_nets=pin_nets, placer=args.placer,
-                  seeds=tuple(range(1, args.seeds + 1)), iters=args.iters, spec=sp)
-    from hardforge.eda.kicad_pcb import load_fab
-    from hardforge.place.review import review
-    rv = review(pcb, cd, load_fab(args.fab or design.board.fab), spec=sp)
-    route = None
-    if not args.no_route_check and r.fits:
-        from hardforge.route.grid import antenna_keepouts, check
-        ko = antenna_keepouts(pcb, cd, sp)
-        route = check(pcb, load_fab(args.fab or design.board.fab), ko)
-        preview_svg(pcb, out_dir / f"{design.name}.routecheck.svg", routes=route.paths, keepouts=ko,
-                    title=f"rotalanabilirlik {route.routed}/{route.connections}")
-    marks = {}
-    for c in rv["checks"]:
-        if not c["ok"]:
-            for ref in c["refs"][:1]:
-                marks[ref] = f"{c['code']}: {c['detail']}"
-    prev = preview_svg(pcb, out_dir / f"{design.name}.placement.svg", marks=marks,
-                       title=f"inceleme {rv['passed']}/{rv['total']}")
-    report = {"pcb": str(pcb), "size_mm": r.size, "footprints": r.footprints, "nets": r.nets,
-              "fits": r.fits, "courtyard_utilisation": round(r.utilisation, 3), "warnings": r.warnings,
-              "fab_adaptations": r.adaptations, "preview": str(prev),
-              "placement": r.placement, "review": rv,
-              "route_check": None if route is None else {
-                  "routed": route.routed, "connections": route.connections, "failed": route.failed,
-                  "overflow_cells": route.overflow_cells, "length_mm": route.length_mm, "vias": route.vias,
-                  "bottom_share": route.bottom_share, "gnd_pads_without_via_room": route.gnd_pads_without_via_room},
-              "spec": {"rules": len(sp["rules"]), "findings": [vars(f) for f in spec_findings],
-                       "sources": {k: sum(1 for x in sp["rules"] if x.get("source", "").split(":")[0] == k)
-                                   for k in ("block", "derived", "llm", "user")}}}
-    rc = 0
-    if have_cli:
-        d = kicad_cli.pcb_drc(pcb)
-        from collections import Counter
-        report["drc"] = {k: dict(Counter(v["type"] for v in d[k])) for k in d}
-        report["parity"] = [v["description"] for v in d["schematic_parity"]]
-        report["svg"] = str(kicad_cli.export_pcb_svg(pcb, out_dir / f"{design.name}.pcb.svg"))
-        errors = [v for v in d["violations"] if v["severity"] == "error"]
-        rc = 1 if (d["schematic_parity"] or errors or not r.fits or rv["passed"] < rv["total"]
-                   or (route is not None and not route.ok)) else 0
+        extra = json.loads(Path(args.rules).read_text(encoding="utf-8"))
+        rules = extra.get("rules", extra) if isinstance(extra, dict) else extra
+    rep = flow.run(Path(args.design), out_dir=Path(args.out) if args.out else None, size=size, fab=args.fab,
+                   placer=args.placer, seeds=args.seeds, iters=args.iters, rules=rules,
+                   rules_source=args.rules_source, verify=not args.no_verify,
+                   route_check=not args.no_route_check, repair_rounds=0 if args.no_repair else flow.REPAIR_ROUNDS,
+                   changed=None if args.eco is None else [x for x in args.eco.split(",") if x])
+    rc = {"ok": 0, "needs_attention": 2}.get(rep["status"], 1)
     if args.json:
-        print(json.dumps(report, indent=2, ensure_ascii=False))
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
         return rc
-    print(f"Kart    : {pcb}  ({r.size[0]:g}×{r.size[1]:g} mm, {r.footprints} footprint, {r.nets} net, "
-          f"courtyard doluluğu %{100 * r.utilisation:.0f})")
-    for w in r.warnings:
-        print(f"▲ {w}")
-    for a in r.adaptations:
+    icon = {"ok": "✔", "needs_attention": "▲", "failed": "✖", "invalid": "✖"}[rep["status"]]
+    if rep["status"] == "invalid":
+        for e in rep.get("errors", []):
+            print(f"✖ {e['path']}: {e['message']}")
+        for f in rep.get("spec", {}).get("findings", []):
+            print(f"{_SEV_ICON.get(f['severity'], '•')} spec {f['code']}: {f['message']}"
+                  + (f"  → {f['fix']}" if f.get("fix") else ""))
+        print(f"{icon} durum: invalid ({rep['stage']}) — kart yazılmadı.")
+        return rc
+    sp = rep["spec"]
+    print(f"Kart    : {rep['pcb']}  ({rep['size_mm'][0]:g}×{rep['size_mm'][1]:g} mm, {rep['footprints']} footprint, "
+          f"{rep['nets']} net, courtyard doluluğu %{100 * rep['courtyard_utilisation']:.0f})")
+    for w in rep["warnings"]:
+        print(f"  {w}" if w.startswith("clusters:") else f"▲ {w}")
+    for a in rep["fab_adaptations"]:
         print(f"  üretim uyarlaması: {a}")
-    src = report["spec"]["sources"]
-    print(f"Kurallar: {len(sp['rules'])} (blok {src['block']}, türetilmiş {src['derived']}, "
-          f"LLM {src['llm']}, kullanıcı {src['user']}) → {out_dir / (design.name + '.placement_spec.json')}")
-    for f in spec_findings:
-        print(f"  {_SEV_ICON.get(f.severity, '•')} spec {f.code}: {f.message}" + (f"  → {f.fix}" if f.fix else ""))
+    src = sp["sources"]
+    print(f"Kurallar: {sp['rules']} (blok {src['block']}, türetilmiş {src['derived']}, LLM {src['llm']}, "
+          f"kullanıcı {src['user']}) → {sp['path']}")
+    for f in sp["findings"]:
+        print(f"  {_SEV_ICON.get(f['severity'], '•')} spec {f['code']}: {f['message']}"
+              + (f"  → {f['fix']}" if f.get("fix") else ""))
+    rv = rep["review"]
     print(f"İnceleme: {rv['passed']}/{rv['total']} kontrol (puan {rv['score']})  " +
           "  ".join(f"{k} {v['ok']}/{v['total']}" for k, v in rv["summary"].items()))
     for c in rv["checks"]:
         if not c["ok"]:
             print(f"  ✖ {c['code']:16} {c['detail']}")
+    route = rep["route_check"]
     if route is not None:
-        print(f"Rotalanabilirlik: {route.routed}/{route.connections} bağlantı, taşma {route.overflow_cells} hücre, "
-              f"{route.length_mm} mm iz, {route.vias} via, alt katman %{100 * route.bottom_share:.0f} "
+        print(f"Rotalanabilirlik: {route['routed']}/{route['connections']} bağlantı, taşma {route['overflow_cells']} "
+              f"hücre, {route['length_mm']} mm iz, {route['vias']} via, alt katman %{100 * route['bottom_share']:.0f} "
               f"(GND dökümle; ızgara tahmini, son rota değil)")
-        for f_ in route.failed[:8]:
+        for f_ in route["failed"][:8]:
             print(f"  ✖ rotalanamadı: {f_}")
-        if route.gnd_pads_without_via_room:
-            print(f"  ▲ GND pad'i via yeri yok: {', '.join(route.gnd_pads_without_via_room)}")
-    if r.placement:
-        pr = r.placement
+        if route["gnd_pads_without_via_room"]:
+            print(f"  ▲ GND pad'i via yeri yok: {', '.join(route['gnd_pads_without_via_room'])}")
+    if rep.get("eco"):
+        e = rep["eco"]
+        print(f"ECO     : değişen {', '.join(e['changed']) or '-'}; serbest {len(e['free'] or [])} parça, "
+              f"yer değiştiren {len(e['moved'])}: {', '.join(e['moved'])}")
+    for rp in rep["auto_repairs"]:
+        print(f"  onarım tur {rp['round']}: {', '.join(rp['inflated'])} +{rp['mm']} mm → başarısız bağlantı "
+              f"{rp['before']['failed']}→{rp['after']['failed']}, taşma {rp['before']['overflow']}→"
+              f"{rp['after']['overflow']} ({'tutuldu' if rp['kept'] else 'geri alındı'})")
+    if rep["placement"]:
+        pr = rep["placement"]
         bad = [x for x in pr["rules"] if not x["ok"]]
         print(f"Yerleşim: motor, tohum {pr['seed']}, sinyal HPWL {pr['breakdown']['signal_hpwl_mm']} mm, "
               f"kural {len(pr['rules']) - len(bad)}/{len(pr['rules'])} sağlandı")
-        for x in bad:
-            print(f"▲ kural: {x['label']}  {({k: v for k, v in x.items() if k not in ('rule', 'label', 'ok')})}")
-    if "drc" in report:
-        for k, v in report["drc"].items():
+    if "drc" in rep:
+        for k, v in rep["drc"].items():
             print(f"DRC {k:18}: {sum(v.values()):3}  {v if v else ''}")
-        print(f"Eşlik   : {'tam (kart = şema)' if not report['parity'] else str(len(report['parity'])) + ' sorun'}")
-        print(f"Görünüm : {report['svg']}")
-    print(f"Yerleşim: {prev}")
+        print(f"Eşlik   : {'tam (kart = şema)' if not rep['parity'] else str(len(rep['parity'])) + ' sorun'}")
+        print(f"Görünüm : {rep['svg']}")
+    print(f"Yerleşim: {rep['preview']}")
+    print(f"{icon} durum: {rep['status']}")
+    for sg in rep["suggestions"]:
+        print(f"  → {sg}")
     return rc
 
 
@@ -425,6 +386,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="engine: M2.4 yerleşim motoru (varsayılan), pack: blok paketleme")
     p.add_argument("--seeds", type=int, default=8, help="motor için paralel aday sayısı")
     p.add_argument("--iters", type=int, default=120000, help="aday başına tavlama adımı")
+    p.add_argument("--eco", nargs="?", const="", metavar="REF,...",
+                   help="artımlı yerleşim: mevcut kartı koru, yalnız bu parçaları (ve --rules'ta adı geçenleri) "
+                        "ve çevresini yeniden yerleştir")
+    p.add_argument("--no-repair", action="store_true", help="rotalama başarısızsa otomatik genişletme yapma")
     p.add_argument("--no-route-check", action="store_true", help="ızgara rotalanabilirlik kontrolünü atla")
     p.add_argument("--rules", help="ek yerleşim kuralları (JSON: {rules: [...]}); doğrulanır, geçersizler atılır")
     p.add_argument("--rules-source", default="user", choices=["user", "llm"], help="--rules kaynağı")
@@ -443,10 +408,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("args", nargs="*", help="anahtar=değer, ör. current=2 temp_rise=10")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_calc)
+    p = sub.add_parser("mcp", help="MCP sunucusu (stdio): hf_infer_constraints, hf_validate, hf_place, hf_modify")
+    p.set_defaults(fn=lambda a: __import__("hardforge.agent.mcp_server", fromlist=["serve"]).serve())
     add("bom", _later("B5"), "sipariş edilebilir BOM")
     add("spice", _later("D"), "ngspice simülasyonu")
     add("run", _later("E"), "tüm pipeline")
-    add("mcp", _later("E"), "MCP sunucusu")
     add("serve", _later("E"), "HTTP API + web paneli")
     add("emulate", _later("F"), "firmware'i sanal kartta çalıştır")
     return ap
