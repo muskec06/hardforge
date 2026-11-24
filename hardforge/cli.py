@@ -225,11 +225,24 @@ def cmd_pcb(args) -> int:
     have_cli = kicad_cli.available() and not args.no_verify
     pin_nets = kicad_cli.pin_nets(sch) if have_cli else None
     pcb = out_dir / f"{design.name}.kicad_pcb"
+    from hardforge.place import spec as pspec
+    sp = pspec.build_spec(cd, size)
+    spec_findings = pspec.validate(sp, cd)
+    if args.rules:
+        import json as _json
+        extra = _json.loads(Path(args.rules).read_text(encoding="utf-8"))
+        spec_findings += pspec.merge_llm_rules(sp, extra.get("rules", extra), cd, source=args.rules_source)
+    pspec.dump(sp, out_dir / f"{design.name}.placement_spec.json")
+    if any(f.severity == "error" for f in spec_findings):
+        for f in spec_findings:
+            print(f"{_SEV_ICON.get(f.severity, '•')} spec {f.code}: {f.message}")
+        print("Yerleşim kuralları geçersiz; kart yazılmadı.")
+        return 1
     r = write_pcb(cd, pcb, size=size, fab=args.fab or design.board.fab, pin_nets=pin_nets, placer=args.placer,
-                  seeds=tuple(range(1, args.seeds + 1)), iters=args.iters)
+                  seeds=tuple(range(1, args.seeds + 1)), iters=args.iters, spec=sp)
     from hardforge.eda.kicad_pcb import load_fab
     from hardforge.place.review import review
-    rv = review(pcb, cd, load_fab(args.fab or design.board.fab))
+    rv = review(pcb, cd, load_fab(args.fab or design.board.fab), spec=sp)
     marks = {}
     for c in rv["checks"]:
         if not c["ok"]:
@@ -240,7 +253,10 @@ def cmd_pcb(args) -> int:
     report = {"pcb": str(pcb), "size_mm": r.size, "footprints": r.footprints, "nets": r.nets,
               "fits": r.fits, "courtyard_utilisation": round(r.utilisation, 3), "warnings": r.warnings,
               "fab_adaptations": r.adaptations, "preview": str(prev),
-              "placement": r.placement, "review": rv}
+              "placement": r.placement, "review": rv,
+              "spec": {"rules": len(sp["rules"]), "findings": [vars(f) for f in spec_findings],
+                       "sources": {k: sum(1 for x in sp["rules"] if x.get("source", "").split(":")[0] == k)
+                                   for k in ("block", "derived", "llm", "user")}}}
     rc = 0
     if have_cli:
         d = kicad_cli.pcb_drc(pcb)
@@ -259,6 +275,11 @@ def cmd_pcb(args) -> int:
         print(f"▲ {w}")
     for a in r.adaptations:
         print(f"  üretim uyarlaması: {a}")
+    src = report["spec"]["sources"]
+    print(f"Kurallar: {len(sp['rules'])} (blok {src['block']}, türetilmiş {src['derived']}, "
+          f"LLM {src['llm']}, kullanıcı {src['user']}) → {out_dir / (design.name + '.placement_spec.json')}")
+    for f in spec_findings:
+        print(f"  {_SEV_ICON.get(f.severity, '•')} spec {f.code}: {f.message}")
     print(f"İnceleme: {rv['passed']}/{rv['total']} kontrol (puan {rv['score']})  " +
           "  ".join(f"{k} {v['ok']}/{v['total']}" for k, v in rv["summary"].items()))
     for c in rv["checks"]:
@@ -384,6 +405,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="engine: M2.4 yerleşim motoru (varsayılan), pack: blok paketleme")
     p.add_argument("--seeds", type=int, default=8, help="motor için paralel aday sayısı")
     p.add_argument("--iters", type=int, default=120000, help="aday başına tavlama adımı")
+    p.add_argument("--rules", help="ek yerleşim kuralları (JSON: {rules: [...]}); doğrulanır, geçersizler atılır")
+    p.add_argument("--rules-source", default="user", choices=["user", "llm"], help="--rules kaynağı")
     p.add_argument("--no-verify", action="store_true", help="kicad-cli DRC/eşlik atla")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_pcb)

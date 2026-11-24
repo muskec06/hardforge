@@ -44,14 +44,17 @@ def _pad_rect(p):
     return (p["x"] - p["w"] / 2, p["y"] - p["h"] / 2, p["x"] + p["w"] / 2, p["y"] + p["h"] / 2)
 
 
-def review(pcb: Path, compiled, fab: dict) -> dict:
+def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
+    from hardforge.place.spec import build_spec
+    spec = spec or build_spec(compiled)
+    rules = [r for r in spec["rules"] if not r.get("_invalid")]
     b = read_board(pcb)
     fps = {f["ref"]: f for f in b["footprints"]}
     ex = [v for e in b["edges"] for v in (e[0], e[2])]
     ey = [v for e in b["edges"] for v in (e[1], e[3])]
     X0, Y0, X1, Y1 = min(ex), min(ey), max(ex), max(ey)
     lib = default_library()
-    geo = {g.ref: g for g in build_geometry(compiled, {})}
+    geo = {g.ref: g for g in build_geometry(compiled, {}, spec=spec)}
     checks: list[Check] = []
 
     def world(ref, rc):
@@ -59,9 +62,8 @@ def review(pcb: Path, compiled, fab: dict) -> dict:
         r = rot_rect(rc, int(round(f["rot"])) % 360)
         return (f["x"] + r[0], f["y"] + r[1], f["x"] + r[2], f["y"] + r[3])
 
-    def near_dist(src, tgt_ref, pin):
-        pd = lib.part(compiled.parts[tgt_ref].part).pin(pin)
-        tp = [p for p in fps[tgt_ref]["pads"] if pd and p["num"] == pd.number]
+    def near_dist(src, tgt_ref, pin_number):
+        tp = [p for p in fps[tgt_ref]["pads"] if p["num"] == pin_number]
         if not tp:
             return None
         net = tp[0]["net"]
@@ -77,46 +79,53 @@ def review(pcb: Path, compiled, fab: dict) -> dict:
     checks.append(Check("SINGLE_SIDE", not (one_sided and bottom),
                         "tüm parçalar üst yüzde" if not bottom else f"alt yüzde: {', '.join(bottom)}", bottom))
 
-    # 3, 4 from block rules
-    hot = {(h.instance, r) for h in compiled.hints if h.rule in ("hot_loop", "noisy") for r in h.data.get("parts", [])}
-    for h in compiled.hints:
-        if h.rule != "near" or "." not in str(h.data.get("to", "")):
+    # 3, 4 near rules (block, derived, validated llm/user)
+    hot = {x for r in rules if r["type"] in ("hot_loop", "noisy") for x in r.get("parts", [])}
+    for r in rules:
+        if r["type"] != "near":
             continue
-        src, (tref, _, pin) = h.data["part"], str(h.data["to"]).partition(".")
-        if src not in fps or tref not in fps:
+        src, tg = r["part"], r["target"]
+        if src not in fps or tg["ref"] not in fps:
             continue
-        d = near_dist(src, tref, pin)
-        if d is None:
-            continue
-        mx = float(h.data.get("max_mm", 5))
-        same = fps[src]["side"] == fps[tref]["side"]
-        pd = lib.part(compiled.parts[tref].part).pin(pin)
-        power_pin = pd is not None and getattr(pd.type, "value", str(pd.type)) in ("power_in", "power_out")
-        code = ("BUCK_HOT_LOOP" if (h.instance, src) in hot else
+        mx = float(r["dmax"])
+        if tg.get("pin"):
+            pd = lib.part(compiled.parts[tg["ref"]].part).pin(str(tg["pin"]))
+            d = near_dist(src, tg["ref"], pd.number) if pd else None
+            if d is None:
+                continue
+            what = f"{tg['ref']}.{pd.name}"
+            power_pin = getattr(pd.type, "value", str(pd.type)) in ("power_in", "power_out")
+        else:
+            d = rect_dist(_bbox(fps[src]["crt"]), _bbox(fps[tg["ref"]]["crt"]))
+            what, power_pin = tg["ref"], False
+        same = fps[src]["side"] == fps[tg["ref"]]["side"]
+        code = ("BUCK_HOT_LOOP" if src in hot and str(r.get("source", "")).startswith("block:") else
                 "DECAP_PROXIMITY" if src.startswith("C") and power_pin else "NEAR")
+        tag = "" if str(r.get("source", "")).startswith("block:") else f" [{r.get('source')}]"
         checks.append(Check(code, d <= mx + 1e-6 and same,
-                            f"{src} → {tref}.{pin}: {d:.2f} mm (≤ {mx:g}){'' if same else ', farklı yüz'}", [src, tref]))
+                            f"{src} → {what}: {d:.2f} mm (≤ {mx:g}){'' if same else ', farklı yüz'}{tag}", [src, tg["ref"]]))
 
     # 5 noisy
     env = [r for r, g in geo.items() if g.antenna]
-    for h in compiled.hints:
-        if h.rule != "noisy":
+    for rr in rules:
+        if rr["type"] != "noisy":
             continue
-        for src in h.data.get("parts", []):
+        for src in rr.get("parts", []):
             if src not in fps:
                 continue
             a = world(src, geo[src].rect)
             for e in env:
                 da = min(rect_dist(a, world(e, k)) for k in geo[e].antenna)
                 dm = rect_dist(a, world(e, geo[e].rect))
-                checks.append(Check("NOISY_KEEPOUT", da >= ANT_MM - 1e-6 and dm >= MCU_MM - 1e-6,
-                                    f"{src}: antene {da:.1f} mm (≥ {ANT_MM:g}), modüle {dm:.1f} mm (≥ {MCU_MM:g})",
+                amm, mmm = float(rr.get("antenna_mm", ANT_MM)), float(rr.get("module_mm", MCU_MM))
+                checks.append(Check("NOISY_KEEPOUT", da >= amm - 1e-6 and dm >= mmm - 1e-6,
+                                    f"{src}: antene {da:.1f} mm (≥ {amm:g}), modüle {dm:.1f} mm (≥ {mmm:g})",
                                     [src, e]))
 
     # 6 UI
-    for h in compiled.hints:
-        if h.rule == "ui":
-            parts = [p for p in h.data.get("parts", []) if p in fps]
+    for rr in rules:
+        if rr["type"] == "ui":
+            parts = [p for p in rr.get("parts", []) if p in fps]
             back = [p for p in parts if fps[p]["side"] == "B"]
             checks.append(Check("UI_ACCESS", not back, f"{', '.join(parts)} üst yüzde" if not back
                                 else f"alt yüzde: {', '.join(back)}", parts))
@@ -137,10 +146,10 @@ def review(pcb: Path, compiled, fab: dict) -> dict:
         facing = (round(vx), round(vy)) == dist[best][1]
         return best, dist[best][0], facing
 
-    for h in compiled.hints:
-        if h.rule != "edge" or h.data.get("part") not in fps:
+    for rr in rules:
+        if rr["type"] != "edge" or rr.get("part") not in fps:
             continue
-        ref = h.data["part"]
+        ref = rr["part"]
         e, d, facing = at_edge(ref)
         code = "ANTENNA_KEEPOUT" if geo[ref].antenna else "EDGE_CONNECTOR"
         ok = abs(d) <= EDGE_TOL and facing

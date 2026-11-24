@@ -265,14 +265,14 @@ class PcbWriter:
                 self.placed[pi.ref] = Placed(pi.ref, inst, pi.footprint, _snap(bx + x - b[0]),
                                              _snap(by + y - b[1]), 0.0, "F", b)
 
-    def place_engine(self, seeds=(1, 2, 3), iters: int = 60000) -> None:
+    def place_engine(self, seeds=(1, 2, 3), iters: int = 60000, spec: Optional[dict] = None) -> None:
         """M2.4 placement engine (hardforge.place.engine)."""
         from hardforge.place.engine import place
         if self.size is None:
             self.place()                       # packing estimates a board size
             self.placed.clear()
         notes: list[str] = []
-        geos, res = place(self.cd, self.pin_net, self.size, seeds=seeds, iters=iters, notes=notes)
+        geos, res = place(self.cd, self.pin_net, self.size, seeds=seeds, iters=iters, notes=notes, spec=spec)
         self.warnings += notes
         for g, x, y, r in zip(geos, res.x, res.y, res.r):
             self.placed[g.ref] = Placed(g.ref, g.instance, g.lib_id, _snap(x), _snap(y), float(r), "F", g.rect)
@@ -331,7 +331,7 @@ class PcbWriter:
                              p.x + max(v[0] for v in q) + .1, p.y + max(v[1] for v in q) + .1))
         texts: list = []
         out: dict[str, Optional[tuple[float, float]]] = {}
-        h = self.SILK_H
+        h = self.SILK_H + self.SILK_T + 0.1        # glyph box incl. stroke, plus margin
         for ref in sorted(self.placed, key=lambda r: -(crt[r][2] - crt[r][0]) * (crt[r][3] - crt[r][1])):
             c = crt[ref]
             w = len(ref) * h * 1.0 + 0.4        # stroke font advance ≈ 0.9 h, plus stroke and margin
@@ -541,9 +541,10 @@ def _ref_key(ref: str):
 
 def write_pcb(compiled, path: Path, size: Optional[tuple[float, float]] = None,
               fab: str = "jlcpcb_2layer", pin_nets: Optional[dict] = None,
-              placer: str = "pack", seeds=(1, 2, 3), iters: int = 60000) -> PcbResult:
+              placer: str = "pack", seeds=(1, 2, 3), iters: int = 60000,
+              spec: Optional[dict] = None) -> PcbResult:
     w = PcbWriter(compiled, size=size, fab=fab, pin_nets=pin_nets,
                   schematic_name=Path(path).with_suffix(".kicad_sch").name)
     if placer == "engine":
-        w.place_engine(seeds=seeds, iters=iters)
+        w.place_engine(seeds=seeds, iters=iters, spec=spec)
     return w.write(path)

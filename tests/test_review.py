@@ -31,7 +31,7 @@ def test_engine_board_passes_review_and_drc(tmp_path):
     sch = tmp_path / "bm1.kicad_sch"
     write_schematic(cd, sch)
     r = write_pcb(cd, tmp_path / "bm1.kicad_pcb", size=(50, 35), pin_nets=kicad_cli.pin_nets(sch),
-                  placer="engine", seeds=tuple(range(1, 9)), iters=60000)
+                  placer="engine", seeds=tuple(range(1, 9)), iters=120000)
     assert r.fits
     rv = review(r.path, cd, load_fab())
     assert rv["passed"] >= rv["total"] - 1, [c for c in rv["checks"] if not c["ok"]]

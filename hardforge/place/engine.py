@@ -112,9 +112,16 @@ def _edge_rot(out_dir: str, edge: str) -> int:
     return (to_plus_y + _ROT_FOR_PLUS_Y[edge]) % 360
 
 
-def build_geometry(compiled, pin_net: dict, envelope_margin: float = 0.5) -> list[Geo]:
-    edge_refs = {h.data.get("part") for h in compiled.hints if h.rule == "edge"}
-    facing = {h.data.get("part"): h.data.get("facing") for h in compiled.hints if h.rule == "edge"}
+def build_geometry(compiled, pin_net: dict, envelope_margin: float = 0.5, spec: Optional[dict] = None) -> list[Geo]:
+    if spec is not None:
+        er = [r for r in spec["rules"] if r.get("type") == "edge" and not r.get("_invalid")]
+        edge_refs = {r["part"] for r in er}
+        facing = {r["part"]: r.get("facing") for r in er}
+        spec_side = {r["part"]: r.get("side") for r in er if r.get("side")}
+    else:
+        edge_refs = {h.data.get("part") for h in compiled.hints if h.rule == "edge"}
+        facing = {h.data.get("part"): h.data.get("facing") for h in compiled.hints if h.rule == "edge"}
+        spec_side = {}
     from hardforge.eda.kicad_pcb import rect_cover
     out = []
     intent = getattr(getattr(compiled.design, "board", None), "edges", {}) or {}
@@ -147,7 +154,8 @@ def build_geometry(compiled, pin_net: dict, envelope_margin: float = 0.5) -> lis
                     a = (max(k[0], b[0]), max(k[1], b[1]), min(k[2], b[2]), min(k[3], b[3]))
                     if a[2] > a[0] and a[3] > a[1]:
                         g.antenna.append(a)
-        want = intent.get(f"{pi.instance}.{pi.key}") or (intent.get(pi.instance) if ref in edge_refs else None)
+        want = spec_side.get(ref) or intent.get(f"{pi.instance}.{pi.key}") or (
+            intent.get(pi.instance) if ref in edge_refs else None)
         if want:
             if want not in EDGES:
                 raise ValueError(f"board.edges.{pi.instance}: '{want}' is not one of {', '.join(EDGES)}")
@@ -170,53 +178,32 @@ class Rule:
     max_mm: float = 0.0
     net: str = ""
     label: str = ""
+    weight: float = 1.0
+    source: str = ""
 
 
-def build_rules(compiled, geos: list[Geo], notes: list[str]) -> list[Rule]:
+def build_rules(compiled, geos: list[Geo], notes: list[str], spec: Optional[dict] = None) -> list[Rule]:
+    """Engine rules from the PlacementSpec (hardforge.place.spec); invalid rules are skipped."""
+    from hardforge.place.spec import build_spec
+    spec = spec or build_spec(compiled)
     idx = {g.ref: i for i, g in enumerate(geos)}
-    lib = default_library()
     rules = []
-
-    def pin_num(ref, ident):
-        pd = lib.part(compiled.parts[ref].part).pin(ident)
-        return pd.number if pd else None
-
-    def resolve_to(src_ref, to):
-        if "." in to:
-            ref, _, pin = to.partition(".")
-            if ref in idx:
-                num = pin_num(ref, pin)
-                if num:
-                    return idx[ref], num
-        if to in compiled.design.blocks:              # another block: its edge part or largest part
-            cands = [g for g in geos if g.instance == to]
-            g = next((g for g in cands if g.edge), None) or max(
-                cands, key=lambda g: (g.rect[2] - g.rect[0]) * (g.rect[3] - g.rect[1]), default=None)
-            if g:
-                return idx[g.ref], ""
-        if to == "connector":                        # edge part sharing a net with the source part
-            nets = {p[5] for p in geos[idx[src_ref]].pads if p[5]}
-            for g in geos:
-                if g.edge and g.ref != src_ref and nets & {p[5] for p in g.pads}:
-                    return idx[g.ref], ""
-        return None
-
-    for h in compiled.hints:
-        d = h.data
-        if h.rule in ("near", "edge_near"):
-            src = d.get("part")
-            tgt = resolve_to(src, str(d.get("to", "")))
-            if src not in idx or tgt is None:
-                notes.append(f"{h.instance}: rule {h.rule} {src}→{d.get('to')} not resolvable, skipped")
+    for r in spec["rules"]:
+        if r.get("_invalid"):
+            continue
+        t, src = r.get("type"), r.get("source", "")
+        if t == "near":
+            tg = r.get("target")
+            if r.get("part") not in idx or not tg or tg.get("ref") not in idx:
+                notes.append(f"{r.get('id')}: near {r.get('part')}→{tg} not resolvable, skipped")
                 continue
-            mx = float(d.get("max_mm", 10.0 if h.rule == "edge_near" else 5.0))
-            rules.append(Rule("near", [idx[src]], tgt, mx, label=f"{src}→{d.get('to')} ≤{mx:g}mm"))
-        elif h.rule == "hot_loop":
-            ps = [idx[r] for r in d.get("parts", []) if r in idx]
-            rules.append(Rule("hot_loop", ps, label="hot loop " + "-".join(d.get("parts", []))))
-        elif h.rule == "noisy":
-            ps = [idx[r] for r in d.get("parts", []) if r in idx]
-            rules.append(Rule("noisy", ps, net=d.get("net", ""), label="noisy " + "/".join(d.get("parts", []))))
+            label = f"{r['part']}→{tg['ref']}{'.' + str(tg['pin']) if tg.get('pin') else ''} ≤{r['dmax']:g}mm"
+            rules.append(Rule("near", [idx[r["part"]]], (idx[tg["ref"]], str(tg.get("pin") or "")),
+                              float(r["dmax"]), label=label, weight=float(r.get("weight", 1.0)), source=src))
+        elif t in ("hot_loop", "noisy"):
+            ps = [idx[x] for x in r.get("parts", []) if x in idx]
+            rules.append(Rule(t, ps, net=r.get("net", ""), label=f"{t} " + "/".join(r.get("parts", [])),
+                              weight=float(r.get("weight", 1.0)), source=src))
     return rules
 
 
@@ -245,7 +232,7 @@ class Placer:
     EDGE_SIDE_EXTRA = 0.0   # extra lateral distance of edge parts from the corners
 
     def __init__(self, geos: list[Geo], rules: list[Rule], size: tuple[float, float],
-                 gnd_nets=("GND",), power_nets=()):
+                 gnd_nets=("GND",), power_nets=(), net_weights: Optional[dict] = None):
         self.g = geos
         self.rules = rules
         self.W, self.H = size
@@ -259,6 +246,9 @@ class Placer:
         self.nets = {n: v for n, v in nets.items() if len({i for i, _ in v}) > 1}
         self.net_w = {n: (self.W_GND if n in gnd_nets or n.endswith("GND") else
                           self.W_PWR if n in power_nets or n.startswith("+") else self.W_NET) for n in self.nets}
+        for n, w in (net_weights or {}).items():
+            if n in self.net_w:
+                self.net_w[n] = w
         self.part_nets = [sorted({n for n, v in self.nets.items() if any(i == j for j, _ in v)}) for i in range(self.n)]
         self.part_rules = [[k for k, r in enumerate(rules) if i in r.parts or (r.target and r.target[0] == i)]
                            for i in range(self.n)]
@@ -407,7 +397,7 @@ class Placer:
         if r.kind == "near":
             d = self.near_dist(r, s)
             ex = max(0.0, d - r.max_mm) + self.pin_access(r, s)
-            return self.W_NEAR * ex + 0.3 * d
+            return r.weight * (self.W_NEAR * ex + 0.3 * d)
         if r.kind == "hot_loop":
             cs = [self.rect(i, s) for i in r.parts]
             xs = [(c[0] + c[2]) / 2 for c in cs]
@@ -710,11 +700,19 @@ class Placer:
 
 
 def place(compiled, pin_net: dict, size: tuple[float, float], seeds=(1, 2, 3), iters: int = 60000,
-          notes: Optional[list] = None) -> tuple[list[Geo], Result]:
+          notes: Optional[list] = None, spec: Optional[dict] = None) -> tuple[list[Geo], Result]:
+    """pin_net uses the board's net names; spec nets use the compiler's names, so net
+    weights are mapped through the pins they share."""
+    from hardforge.place.spec import build_spec
     notes = notes if notes is not None else []
-    geos = build_geometry(compiled, pin_net)
-    rules = build_rules(compiled, geos, notes)
-    pl = Placer(geos, rules, size)
+    spec = spec or build_spec(compiled, size)
+    geos = build_geometry(compiled, pin_net, spec=spec)
+    rules = build_rules(compiled, geos, notes, spec)
+    own = {(pr.ref, pr.pin): n for n, net in compiled.board.nets.items() for pr in net.nodes}
+    rename = {own[k]: v for k, v in pin_net.items() if k in own}
+    weights = {rename.get(n["name"], n["name"]): n["weight"] for n in spec.get("nets", [])
+               if n["weight"] not in (1.0,) and not n.get("plane")}
+    pl = Placer(geos, rules, size, net_weights=weights)
     if len(seeds) > 1:
         import concurrent.futures as cf
         import os
