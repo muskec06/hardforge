@@ -268,19 +268,15 @@ class SchematicWriter:
             area = sum((c[2][2] - c[2][0] + gap) * (c[2][3] - c[2][1] + gap) for c in cells)
             widest = max(c[2][2] - c[2][0] for c in cells)
             max_row = max(120.0, widest, (area * 1.5) ** 0.5 * 1.15)
-            x = y = row_h = 0.0
-            w = 0.0
-            placed = []
-            for pi, unit, (ex0, ey0, ex1, ey1) in cells:
-                cw, ch = ex1 - ex0, ey1 - ey0
-                if x > 0 and x + cw > max_row:
-                    x, y, row_h = 0.0, y + row_h + gap, 0.0
-                placed.append((pi, unit, x - ex0, y - ey0))
-                x += cw + gap
-                row_h = max(row_h, ch)
-                w = max(w, x - gap)
+            # cells packed bottom-left (largest first, as sorted): small parts fill the space
+            # beside a tall IC instead of starting a new row under it
+            cboxes = [((pi, unit, ext), None, ext[2] - ext[0], ext[3] - ext[1]) for pi, unit, ext in cells]
+            cpos = self._skyline(cboxes, 0.0, 0.0, max_row, gap=gap)
+            placed = [(pi, unit, cx - ext[0], cy - ext[1]) for (pi, unit, ext), _, cx, cy, _, _ in cpos]
+            w = max(cx + cw for _, _, cx, _, cw, _ in cpos)
+            hgt = max(cy + ch for _, _, _, cy, _, ch in cpos)
             title_w = len(self._block_title(inst)) * 1.75 + 6
-            boxes.append((inst, placed, max(w + 2 * pad, title_w), y + row_h + 2 * pad + head))
+            boxes.append((inst, placed, max(w + 2 * pad, title_w), hgt + 2 * pad + head))
 
         n_flags = sum(1 for n in self.board.nets.values() if self._needs_flag(n))
         if n_flags:
@@ -292,8 +288,12 @@ class SchematicWriter:
             if max(b[2] for b in boxes) > usable:
                 continue
             title_block = ("__title__", [], pw - 10 - 182, ph - 10 - 46, 182, 46)   # KiCad title block
-            pos = self._skyline(boxes, margin, top, pw - margin, obstacles=[title_block])
-            bottom = max(by + h for _, _, _, by, _, h in pos)
+            # reading order first; if that does not fit, tallest blocks first (denser)
+            for order in (boxes, sorted(boxes, key=lambda b: (-b[3], -b[2]))):
+                pos = self._skyline(order, margin, top, pw - margin, obstacles=[title_block])
+                bottom = max(by + h for _, _, _, by, _, h in pos)
+                if bottom <= ph - 15:
+                    break
             if bottom <= ph - 15:
                 break
         else:
@@ -561,6 +561,7 @@ class SchematicWriter:
             title = default_library().block(block).title or block
         except Exception:
             title = block
+        title = title.split(" (")[0]          # details stay in the block description
         return f"{inst} · {title}"
 
     def _frame(self, inst: str, block: str, box) -> None:
@@ -592,12 +593,26 @@ class SchematicWriter:
                 [Sym("generator_version"), "0.2"], [Sym("uuid"), self.root_uuid], [Sym("paper"), paper],
                 [Sym("title_block"), [Sym("title"), self.title], [Sym("date"), today],
                  [Sym("rev"), "A"], [Sym("company"), "HardForge"],
-                 [Sym("comment"), 1, self.cd.design.description or ""]],
+                 *self._comments(self.cd.design.description or "")],
                 [Sym("lib_symbols"), *[self.lib_symbols[k] for k in sorted(self.lib_symbols)]],
                 *self.items,
                 [Sym("sheet_instances"), [Sym("path"), "/", [Sym("page"), "1"]]],
                 [Sym("embedded_fonts"), Sym("no")]]
         return tree
+
+    @staticmethod
+    def _comments(text: str, width: int = 78) -> list:
+        """Title block comment lines (KiCad has 9; the box fits ~78 characters each)."""
+        words, lines, cur = text.split(), [], ""
+        for w in words:
+            if len(cur) + len(w) + 1 > width:
+                lines.append(cur)
+                cur = w
+            else:
+                cur = f"{cur} {w}".strip()
+        if cur:
+            lines.append(cur)
+        return [[Sym("comment"), i + 1, ln] for i, ln in enumerate(lines[:4])]
 
     def write(self, path: Path) -> SchematicResult:
         tree = self.build()
