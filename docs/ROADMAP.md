@@ -48,21 +48,20 @@ yerleşimi zayıf (bkz. `docs/benchmarks/BM1_esp32s3_can.md`). **Farkımız yerl
 | M1.7 | MCP sunucusu + CLI: `design`, `compile`, `schematic`, `check`, `bom` |
 | ✔ | **BM1 şema karşılaştırması** (BM1 tablosundaki tüm alt sistemler) |
 
-**Durum (2026-11-24):** M1.1–M1.4 ve M2.1–M2.2 tamam. Buck bloğu RFBB'yi `vout`'tan hesaplıyor (datasheet ile aynı 43.2k). BM1 şeması: 44 parça, 32 net, ERC 0, geri okuma birebir (A2).
+**Durum (2026-11-24):** M1.1–M1.4 ve M2.1–M2.4 tamam. Buck bloğu RFBB'yi `vout`'tan hesaplıyor (datasheet ile aynı 43.2k). BM1 şeması: 44 parça, 32 net, ERC 0, geri okuma birebir (A2).
 Yazıcı KiCad'in 7 demo projesiyle sınandı (`tools/sch_benchmark.py`): 7/7 bağlantı eşliği tam, ERC 5 demoda
 orijinalle aynı. Açık: hiyerarşik çıktı (video, kit-dev A1'e sığmıyor), hiyerarşisiz tasarımlarda bağlantıya
 göre gruplama, blok içi tel çizimi, OBD2 pin notu (metin) yazımı.
 
 ## M2 — Yerleşim MVP (hedef: BM1 50×35 mm, 2 katman, tek yüz, kural ihlali 0)
-**Not (M2.2):** BM1 parçalarının courtyard toplamı 50×35'in %74'ü (ESP32 gövdesi dahil, anten zarfı hariç).
-Tek yüz + 2 katmanda yönlendirmeye yer kalması için %55–60 makul üst sınır; M2.4 sonunda hedef ölçülecek,
-sığmazsa gerekçeli öneri (ör. 55×40) onaya sunulacak. Vector'ün 50×35'i 4 katman + çift yüzdü.
+**Durum (M2.4):** BM1 50×35 mm, 2 katman, tek yüzde yasal yerleşti: 17/17 blok kuralı, DRC'de bakır/courtyard
+ihlali 0, şema eşliği tam. Courtyard doluluğu %74 yüksek; yönlendirilebilirlik M3'te ölçülecek, gerekirse 55×40 önerilecek.
 | Adım | Kapsam |
 |---|---|
 | M2.1 ✅ | Footprint geometrisi: resmi .kicad_mod olduğu gibi kopyalanır; courtyard → dikdörtgen ayrıştırma; anten zarfı (RF modül) tanıma |
 | M2.2 ✅ | `.kicad_pcb` + `.kicad_pro` yazıcı: dış hat, 2 katman, JLCPCB profili (`library/fab`), net sınıfları, blok grupları, ilk (paketleme) yerleşimi; KiCad DRC + şema eşliği; yerleşim önizlemesi (ratsnest) |
-| M2.3 | Tasarım niyeti: boyut, katman, yüz, muhafaza/konnektör konumları, montaj delikleri (profil + soru) |
-| M2.4 | Yerleşim motoru: blok şablonları → kümeler; kenar/anten/gürültü kısıtları; global yerleşim + yasallaştırma + benzetimli tavlama; çoklu aday |
+| M2.3 ✅ | Tasarım niyeti (`board:`): boyut, katman, yüz, fab profili, kenar tercihleri (`edges: {usb: left}`). Muhafaza/montaj delikleri sonra |
+| M2.4 ✅ | Yerleşim motoru (`hardforge/place/engine.py`): benzetimli tavlama (HPWL + çakışma + blok kuralları), kademeli ceza, kenar parçaları dışa bakar, anten zarfı, pin erişimi, yasallaştırma + kural onarımı, 8 paralel aday |
 | M2.5 | Yerleşim inceleyici: BM1 kuralları 1–6 + `EDGE_CONNECTOR`, `ANTENNA_KEEPOUT`; puan ve SVG önizleme |
 | M2.6 | AI yerleşim niyeti: "USB-C sol kenarda" gibi isteklerden kısıt üretme, geri bildirimle yeniden yerleştirme |
 | ✔ | **BM1 yerleşim karşılaştırması** (Vector'ün 6 zayıf noktasında 0 ihlal) |

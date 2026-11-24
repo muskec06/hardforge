@@ -100,6 +100,7 @@ def pcb_drc(pcb: Path, parity: bool = True) -> dict:
 
 def export_pcb_svg(pcb: Path, out: Path, layers: str = "F.Cu,F.SilkS,F.CrtYd,Edge.Cuts") -> Path:
     """Board view (front layers, board area only) as one SVG."""
+    pcb, out = Path(pcb), Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     _run("pcb", "export", "svg", "--layers", layers, "--mode-single", "--page-size-mode", "1",
          "--exclude-drawing-sheet", "-o", str(out), str(pcb))

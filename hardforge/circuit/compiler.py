@@ -28,9 +28,19 @@ class Instance(BaseModel):
     ports: dict[str, str] = Field(default_factory=dict)     # port -> global net
 
 
+class BoardIntent(BaseModel):
+    """M2.3 design intent for the board (all optional; the engine/profile fills the rest)."""
+    size: Optional[list[float]] = None                 # [width, height] mm
+    layers: int = 2
+    sides: int = 1                                      # 1 = components on top only
+    fab: str = "jlcpcb_2layer"
+    edges: dict[str, str] = Field(default_factory=dict)  # "usb" or "usb.J" -> top|right|bottom|left
+
+
 class Design(BaseModel):
     name: str
     description: str = ""
+    board: BoardIntent = Field(default_factory=BoardIntent)
     blocks: dict[str, Instance]
     connections: dict[str, list[str]] = Field(default_factory=dict)  # net -> ["inst.PORT" | "inst.@FUNC"]
 

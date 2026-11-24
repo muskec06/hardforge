@@ -66,7 +66,7 @@ def read_board(pcb: Path) -> dict:
             size = S.child(p, "size")
             ang = float(pat[3]) if len(pat) > 3 else 0.0
             w, h = float(size[1]), float(size[2])
-            if round(ang - fr) % 180 == 90:
+            if round(ang) % 180 == 90:        # board files store the absolute pad angle
                 w, h = h, w
             net = S.child(p, "net")
             layers = [str(x) for x in (S.child(p, "layers") or [None])[1:]]

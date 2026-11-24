@@ -215,7 +215,7 @@ def cmd_pcb(args) -> int:
             print(f"{_SEV_ICON[i.severity]} {i.severity.upper():7} {i.path}: {i.message}")
         print("Derleme başarısız; kart yazılmadı.")
         return 1
-    size = None
+    size = tuple(design.board.size) if design.board.size else None
     if args.size:
         w, _, h = args.size.lower().partition("x")
         size = (float(w), float(h))
@@ -225,11 +225,13 @@ def cmd_pcb(args) -> int:
     have_cli = kicad_cli.available() and not args.no_verify
     pin_nets = kicad_cli.pin_nets(sch) if have_cli else None
     pcb = out_dir / f"{design.name}.kicad_pcb"
-    r = write_pcb(cd, pcb, size=size, fab=args.fab, pin_nets=pin_nets)
+    r = write_pcb(cd, pcb, size=size, fab=args.fab or design.board.fab, pin_nets=pin_nets, placer=args.placer,
+                  seeds=tuple(range(1, args.seeds + 1)), iters=args.iters)
     prev = preview_svg(pcb, out_dir / f"{design.name}.placement.svg")
     report = {"pcb": str(pcb), "size_mm": r.size, "footprints": r.footprints, "nets": r.nets,
               "fits": r.fits, "courtyard_utilisation": round(r.utilisation, 3), "warnings": r.warnings,
-              "fab_adaptations": r.adaptations, "preview": str(prev)}
+              "fab_adaptations": r.adaptations, "preview": str(prev),
+              "placement": r.placement}
     rc = 0
     if have_cli:
         d = kicad_cli.pcb_drc(pcb)
@@ -248,6 +250,13 @@ def cmd_pcb(args) -> int:
         print(f"▲ {w}")
     for a in r.adaptations:
         print(f"  üretim uyarlaması: {a}")
+    if r.placement:
+        pr = r.placement
+        bad = [x for x in pr["rules"] if not x["ok"]]
+        print(f"Yerleşim: motor, tohum {pr['seed']}, sinyal HPWL {pr['breakdown']['signal_hpwl_mm']} mm, "
+              f"kural {len(pr['rules']) - len(bad)}/{len(pr['rules'])} sağlandı")
+        for x in bad:
+            print(f"▲ kural: {x['label']}  {({k: v for k, v in x.items() if k not in ('rule', 'label', 'ok')})}")
     if "drc" in report:
         for k, v in report["drc"].items():
             print(f"DRC {k:18}: {sum(v.values()):3}  {v if v else ''}")
@@ -356,7 +365,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("design", help="*.design.yaml")
     p.add_argument("-o", "--out", help="çıktı klasörü (varsayılan: tasarımın yanında out/)")
     p.add_argument("--size", help="kart boyutu, ör. 50x35 (mm); yoksa alandan tahmin edilir")
-    p.add_argument("--fab", default="jlcpcb_2layer", help="üretim profili (library/fab/*.yaml)")
+    p.add_argument("--fab", default=None, help="üretim profili (library/fab/*.yaml); varsayılan tasarımdaki board.fab")
+    p.add_argument("--placer", choices=["engine", "pack"], default="engine",
+                   help="engine: M2.4 yerleşim motoru (varsayılan), pack: blok paketleme")
+    p.add_argument("--seeds", type=int, default=8, help="motor için paralel aday sayısı")
+    p.add_argument("--iters", type=int, default=120000, help="aday başına tavlama adımı")
     p.add_argument("--no-verify", action="store_true", help="kicad-cli DRC/eşlik atla")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_pcb)

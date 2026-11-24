@@ -1,0 +1,64 @@
+import pytest
+
+from hardforge.circuit.compiler import Compiler, Design
+from hardforge.eda.kicad_lib import footprint_dir, load_footprint
+from hardforge.place import engine as E
+
+needs_lib = pytest.mark.skipif(footprint_dir() is None, reason="KiCad footprint library not installed")
+BM1 = "examples/bm1_esp32s3_can/design/bm1.design.yaml"
+
+
+def _bm1(**board):
+    d = Design.load(BM1)
+    for k, v in board.items():
+        setattr(d.board, k, v)
+    cd = Compiler().compile(d)
+    pin_net = {(pr.ref, pr.pin): n for n, net in cd.board.nets.items() for pr in net.nodes}
+    return cd, pin_net
+
+
+def test_rotation_convention():
+    # KiCad: positive angle = counter-clockwise on screen (y down): +x goes up
+    assert E.rot_pt(1, 0, 90) == (0, -1)
+    for d in ("+x", "-x", "+y", "-y"):
+        v = {"+x": (1, 0), "-x": (-1, 0), "+y": (0, 1), "-y": (0, -1)}[d]
+        for edge, want in (("top", (0, -1)), ("bottom", (0, 1)), ("left", (-1, 0)), ("right", (1, 0))):
+            got = E.rot_pt(*v, E._edge_rot(d, edge))
+            assert (round(got[0]), round(got[1])) == want
+
+
+@needs_lib
+def test_outward_direction_of_edge_parts():
+    usb = load_footprint("Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12")
+    term = load_footprint("TerminalBlock_Phoenix:TerminalBlock_Phoenix_PT-1,5-5-3.5-H_1x05_P3.50mm_Horizontal")
+    esp = load_footprint("RF_Module:ESP32-S3-WROOM-1")
+    assert E._out_dir(usb)[0] == "+y"        # receptacle mouth
+    assert E._out_dir(term)[0] == "+y"       # wire entry
+    assert E._out_dir(esp) == ("-y", -12.75)  # antenna end
+    cd, pin_net = _bm1()
+    u2 = next(g for g in E.build_geometry(cd, pin_net) if g.keepouts)
+    assert u2.antenna == [(-9.0, -12.75, 9.0, -6.75)]
+
+
+@needs_lib
+def test_bm1_fits_50x35_with_rules():
+    cd, pin_net = _bm1()
+    geos, r = E.place(cd, pin_net, (50, 35), seeds=(1, 2, 3, 4), iters=60000)
+    assert r.legal, r.breakdown
+    near = [x for x in r.rule_report if x["rule"] == "near"]
+    decaps = [x for x in near if x["label"].startswith(("C3→", "C9→", "C13→", "C11→", "C14→"))]
+    assert all(x["ok"] for x in decaps), decaps
+    assert sum(not x["ok"] for x in r.rule_report) <= 1
+    # every edge part flush with an edge, facing out
+    for g, e in zip(geos, r.edge):
+        assert (e is not None) == g.edge
+
+
+@needs_lib
+def test_board_intent_fixes_edges():
+    cd, pin_net = _bm1(edges={"usb": "left", "conn": "bottom"})
+    geos, r = E.place(cd, pin_net, (60, 40), seeds=(1,), iters=15000)
+    edge = {g.instance: e for g, e in zip(geos, r.edge) if g.edge}
+    assert edge["usb"] == "left" and edge["conn"] == "bottom"
+    with pytest.raises(ValueError):
+        E.build_geometry(_bm1(edges={"usb": "north"})[0], pin_net)

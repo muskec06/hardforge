@@ -90,6 +90,7 @@ class PcbResult:
     utilisation: float             # sum(courtyard area) / board area
     warnings: list[str] = field(default_factory=list)
     adaptations: list[str] = field(default_factory=list)
+    placement: dict = field(default_factory=dict)       # engine report (seed, breakdown, rules)
 
 
 # ---------------------------------------------------------------- geometry helpers
@@ -264,6 +265,30 @@ class PcbWriter:
                 self.placed[pi.ref] = Placed(pi.ref, inst, pi.footprint, _snap(bx + x - b[0]),
                                              _snap(by + y - b[1]), 0.0, "F", b)
 
+    def place_engine(self, seeds=(1, 2, 3), iters: int = 60000) -> None:
+        """M2.4 placement engine (hardforge.place.engine)."""
+        from hardforge.place.engine import place
+        if self.size is None:
+            self.place()                       # packing estimates a board size
+            self.placed.clear()
+        notes: list[str] = []
+        geos, res = place(self.cd, self.pin_net, self.size, seeds=seeds, iters=iters, notes=notes)
+        self.warnings += notes
+        for g, x, y, r in zip(geos, res.x, res.y, res.r):
+            self.placed[g.ref] = Placed(g.ref, g.instance, g.lib_id, _snap(x), _snap(y), float(r), "F", g.rect)
+        self.fits = res.legal
+        self.engine_result = res
+        self.courtyard_area = sum((g.rect[2] - g.rect[0]) * (g.rect[3] - g.rect[1]) for g in geos)
+        if not res.legal:
+            self.warnings.append(f"placement not legal at {self.size[0]:g}×{self.size[1]:g} mm: {res.breakdown}")
+
+    def _placement_report(self) -> dict:
+        r = getattr(self, "engine_result", None)
+        if r is None:
+            return {}
+        return {"seed": r.seed, "legal": r.legal, "cost": round(r.cost, 1), "breakdown": r.breakdown,
+                "rules": r.rule_report}
+
     def _area(self, lib_id: str) -> float:
         b = self._local_box(lib_id)
         return (b[2] - b[0]) * (b[3] - b[1])
@@ -418,7 +443,7 @@ class PcbWriter:
         pro.write_text(json.dumps(self.project(), indent=2), encoding="utf-8")
         w, h = self.size
         return PcbResult(path, pro, self.size, len(self.placed), len(self.net_ids), self.fits,
-                         self.courtyard_area / (w * h), self.warnings, self.adaptations)
+                         self.courtyard_area / (w * h), self.warnings, self.adaptations, self._placement_report())
 
 
 def _ref_key(ref: str):
@@ -427,6 +452,10 @@ def _ref_key(ref: str):
 
 
 def write_pcb(compiled, path: Path, size: Optional[tuple[float, float]] = None,
-              fab: str = "jlcpcb_2layer", pin_nets: Optional[dict] = None) -> PcbResult:
-    return PcbWriter(compiled, size=size, fab=fab, pin_nets=pin_nets,
-                     schematic_name=Path(path).with_suffix(".kicad_sch").name).write(path)
+              fab: str = "jlcpcb_2layer", pin_nets: Optional[dict] = None,
+              placer: str = "pack", seeds=(1, 2, 3), iters: int = 60000) -> PcbResult:
+    w = PcbWriter(compiled, size=size, fab=fab, pin_nets=pin_nets,
+                  schematic_name=Path(path).with_suffix(".kicad_sch").name)
+    if placer == "engine":
+        w.place_engine(seeds=seeds, iters=iters)
+    return w.write(path)
