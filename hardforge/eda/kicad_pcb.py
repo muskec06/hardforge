@@ -294,6 +294,75 @@ class PcbWriter:
         return (b[2] - b[0]) * (b[3] - b[1])
 
     # ---------------- emit
+    SILK_H, SILK_T = 0.8, 0.15        # JLCPCB minimum legible silkscreen text
+
+    def _place_refs(self) -> dict[str, Optional[tuple[float, float]]]:
+        """Reference designators on the silkscreen: for each footprint the first spot around
+        its courtyard that touches no pad, no other courtyard, no other text and stays on the
+        board. None = no room -> hidden (assembly at JLCPCB does not need it)."""
+        from hardforge.place.engine import _overlap, rot_pt, rot_rect
+        W, H = self.size
+        crt, pads = {}, []
+        for ref, p in self.placed.items():
+            r = int(p.rot) % 360
+            b = rot_rect(p.box, r)
+            crt[ref] = (p.x + b[0], p.y + b[1], p.x + b[2], p.y + b[3])
+            for pd in load_footprint(p.lib_id).pads:
+                cx, cy = rot_pt(pd.at[0], pd.at[1], r)
+                w, h = pd.size if round(pd.at[2] + r) % 180 == 0 else (pd.size[1], pd.size[0])
+                pads.append((p.x + cx - w / 2 - .15, p.y + cy - h / 2 - .15, p.x + cx + w / 2 + .15, p.y + cy + h / 2 + .15))
+        silk = []                                     # footprint silkscreen graphics
+        for ref, p in self.placed.items():
+            r = int(p.rot) % 360
+            for g in _mod_tree(p.lib_id)[2:]:
+                if not isinstance(g, list) or str(g[0]) not in ("fp_line", "fp_rect", "fp_poly", "fp_circle", "fp_arc"):
+                    continue
+                if S.value(g, "layer") != "F.SilkS":
+                    continue
+                pts = [(float(c[1]), float(c[2])) for k in ("start", "end", "mid", "center") for c in [S.child(g, k)] if c]
+                pts += [(float(xy[1]), float(xy[2])) for xy in S.children(S.child(g, "pts") or [], "xy")]
+                if str(g[0]) == "fp_circle" and len(pts) >= 2:
+                    rad = math.dist(pts[0], pts[1])
+                    pts = [(pts[0][0] - rad, pts[0][1] - rad), (pts[0][0] + rad, pts[0][1] + rad)]
+                if not pts:
+                    continue
+                q = [rot_pt(x, y, r) for x, y in pts]
+                silk.append((p.x + min(v[0] for v in q) - .1, p.y + min(v[1] for v in q) - .1,
+                             p.x + max(v[0] for v in q) + .1, p.y + max(v[1] for v in q) + .1))
+        texts: list = []
+        out: dict[str, Optional[tuple[float, float]]] = {}
+        h = self.SILK_H
+        for ref in sorted(self.placed, key=lambda r: -(crt[r][2] - crt[r][0]) * (crt[r][3] - crt[r][1])):
+            c = crt[ref]
+            w = len(ref) * h * 1.0 + 0.4        # stroke font advance ≈ 0.9 h, plus stroke and margin
+            cx, cy = (c[0] + c[2]) / 2, (c[1] + c[3]) / 2
+            g = 0.15
+            cands = [(cx, c[1] - g - h / 2), (cx, c[3] + g + h / 2), (c[0] - g - w / 2, cy), (c[2] + g + w / 2, cy),
+                     (c[0] + w / 2, c[1] - g - h / 2), (c[2] - w / 2, c[1] - g - h / 2),
+                     (c[0] + w / 2, c[3] + g + h / 2), (c[2] - w / 2, c[3] + g + h / 2)]
+            if (c[2] - c[0]) > w + 4 and (c[3] - c[1]) > h + 4:      # big parts: inside, off the pads
+                cands += [(cx, cy), (cx, c[1] + h + 1), (cx, c[3] - h - 1)]
+            out[ref] = None
+            for tx, ty in cands:
+                t = (tx - w / 2, ty - h / 2, tx + w / 2, ty + h / 2)
+                if t[0] < 0.3 or t[1] < 0.3 or t[2] > W - 0.3 or t[3] > H - 0.3:
+                    continue
+                inside_own = t[0] >= c[0] and t[2] <= c[2] and t[1] >= c[1] and t[3] <= c[3]
+                tg = (t[0] - .15, t[1] - .15, t[2] + .15, t[3] + .15)
+                if any(_overlap(t, q) > 0 for q in pads) or any(_overlap(tg, q) > 0 for q in texts):
+                    continue
+                if any(_overlap(t, q) > 0 for q in silk):
+                    continue
+                if any(_overlap(t, crt[o]) > 0 for o in crt if o != ref):
+                    continue
+                if not inside_own and _overlap(t, c) > 0:
+                    continue
+                texts.append(t)
+                out[ref] = (tx, ty)
+                break
+        self.hidden_refs = sorted(r for r, v in out.items() if v is None)
+        return out
+
     def _footprint(self, p: Placed) -> list:
         pi = self.cd.parts[p.ref]
         src = copy.deepcopy(_mod_tree(p.lib_id))
@@ -312,9 +381,11 @@ class PcbWriter:
                 name = item[1]
                 if name == "Reference":
                     item[2] = p.ref
+                    self._set_ref_text(item, p)
                 elif name == "Value":
                     item[2] = pi.value
-            if tag in ("property", "fp_text", "pad") and p.rot:
+            placed_ref = tag == "property" and item[1] == "Reference" and getattr(self, "ref_pos", None) is not None
+            if tag in ("property", "fp_text", "pad") and p.rot and not placed_ref:
                 at = S.child(item, "at")
                 if at is not None:
                     ang = float(at[3]) if len(at) > 3 else 0.0
@@ -339,6 +410,22 @@ class PcbWriter:
         link = [[Sym("path"), f"/{_sch_uid('sym', p.ref, '1')}"], [Sym("sheetname"), "/"],
                 [Sym("sheetfile"), self.sch_name]]
         return node + head + props + extra + link + rest
+
+    def _set_ref_text(self, item: list, p: Placed) -> None:
+        pos = self.ref_pos.get(p.ref, "keep") if hasattr(self, "ref_pos") else "keep"
+        if pos == "keep":
+            return
+        from hardforge.place.engine import rot_pt
+        for k in range(len(item) - 1, 2, -1):
+            if isinstance(item[k], list) and str(item[k][0]) in ("at", "hide", "effects"):
+                del item[k]
+        if pos is None:
+            item[3:3] = [[Sym("at"), 0, 0, 0], [Sym("hide"), Sym("yes")]]
+        else:
+            lx, ly = rot_pt(pos[0] - p.x, pos[1] - p.y, -int(p.rot))      # board -> footprint frame
+            item[3:3] = [[Sym("at"), _f(lx), _f(ly), 0]]
+        item.append([Sym("effects"), [Sym("font"), [Sym("size"), _f(self.SILK_H), _f(self.SILK_H)],
+                                      [Sym("thickness"), _f(self.SILK_T)]]])
 
     def _adapt_pad(self, ref: str, pad: list) -> None:
         """Fab profile adaptation: heat-sink vias below the fab's minimum hole are enlarged."""
@@ -392,6 +479,7 @@ class PcbWriter:
     def build(self) -> list:
         if not self.placed:
             self.place()
+        self.ref_pos = self._place_refs()
         tree = self._header()
         tree.append([Sym("net"), 0, ""])
         for name, i in self.net_ids.items():

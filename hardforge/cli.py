@@ -227,11 +227,20 @@ def cmd_pcb(args) -> int:
     pcb = out_dir / f"{design.name}.kicad_pcb"
     r = write_pcb(cd, pcb, size=size, fab=args.fab or design.board.fab, pin_nets=pin_nets, placer=args.placer,
                   seeds=tuple(range(1, args.seeds + 1)), iters=args.iters)
-    prev = preview_svg(pcb, out_dir / f"{design.name}.placement.svg")
+    from hardforge.eda.kicad_pcb import load_fab
+    from hardforge.place.review import review
+    rv = review(pcb, cd, load_fab(args.fab or design.board.fab))
+    marks = {}
+    for c in rv["checks"]:
+        if not c["ok"]:
+            for ref in c["refs"][:1]:
+                marks[ref] = f"{c['code']}: {c['detail']}"
+    prev = preview_svg(pcb, out_dir / f"{design.name}.placement.svg", marks=marks,
+                       title=f"inceleme {rv['passed']}/{rv['total']}")
     report = {"pcb": str(pcb), "size_mm": r.size, "footprints": r.footprints, "nets": r.nets,
               "fits": r.fits, "courtyard_utilisation": round(r.utilisation, 3), "warnings": r.warnings,
               "fab_adaptations": r.adaptations, "preview": str(prev),
-              "placement": r.placement}
+              "placement": r.placement, "review": rv}
     rc = 0
     if have_cli:
         d = kicad_cli.pcb_drc(pcb)
@@ -240,7 +249,7 @@ def cmd_pcb(args) -> int:
         report["parity"] = [v["description"] for v in d["schematic_parity"]]
         report["svg"] = str(kicad_cli.export_pcb_svg(pcb, out_dir / f"{design.name}.pcb.svg"))
         errors = [v for v in d["violations"] if v["severity"] == "error"]
-        rc = 1 if d["schematic_parity"] or errors or not r.fits else 0
+        rc = 1 if d["schematic_parity"] or errors or not r.fits or rv["passed"] < rv["total"] else 0
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
         return rc
@@ -250,6 +259,11 @@ def cmd_pcb(args) -> int:
         print(f"▲ {w}")
     for a in r.adaptations:
         print(f"  üretim uyarlaması: {a}")
+    print(f"İnceleme: {rv['passed']}/{rv['total']} kontrol (puan {rv['score']})  " +
+          "  ".join(f"{k} {v['ok']}/{v['total']}" for k, v in rv["summary"].items()))
+    for c in rv["checks"]:
+        if not c["ok"]:
+            print(f"  ✖ {c['code']:16} {c['detail']}")
     if r.placement:
         pr = r.placement
         bad = [x for x in pr["rules"] if not x["ok"]]

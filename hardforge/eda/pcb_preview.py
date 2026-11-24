@@ -90,7 +90,9 @@ def read_board(pcb: Path) -> dict:
                 for a, b in segs:
                     a, b = _rot(*a, fr), _rot(*b, fr)
                     crt.append((fx + a[0], fy + a[1], fx + b[0], fy + b[1]))
-        fps.append({"ref": ref, "x": fx, "y": fy, "group": groups.get(uid, ""), "pads": pads, "crt": crt})
+        fps.append({"ref": ref, "x": fx, "y": fy, "rot": fr, "lib": str(fp[1]),
+                    "side": "B" if S.value(fp, "layer") == "B.Cu" else "F",
+                    "group": groups.get(uid, ""), "pads": pads, "crt": crt})
     for kind in ("gr_rect", "gr_line"):
         for g in S.children(tree, kind):
             if S.value(g, "layer") != "Edge.Cuts":
@@ -100,7 +102,9 @@ def read_board(pcb: Path) -> dict:
                 edges += [(x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)]
             else:
                 edges.append((x0, y0, x1, y1))
-    return {"footprints": fps, "edges": edges}
+    copper = [l for l in (S.child(tree, "layers") or [])[1:]
+              if isinstance(l, list) and len(l) > 2 and str(l[2]) in ("signal", "power", "mixed", "jumper")]
+    return {"footprints": fps, "edges": edges, "copper_layers": len(copper)}
 
 
 def board_bounds(pcb: Path, margin: float = 0.0) -> tuple[float, float, float, float]:
@@ -111,7 +115,10 @@ def board_bounds(pcb: Path, margin: float = 0.0) -> tuple[float, float, float, f
     return min(xs) - margin, min(ys) - margin, max(xs) + margin, max(ys) + margin
 
 
-def preview_svg(pcb: Path, out: Path, px_per_mm: float = 14.0, title: str = "") -> Path:
+def preview_svg(pcb: Path, out: Path, px_per_mm: float = 14.0, title: str = "",
+                marks: dict | None = None) -> Path:
+    """marks: {ref: note} — parts drawn with a red ring (reviewer findings)."""
+    marks = marks or {}
     b = read_board(pcb)
     x0, y0, x1, y1 = board_bounds(pcb, margin=3.0)
     groups = sorted({f["group"] for f in b["footprints"] if f["group"]})
@@ -159,6 +166,13 @@ def preview_svg(pcb: Path, out: Path, px_per_mm: float = 14.0, title: str = "") 
             n_air += 1
             o.append(f'<line x1="{X(pts[i][0])}" y1="{Y(pts[i][1])}" x2="{X(pts[j][0])}" y2="{Y(pts[j][1])}" '
                      f'stroke="#9fd3ff" stroke-opacity="0.45" stroke-width="1"><title>{escape(name)}</title></line>')
+    for f in b["footprints"]:
+        if f["ref"] in marks and f["crt"]:
+            xs = [v for s_ in f["crt"] for v in (s_[0], s_[2])]
+            ys = [v for s_ in f["crt"] for v in (s_[1], s_[3])]
+            o.append(f'<rect x="{X(min(xs) - .6)}" y="{Y(min(ys) - .6)}" width="{(max(xs) - min(xs) + 1.2) * k:.1f}" '
+                     f'height="{(max(ys) - min(ys) + 1.2) * k:.1f}" rx="6" fill="none" stroke="#ff4d4d" '
+                     f'stroke-width="2.5"><title>{escape(marks[f["ref"]])}</title></rect>')
     for f in b["footprints"]:
         fs = 11 if len(f["pads"]) > 4 else 9
         o.append(f'<text x="{X(f["x"])}" y="{Y(f["y"])}" font-size="{fs}" fill="#fff" text-anchor="middle" '

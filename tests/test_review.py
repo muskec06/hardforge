@@ -1,0 +1,44 @@
+from collections import Counter
+
+import pytest
+
+from hardforge.circuit.compiler import Compiler, Design
+from hardforge.eda import kicad_cli
+from hardforge.eda.kicad_lib import footprint_dir
+from hardforge.eda.kicad_pcb import load_fab, write_pcb
+from hardforge.eda.kicad_sch import write_schematic
+from hardforge.place.review import review
+
+needs_lib = pytest.mark.skipif(footprint_dir() is None, reason="KiCad footprint library not installed")
+needs_cli = pytest.mark.skipif(not kicad_cli.available(), reason="kicad-cli not installed")
+BM1 = "examples/bm1_esp32s3_can/design/bm1.design.yaml"
+
+
+@needs_lib
+def test_reviewer_flags_naive_packing(tmp_path):
+    cd = Compiler().compile(Design.load(BM1))
+    r = write_pcb(cd, tmp_path / "p.kicad_pcb", size=(70, 41), placer="pack")
+    rv = review(r.path, cd, load_fab())
+    codes = Counter(c["code"] for c in rv["checks"] if not c["ok"])
+    assert codes["EDGE_CONNECTOR"] == 2 and codes["DECAP_PROXIMITY"] >= 2
+    assert rv["summary"]["LAYER_BUDGET"]["ok"] == 1 and rv["summary"]["SINGLE_SIDE"]["ok"] == 1
+
+
+@needs_cli
+@needs_lib
+def test_engine_board_passes_review_and_drc(tmp_path):
+    cd = Compiler().compile(Design.load(BM1))
+    sch = tmp_path / "bm1.kicad_sch"
+    write_schematic(cd, sch)
+    r = write_pcb(cd, tmp_path / "bm1.kicad_pcb", size=(50, 35), pin_nets=kicad_cli.pin_nets(sch),
+                  placer="engine", seeds=tuple(range(1, 9)), iters=60000)
+    assert r.fits
+    rv = review(r.path, cd, load_fab())
+    assert rv["passed"] >= rv["total"] - 1, [c for c in rv["checks"] if not c["ok"]]
+    for code in ("LAYER_BUDGET", "SINGLE_SIDE", "EDGE_CONNECTOR", "ANTENNA_KEEPOUT", "UI_ACCESS"):
+        assert rv["summary"][code]["ok"] == rv["summary"][code]["total"], code
+    d = kicad_cli.pcb_drc(r.path)
+    assert d["schematic_parity"] == []
+    kinds = Counter(v["type"] for v in d["violations"])
+    # only expected leftovers: edge parts' own silk past the edge, adapted ESP32 footprint
+    assert set(kinds) <= {"silk_edge_clearance", "lib_footprint_mismatch"}, kinds
