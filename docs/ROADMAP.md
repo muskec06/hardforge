@@ -14,6 +14,8 @@ yerleşimi zayıf (bkz. `docs/benchmarks/BM1_esp32s3_can.md`). **Farkımız yerl
 | BM1 parça seçimleri (2026-11-24) | ESP32-S3-WROOM-1-N8, 3.5 mm klemens, 120 Ω için lehim köprüsü, USB-C HRO TYPE-C-31-M-12, SMAJ24A |
 | MPN / tedarik | M1.6'ya kadar elle; sonra LCSC/JLCPCB API ile |
 | İz genişliği | Şimdilik IPC-2221 (dış katmanda temkinli); IPC-2152 katman yığını verisiyle M2'de |
+| Kart–şema bağı | Kart net adları KiCad'in şemadan türettiği adlarla yazılır (`pin_nets`); DRC `--schematic-parity` 0 olmalı |
+| Üretim uyarlaması | Fab sınırının altındaki termal via'lar (ör. ESP32 0.2 mm) sınıra büyütülür ve raporlanır; diğer delikler uyarı |
 | Şema stili (M1) | Bağlantılar net etiketiyle; blok içi tel çizimi M1 sonrası. Tek sayfa + blok çerçeveleri; sığmayan tasarımlar için hiyerarşik sayfalar ileride |
 
 ## Mimari ilkeler
@@ -46,16 +48,19 @@ yerleşimi zayıf (bkz. `docs/benchmarks/BM1_esp32s3_can.md`). **Farkımız yerl
 | M1.7 | MCP sunucusu + CLI: `design`, `compile`, `schematic`, `check`, `bom` |
 | ✔ | **BM1 şema karşılaştırması** (BM1 tablosundaki tüm alt sistemler) |
 
-**Durum (2026-11-24):** M1.1–M1.4 tamam. Buck bloğu RFBB'yi `vout`'tan hesaplıyor (datasheet ile aynı 43.2k). BM1 şeması: 44 parça, 32 net, ERC 0, geri okuma birebir (A2).
+**Durum (2026-11-24):** M1.1–M1.4 ve M2.1–M2.2 tamam. Buck bloğu RFBB'yi `vout`'tan hesaplıyor (datasheet ile aynı 43.2k). BM1 şeması: 44 parça, 32 net, ERC 0, geri okuma birebir (A2).
 Yazıcı KiCad'in 7 demo projesiyle sınandı (`tools/sch_benchmark.py`): 7/7 bağlantı eşliği tam, ERC 5 demoda
 orijinalle aynı. Açık: hiyerarşik çıktı (video, kit-dev A1'e sığmıyor), hiyerarşisiz tasarımlarda bağlantıya
 göre gruplama, blok içi tel çizimi, OBD2 pin notu (metin) yazımı.
 
 ## M2 — Yerleşim MVP (hedef: BM1 50×35 mm, 2 katman, tek yüz, kural ihlali 0)
+**Not (M2.2):** BM1 parçalarının courtyard toplamı 50×35'in %74'ü (ESP32 gövdesi dahil, anten zarfı hariç).
+Tek yüz + 2 katmanda yönlendirmeye yer kalması için %55–60 makul üst sınır; M2.4 sonunda hedef ölçülecek,
+sığmazsa gerekçeli öneri (ör. 55×40) onaya sunulacak. Vector'ün 50×35'i 4 katman + çift yüzdü.
 | Adım | Kapsam |
 |---|---|
-| M2.1 | Footprint geometrisi (pad, courtyard, gövde, anten bölgesi) |
-| M2.2 | `.kicad_pcb` yazıcı: dış hat, katman yığını, net sınıfları, JLCPCB kuralları, footprintler, keep-out bölgeleri |
+| M2.1 ✅ | Footprint geometrisi: resmi .kicad_mod olduğu gibi kopyalanır; courtyard → dikdörtgen ayrıştırma; anten zarfı (RF modül) tanıma |
+| M2.2 ✅ | `.kicad_pcb` + `.kicad_pro` yazıcı: dış hat, 2 katman, JLCPCB profili (`library/fab`), net sınıfları, blok grupları, ilk (paketleme) yerleşimi; KiCad DRC + şema eşliği; yerleşim önizlemesi (ratsnest) |
 | M2.3 | Tasarım niyeti: boyut, katman, yüz, muhafaza/konnektör konumları, montaj delikleri (profil + soru) |
 | M2.4 | Yerleşim motoru: blok şablonları → kümeler; kenar/anten/gürültü kısıtları; global yerleşim + yasallaştırma + benzetimli tavlama; çoklu aday |
 | M2.5 | Yerleşim inceleyici: BM1 kuralları 1–6 + `EDGE_CONNECTOR`, `ANTENNA_KEEPOUT`; puan ve SVG önizleme |

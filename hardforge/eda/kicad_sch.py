@@ -347,6 +347,14 @@ class SchematicWriter:
             e.append([Sym("hide"), Sym("yes")])
         return e
 
+    @staticmethod
+    def _fp_excluded_from_bom(lib_id: str) -> bool:
+        """Mirror the footprint's BOM attribute (solder jumpers, test points) so that
+        schematic and board agree (KiCad parity check)."""
+        from hardforge.eda.kicad_lib import load_footprint
+        fp = load_footprint(lib_id) if lib_id else None
+        return bool(fp and "exclude_from_bom" in fp.attrs)
+
     def _emit_symbol(self, p: _Placed) -> None:
         pi = self.cd.parts[p.ref]
         comp = self.board.components.get(p.ref)
@@ -354,7 +362,8 @@ class SchematicWriter:
         sid = _uid("sym", p.ref, str(p.unit))
         values = {"Reference": p.ref, "Value": pi.value, "Footprint": pi.footprint}
         node = [Sym("symbol"), [Sym("lib_id"), p.lib_id], [Sym("at"), _f(p.x), _f(p.y), _f(0)],
-                [Sym("unit"), p.unit], [Sym("exclude_from_sim"), Sym("no")], [Sym("in_bom"), Sym("yes")],
+                [Sym("unit"), p.unit], [Sym("exclude_from_sim"), Sym("no")],
+                [Sym("in_bom"), Sym("no" if self._fp_excluded_from_bom(pi.footprint) else "yes")],
                 [Sym("on_board"), Sym("yes")], [Sym("dnp"), Sym("no")], [Sym("uuid"), sid]]
         for name, lp in g.props.items():
             val = values.get(name, str(lp[2]))

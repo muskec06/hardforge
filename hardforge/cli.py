@@ -201,6 +201,62 @@ def cmd_schematic(args) -> int:
     return rc
 
 
+def cmd_pcb(args) -> int:
+    from hardforge.circuit.compiler import Design, compile_design
+    from hardforge.eda import kicad_cli
+    from hardforge.eda.kicad_pcb import write_pcb
+    from hardforge.eda.kicad_sch import write_schematic
+    from hardforge.eda.pcb_preview import preview_svg
+    src = Path(args.design)
+    design = Design.load(src)
+    cd = compile_design(design)
+    if not cd.ok:
+        for i in cd.issues:
+            print(f"{_SEV_ICON[i.severity]} {i.severity.upper():7} {i.path}: {i.message}")
+        print("Derleme başarısız; kart yazılmadı.")
+        return 1
+    size = None
+    if args.size:
+        w, _, h = args.size.lower().partition("x")
+        size = (float(w), float(h))
+    out_dir = Path(args.out) if args.out else src.parent / "out"
+    sch = out_dir / f"{design.name}.kicad_sch"
+    write_schematic(cd, sch)
+    have_cli = kicad_cli.available() and not args.no_verify
+    pin_nets = kicad_cli.pin_nets(sch) if have_cli else None
+    pcb = out_dir / f"{design.name}.kicad_pcb"
+    r = write_pcb(cd, pcb, size=size, fab=args.fab, pin_nets=pin_nets)
+    prev = preview_svg(pcb, out_dir / f"{design.name}.placement.svg")
+    report = {"pcb": str(pcb), "size_mm": r.size, "footprints": r.footprints, "nets": r.nets,
+              "fits": r.fits, "courtyard_utilisation": round(r.utilisation, 3), "warnings": r.warnings,
+              "fab_adaptations": r.adaptations, "preview": str(prev)}
+    rc = 0
+    if have_cli:
+        d = kicad_cli.pcb_drc(pcb)
+        from collections import Counter
+        report["drc"] = {k: dict(Counter(v["type"] for v in d[k])) for k in d}
+        report["parity"] = [v["description"] for v in d["schematic_parity"]]
+        report["svg"] = str(kicad_cli.export_pcb_svg(pcb, out_dir / f"{design.name}.pcb.svg"))
+        errors = [v for v in d["violations"] if v["severity"] == "error"]
+        rc = 1 if d["schematic_parity"] or errors or not r.fits else 0
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return rc
+    print(f"Kart    : {pcb}  ({r.size[0]:g}×{r.size[1]:g} mm, {r.footprints} footprint, {r.nets} net, "
+          f"courtyard doluluğu %{100 * r.utilisation:.0f})")
+    for w in r.warnings:
+        print(f"▲ {w}")
+    for a in r.adaptations:
+        print(f"  üretim uyarlaması: {a}")
+    if "drc" in report:
+        for k, v in report["drc"].items():
+            print(f"DRC {k:18}: {sum(v.values()):3}  {v if v else ''}")
+        print(f"Eşlik   : {'tam (kart = şema)' if not report['parity'] else str(len(report['parity'])) + ' sorun'}")
+        print(f"Görünüm : {report['svg']}")
+    print(f"Yerleşim: {prev}")
+    return rc
+
+
 def cmd_libcheck(args) -> int:
     from hardforge.circuit.library import default_library
     from hardforge.eda.kicad_lib import footprint_dir, symbol_dir, validate_library
@@ -296,6 +352,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-verify", action="store_true", help="kicad-cli doğrulamasını atla")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_schematic)
+    p = sub.add_parser("pcb", help="tasarımı derle → şema + KiCad 9 kartı (.kicad_pcb/.kicad_pro) + DRC + şema eşliği")
+    p.add_argument("design", help="*.design.yaml")
+    p.add_argument("-o", "--out", help="çıktı klasörü (varsayılan: tasarımın yanında out/)")
+    p.add_argument("--size", help="kart boyutu, ör. 50x35 (mm); yoksa alandan tahmin edilir")
+    p.add_argument("--fab", default="jlcpcb_2layer", help="üretim profili (library/fab/*.yaml)")
+    p.add_argument("--no-verify", action="store_true", help="kicad-cli DRC/eşlik atla")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_pcb)
     p = sub.add_parser("libcheck", help="katalogu resmi KiCad sembol/footprint kütüphanesiyle doğrula")
     p.add_argument("--json", action="store_true")
     p.add_argument("-v", "--verbose", action="store_true", help="bilgi notlarını da göster")

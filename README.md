@@ -18,6 +18,7 @@ hardforge compile examples/thermostat/design/thermostat.design.yaml   # tasarım
 hardforge schematic examples/bm1_esp32s3_can/design/bm1.design.yaml   # → .kicad_sch + ERC + geri okuma + SVG
 hardforge libcheck                       # katalog ↔ resmi KiCad 9 sembol/footprint doğrulaması
 hardforge libpins Interface_USB:CP2104   # resmi sembolden katalog pin satırları
+hardforge pcb examples/bm1_esp32s3_can/design/bm1.design.yaml --size 50x35  # şema + kart + DRC + eşlik
 hardforge calc trace.width current=2 temp_rise=10   # hesaplayıcılar (buck.*, led.*, trace.width)
 python3 tools/sch_benchmark.py           # yazıcıyı KiCad demo projeleriyle sına (kicad-demos gerekir)
 pytest

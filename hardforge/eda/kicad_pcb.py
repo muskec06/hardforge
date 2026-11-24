@@ -1,0 +1,432 @@
+"""KiCad 9 board writer (.kicad_pcb + .kicad_pro).
+
+M2.1–M2.2: footprints are copied from the official KiCad library (geometry is never
+re-drawn), placed, given nets, and grouped per design block. Rules and net classes
+come from a fabrication profile (library/fab/*.yaml). The initial placement is a
+deterministic per-block packing; the real placement engine is M2.4.
+
+Verification (kicad_cli.pcb_drc): KiCad's DRC with --schematic-parity proves that
+the board has exactly the schematic's footprints and nets.
+"""
+from __future__ import annotations
+
+import copy
+import fnmatch
+import json
+import math
+import uuid as _uuid
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+from typing import Optional
+
+from hardforge.core import yamlio
+from hardforge.eda import sexpr as S
+from hardforge.eda.kicad_lib import footprint_dir, load_footprint
+from hardforge.eda.kicad_sch import _uid as _sch_uid
+from hardforge.eda.sexpr import Sym
+
+KICAD_PCB_VERSION = 20241229
+FAB_DIR = Path(__file__).resolve().parent.parent / "library" / "fab"
+_NS = _uuid.UUID("0c3f5a8e-4b7d-4e21-9d6a-2b8f1e7c5a90")
+ORIGIN = (100.0, 100.0)          # board top-left in KiCad page coordinates
+_UUID_ITEMS = {"property", "fp_text", "fp_line", "fp_rect", "fp_circle", "fp_arc", "fp_poly",
+               "fp_curve", "pad", "zone", "group", "fp_text_box", "dimension"}
+_LAYERS = [(0, "F.Cu", "signal"), (2, "B.Cu", "signal"), (9, "F.Adhes", "user", "F.Adhesive"),
+           (11, "B.Adhes", "user", "B.Adhesive"), (13, "F.Paste", "user"), (15, "B.Paste", "user"),
+           (5, "F.SilkS", "user", "F.Silkscreen"), (7, "B.SilkS", "user", "B.Silkscreen"),
+           (1, "F.Mask", "user"), (3, "B.Mask", "user"), (17, "Dwgs.User", "user", "User.Drawings"),
+           (19, "Cmts.User", "user", "User.Comments"), (21, "Eco1.User", "user", "User.Eco1"),
+           (23, "Eco2.User", "user", "User.Eco2"), (25, "Edge.Cuts", "user"), (27, "Margin", "user"),
+           (31, "F.CrtYd", "user", "F.Courtyard"), (29, "B.CrtYd", "user", "B.Courtyard"),
+           (35, "F.Fab", "user"), (33, "B.Fab", "user")]
+
+
+def _uid(*parts: str) -> str:
+    return str(_uuid.uuid5(_NS, "/".join(parts)))
+
+
+def _f(v: float) -> Sym:
+    s = f"{v:.4f}".rstrip("0").rstrip(".")
+    return Sym("0" if s in ("-0", "") else s)
+
+
+def _snap(v: float, g: float = 0.05) -> float:
+    return round(round(v / g) * g, 4)
+
+
+@lru_cache(maxsize=None)
+def _mod_tree(lib_id: str) -> list:
+    lib, name = lib_id.split(":", 1)
+    f = footprint_dir() / f"{lib}.pretty" / f"{name}.kicad_mod"
+    return S.parse(f.read_text(encoding="utf-8"))
+
+
+def load_fab(name: str = "jlcpcb_2layer") -> dict:
+    return yamlio.load(FAB_DIR / f"{name}.yaml")
+
+
+# ---------------------------------------------------------------- data
+@dataclass
+class Placed:
+    ref: str
+    instance: str
+    lib_id: str
+    x: float                     # footprint origin, board coordinates (mm, y down)
+    y: float
+    rot: float = 0.0
+    side: str = "F"
+    box: tuple[float, float, float, float] = (0, 0, 0, 0)   # local courtyard bbox (unrotated)
+
+
+@dataclass
+class PcbResult:
+    path: Path
+    project: Path
+    size: tuple[float, float]
+    footprints: int
+    nets: int
+    fits: bool
+    utilisation: float             # sum(courtyard area) / board area
+    warnings: list[str] = field(default_factory=list)
+    adaptations: list[str] = field(default_factory=list)
+
+
+# ---------------------------------------------------------------- geometry helpers
+def rect_cover(segments) -> list[tuple[float, float, float, float]]:
+    """Exact rectangle decomposition of a rectilinear courtyard outline (horizontal slabs).
+    Non-rectilinear outlines fall back to their bounding box."""
+    if not segments:
+        return []
+    if any(abs(x1 - x2) > 1e-6 and abs(y1 - y2) > 1e-6 for x1, y1, x2, y2 in segments):
+        xs = [v for s_ in segments for v in (s_[0], s_[2])]
+        ys = [v for s_ in segments for v in (s_[1], s_[3])]
+        return [(min(xs), min(ys), max(xs), max(ys))]
+    vert = [(x1, min(y1, y2), max(y1, y2)) for x1, y1, x2, y2 in segments if abs(x1 - x2) <= 1e-6]
+    ys = sorted({round(v, 4) for _, a, b in vert for v in (a, b)})
+    out: list[tuple[float, float, float, float]] = []
+    for ya, yb in zip(ys, ys[1:]):
+        ym = (ya + yb) / 2
+        xs = sorted(x for x, a, b in vert if a < ym < b)
+        for xa, xb in zip(xs[::2], xs[1::2]):
+            prev = next((r for r in out if r[0] == xa and r[2] == xb and abs(r[3] - ya) < 1e-6), None)
+            if prev:                                   # merge with the slab above
+                out[out.index(prev)] = (xa, prev[1], xb, yb)
+            else:
+                out.append((xa, ya, xb, yb))
+    return out
+
+
+def _clip(r, w, h):
+    x0, y0, x1, y1 = max(r[0], 0), max(r[1], 0), min(r[2], w), min(r[3], h)
+    return (x0, y0, x1, y1) if x1 > x0 and y1 > y0 else None
+
+
+# ---------------------------------------------------------------- packing
+def skyline(boxes, x_min: float, y_top: float, x_max: float, gap: float, obstacles=(), grid: float = 0.05):
+    """Bottom-left packing in input order. boxes: (key, w, h). Returns {key: (x, y)}.
+    Each box goes to the highest free spot (ties -> leftmost) that overlaps nothing placed."""
+    placed = [(None, *o) for o in obstacles]          # (key, x, y, w, h)
+
+    def hits(x, y, w, h):
+        return any(px < x + w + gap - 1e-9 and x < px + pw + gap - 1e-9 and
+                   py < y + h + gap - 1e-9 and y < py + ph + gap - 1e-9 for _, px, py, pw, ph in placed)
+
+    out = {}
+    for key, w, h in boxes:
+        xs = sorted({x_min, *[px + pw + gap for _, px, _, pw, _ in placed]})
+        ys = sorted({y_top, *[py + ph + gap for _, _, py, _, ph in placed]})
+        best = None
+        for y in ys:
+            for x in xs:
+                x, y_ = _snap(x, grid), _snap(y, grid)
+                if x + w <= x_max + 1e-6 and not hits(x, y_, w, h):
+                    best = (x, y_)
+                    break
+            if best:
+                break
+        if best is None:
+            best = (x_min, _snap(max([py + ph + gap for _, _, py, _, ph in placed] or [y_top]), grid))
+        placed.append((key, best[0], best[1], w, h))
+        out[key] = best
+    return out
+
+
+# ---------------------------------------------------------------- writer
+class PcbWriter:
+    def __init__(self, compiled, size: Optional[tuple[float, float]] = None, fab: str = "jlcpcb_2layer",
+                 schematic_name: Optional[str] = None,
+                 pin_nets: Optional[dict[tuple[str, str], str]] = None):
+        self.cd = compiled
+        self.board = compiled.board
+        self.fab = load_fab(fab)
+        self.size = size
+        self.sch_name = schematic_name or f"{compiled.design.name}.kicad_sch"
+        self.warnings: list[str] = []
+        # board net names must be the ones KiCad derives from the schematic (kicad_cli.pin_nets);
+        # without kicad-cli the compiler's names are used (valid board, parity reports renames)
+        self.pin_net = pin_nets or {(pr.ref, pr.pin): name
+                                    for name, net in self.board.nets.items() for pr in net.nodes}
+        self.net_ids = {n: i for i, n in enumerate(sorted(set(self.pin_net.values())), start=1)}
+        self.adaptations: list[str] = []
+        self.placed: dict[str, Placed] = {}
+
+    # ---------------- geometry
+    def _local_box(self, lib_id: str) -> tuple[float, float, float, float]:
+        fp = load_footprint(lib_id)
+        if fp is None:
+            raise FileNotFoundError(f"footprint not found: {lib_id}")
+        if fp.courtyard:
+            c, b = fp.courtyard, fp.body
+            if b and max(b[0] - c[0], b[1] - c[1], c[2] - b[2], c[3] - b[3]) > 5.0:
+                # courtyard drawn as an antenna/keep-out envelope (e.g. ESP32 modules):
+                # pack by the body; edge/keep-out rules are the placement engine's job (M2.4)
+                return (b[0] - 0.5, b[1] - 0.5, b[2] + 0.5, b[3] + 0.5)
+            return c
+        xs = [p.at[0] + s * p.size[0] / 2 for p in fp.pads for s in (-1, 1)]
+        ys = [p.at[1] + s * p.size[1] / 2 for p in fp.pads for s in (-1, 1)]
+        self.warnings.append(f"{lib_id}: no courtyard, using pad bbox + 0.25 mm")
+        return (min(xs) - 0.25, min(ys) - 0.25, max(xs) + 0.25, max(ys) + 0.25)
+
+    @staticmethod
+    def _is_envelope(lib_id: str) -> bool:
+        """Courtyard drawn as a keep-out envelope reaching far beyond the body (RF modules)."""
+        fp = load_footprint(lib_id)
+        c, b = (fp.courtyard, fp.body) if fp else (None, None)
+        return bool(c and b and max(b[0] - c[0], b[1] - c[1], c[2] - b[2], c[3] - b[3]) > 5.0)
+
+    def place(self) -> None:
+        """Initial placement: footprints packed per block, blocks packed into the outline.
+        Parts with a keep-out envelope (antenna modules) are anchored first at the top-left
+        corner with the envelope towards the board edge; the on-board part of the envelope
+        becomes an obstacle. Real edge/keep-out optimisation is the placement engine (M2.4)."""
+        gap = float(self.fab["rules"].get("courtyard_gap", 0.25))
+        by_inst: dict[str, list] = {}
+        anchored = []
+        for ref, pi in self.cd.parts.items():
+            if self._is_envelope(pi.footprint):
+                anchored.append(pi)
+                continue
+            by_inst.setdefault(pi.instance, []).append(pi)
+        clusters = []
+        total = 0.0
+        for inst in self.cd.design.blocks:
+            parts = sorted(by_inst.get(inst, []), key=lambda p: -self._area(p.footprint))
+            boxes = []
+            for pi in parts:
+                b = self._local_box(pi.footprint)
+                boxes.append((pi.ref, b[2] - b[0], b[3] - b[1]))
+                total += (b[2] - b[0]) * (b[3] - b[1])
+            if not boxes:
+                continue
+            area = sum(w * h for _, w, h in boxes)
+            row = max(max(w for _, w, _ in boxes), math.sqrt(area) * 1.3)
+            pos = skyline(boxes, 0, 0, row, gap)
+            cw = max(pos[k][0] + w for k, w, _ in boxes)
+            ch = max(pos[k][1] + h for k, _, h in boxes)
+            clusters.append((inst, cw, ch, pos, parts))
+        for pi in anchored:
+            b = load_footprint(pi.footprint).body
+            total += (b[2] - b[0] + 1) * (b[3] - b[1] + 1)
+        if self.size is None:
+            side = math.sqrt(total / 0.45)              # ~45 % utilisation is a sane start
+            self.size = (round(side * 1.3), round(side / 1.3))
+        bw, bh = self.size
+        margin = 1.0
+        obstacles = []
+        ax = margin
+        for pi in anchored:
+            fp = load_footprint(pi.footprint)
+            b = fp.body
+            ox, oy = ax - b[0], -b[1]             # body flush with the top edge, envelope off-board
+            self.placed[pi.ref] = Placed(pi.ref, pi.instance, pi.footprint, _snap(ox), _snap(oy), 0.0, "F",
+                                         self._local_box(pi.footprint))
+            for r in rect_cover(fp.courtyard_segments):
+                c = _clip((ox + r[0], oy + r[1], ox + r[2], oy + r[3]), bw, bh)
+                if c:
+                    obstacles.append((c[0], c[1], c[2] - c[0], c[3] - c[1]))
+            ax += b[2] - b[0] + gap
+        self.anchored = [pi.ref for pi in anchored]
+        self.courtyard_area = total
+        order = sorted(clusters, key=lambda c: -c[1] * c[2])
+        bpos = skyline([(c[0], c[1], c[2]) for c in order], margin, margin, bw - margin, gap * 2,
+                       obstacles=obstacles)
+        self.fits = all(bpos[c[0]][1] + c[2] <= bh - margin + 1e-6 for c in order)
+        if not self.fits:
+            need = max(bpos[c[0]][1] + c[2] for c in order) + margin
+            self.warnings.append(f"initial packing needs {bw:g}×{need:.1f} mm; board is {bw:g}×{bh:g} mm "
+                                 f"(courtyards use {100 * total / (bw * bh):.0f} % of the area)")
+        for inst, cw, ch, pos, parts in clusters:
+            bx, by = bpos[inst]
+            for pi in parts:
+                b = self._local_box(pi.footprint)
+                x, y = pos[pi.ref]
+                self.placed[pi.ref] = Placed(pi.ref, inst, pi.footprint, _snap(bx + x - b[0]),
+                                             _snap(by + y - b[1]), 0.0, "F", b)
+
+    def _area(self, lib_id: str) -> float:
+        b = self._local_box(lib_id)
+        return (b[2] - b[0]) * (b[3] - b[1])
+
+    # ---------------- emit
+    def _footprint(self, p: Placed) -> list:
+        pi = self.cd.parts[p.ref]
+        src = copy.deepcopy(_mod_tree(p.lib_id))
+        node: list = [Sym("footprint"), p.lib_id]
+        ox, oy = ORIGIN
+        head = [[Sym("layer"), "F.Cu"], [Sym("uuid"), _uid("fp", p.ref)],
+                [Sym("at"), _f(ox + p.x), _f(oy + p.y), *([_f(p.rot)] if p.rot else [])]]
+        body = []
+        for item in src[2:]:
+            if not isinstance(item, list):
+                continue
+            tag = str(item[0])
+            if tag in ("version", "generator", "generator_version", "layer"):
+                continue
+            if tag == "property":
+                name = item[1]
+                if name == "Reference":
+                    item[2] = p.ref
+                elif name == "Value":
+                    item[2] = pi.value
+            if tag in ("property", "fp_text", "pad") and p.rot:
+                at = S.child(item, "at")
+                if at is not None:
+                    ang = float(at[3]) if len(at) > 3 else 0.0
+                    at[3:] = [_f((ang + p.rot) % 360)]
+            if tag == "pad":
+                self._adapt_pad(p.ref, item)
+                net = self.pin_net.get((p.ref, str(item[1])))
+                if net is not None:
+                    item.append([Sym("net"), self.net_ids[net], net])
+            if tag in _UUID_ITEMS and S.child(item, "uuid") is None:
+                item.append([Sym("uuid"), _uid("fpitem", p.ref, tag, str(len(body)))])
+            body.append(item)
+        props = [b for b in body if str(b[0]) == "property"]
+        rest = [b for b in body if str(b[0]) != "property"]
+        extra = []
+        for k in ("MPN", "HF_Block"):
+            v = self.board.components[p.ref].fields.get(k) if p.ref in self.board.components else None
+            if v:
+                extra.append([Sym("property"), k, v, [Sym("at"), 0, 0, 0], [Sym("layer"), "F.Fab"],
+                              [Sym("hide"), Sym("yes")], [Sym("uuid"), _uid("fpprop", p.ref, k)],
+                              [Sym("effects"), [Sym("font"), [Sym("size"), 1, 1], [Sym("thickness"), 0.15]]]])
+        link = [[Sym("path"), f"/{_sch_uid('sym', p.ref, '1')}"], [Sym("sheetname"), "/"],
+                [Sym("sheetfile"), self.sch_name]]
+        return node + head + props + extra + link + rest
+
+    def _adapt_pad(self, ref: str, pad: list) -> None:
+        """Fab profile adaptation: heat-sink vias below the fab's minimum hole are enlarged."""
+        drill = S.child(pad, "drill")
+        if drill is None or len(drill) < 2 or isinstance(drill[1], list) or str(drill[1]) == "oval":
+            return
+        dmin = float(self.fab["rules"].get("min_through_hole_diameter", 0))
+        d = float(drill[1])
+        if d >= dmin - 1e-9:
+            return
+        heatsink = any(isinstance(x, list) and str(x[0]) == "property" and "heatsink" in str(x[1]) for x in pad)
+        msg = f"{ref} pad {pad[1]}: drill {d:g} mm < fab minimum {dmin:g} mm"
+        if heatsink:
+            drill[1] = _f(dmin)
+            note = f"{msg} → enlarged to {dmin:g} mm (thermal via)"
+        else:
+            note = f"{msg} — not adapted (not a thermal via); choose another footprint or fab profile"
+            self.warnings.append(note)
+        if note not in self.adaptations:
+            self.adaptations.append(note)
+
+    def _header(self) -> list:
+        layers = [Sym("layers")]
+        for lay in _LAYERS:
+            layers.append([lay[0], lay[1], Sym(lay[2]), *lay[3:]])
+        th = float(self.fab.get("thickness_mm", 1.6))
+        return [Sym("kicad_pcb"), [Sym("version"), KICAD_PCB_VERSION], [Sym("generator"), "hardforge"],
+                [Sym("generator_version"), "0.3"],
+                [Sym("general"), [Sym("thickness"), _f(th)], [Sym("legacy_teardrops"), Sym("no")]],
+                [Sym("paper"), "A4"], layers,
+                [Sym("setup"), [Sym("pad_to_mask_clearance"), 0],
+                 [Sym("allow_soldermask_bridges_in_footprints"), Sym("no")],
+                 [Sym("tenting"), Sym("front"), Sym("back")]]]
+
+    def _outline(self) -> list:
+        ox, oy = ORIGIN
+        w, h = self.size
+        return [Sym("gr_rect"), [Sym("start"), _f(ox), _f(oy)], [Sym("end"), _f(ox + w), _f(oy + h)],
+                [Sym("stroke"), [Sym("width"), 0.05], [Sym("type"), Sym("default")]],
+                [Sym("fill"), Sym("no")], [Sym("layer"), "Edge.Cuts"], [Sym("uuid"), _uid("outline")]]
+
+    def _groups(self) -> list:
+        out = []
+        for inst in self.cd.design.blocks:
+            refs = [r for r, p in self.placed.items() if p.instance == inst]
+            if refs:
+                out.append([Sym("group"), inst, [Sym("uuid"), _uid("group", inst)],
+                            [Sym("members"), *[_uid("fp", r) for r in sorted(refs)]]])
+        return out
+
+    def build(self) -> list:
+        if not self.placed:
+            self.place()
+        tree = self._header()
+        tree.append([Sym("net"), 0, ""])
+        for name, i in self.net_ids.items():
+            tree.append([Sym("net"), i, name])
+        for ref in sorted(self.placed, key=_ref_key):
+            tree.append(self._footprint(self.placed[ref]))
+        tree.append(self._outline())
+        tree += self._groups()
+        tree.append([Sym("embedded_fonts"), Sym("no")])
+        return tree
+
+    def project(self) -> dict:
+        r = self.fab["rules"]
+        classes = []
+        for name, nc in self.fab["netclasses"].items():
+            classes.append({"name": name, "track_width": nc["track_width"], "clearance": nc["clearance"],
+                            "via_diameter": nc["via_diameter"], "via_drill": nc["via_drill"],
+                            "microvia_diameter": 0.3, "microvia_drill": 0.1, "diff_pair_width": 0.2,
+                            "diff_pair_gap": 0.25, "diff_pair_via_gap": 0.25, "wire_width": 6,
+                            "bus_width": 12, "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)",
+                            "schematic_color": "rgba(0, 0, 0, 0.000)", "priority": 0 if name != "Default" else 2147483647})
+        patterns = [{"netclass": name, "pattern": pat}
+                    for name, nc in self.fab["netclasses"].items() for pat in nc.get("patterns", [])]
+        rules = {k: r[k] for k in ("min_clearance", "min_track_width", "min_via_diameter",
+                                   "min_through_hole_diameter", "min_via_annular_width",
+                                   "min_hole_clearance", "min_hole_to_hole", "min_copper_edge_clearance",
+                                   "min_silk_clearance", "min_text_height", "min_text_thickness") if k in r}
+        name = self.cd.design.name
+        return {
+            "board": {"design_settings": {"rules": rules, "defaults": {"board_outline_line_width": 0.05}}},
+            "net_settings": {"classes": classes, "netclass_patterns": patterns, "meta": {"version": 4}},
+            "meta": {"filename": f"{name}.kicad_pro", "version": 3},
+            "sheets": [[_sch_uid("sheet", name), "Root"]],
+            "text_variables": {},
+        }
+
+    def netclass_of(self, net: str) -> str:
+        for name, nc in self.fab["netclasses"].items():
+            if any(fnmatch.fnmatchcase(net, p) for p in nc.get("patterns", [])):
+                return name
+        return "Default"
+
+    def write(self, path: Path) -> PcbResult:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tree = self.build()
+        path.write_text(S.dumps(tree) + "\n", encoding="utf-8")
+        pro = path.with_suffix(".kicad_pro")
+        pro.write_text(json.dumps(self.project(), indent=2), encoding="utf-8")
+        w, h = self.size
+        return PcbResult(path, pro, self.size, len(self.placed), len(self.net_ids), self.fits,
+                         self.courtyard_area / (w * h), self.warnings, self.adaptations)
+
+
+def _ref_key(ref: str):
+    i = len(ref.rstrip("0123456789"))
+    return ref[:i], int(ref[i:] or 0)
+
+
+def write_pcb(compiled, path: Path, size: Optional[tuple[float, float]] = None,
+              fab: str = "jlcpcb_2layer", pin_nets: Optional[dict] = None) -> PcbResult:
+    return PcbWriter(compiled, size=size, fab=fab, pin_nets=pin_nets,
+                     schematic_name=Path(path).with_suffix(".kicad_sch").name).write(path)

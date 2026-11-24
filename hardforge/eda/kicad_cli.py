@@ -73,3 +73,44 @@ def roundtrip(expected: Board, sch: Path) -> list[Finding]:
     if missing:
         out.append(Finding("error", "SCH_MISSING_PART", "şemada eksik parça: " + ", ".join(sorted(missing))))
     return out
+
+
+def pin_nets(sch: Path) -> dict[tuple[str, str], str]:
+    """(ref, pin) -> net name exactly as KiCad derives it from the schematic, including the
+    per-pin "unconnected-(…)" nets. Boards must use these names, otherwise the schematic
+    parity check reports net conflicts."""
+    got = schematic_netlist(sch)
+    return {(n.ref, n.pin): net.name for net in got.nets.values() for n in net.nodes
+            if not n.ref.startswith("#")}
+
+
+def pcb_drc(pcb: Path, parity: bool = True) -> dict:
+    """Run KiCad DRC. Returns {violations, unconnected_items, schematic_parity} lists."""
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "drc.json"
+        args = ["pcb", "drc", "--format", "json", "--severity-all", "-o", str(out)]
+        if parity:
+            args.append("--schematic-parity")
+        _run(*args, str(pcb))
+        if not out.exists():
+            raise RuntimeError(f"kicad-cli DRC çalışmadı: {pcb}")
+        data = json.loads(out.read_text())
+    return {k: data.get(k, []) for k in ("violations", "unconnected_items", "schematic_parity")}
+
+
+def export_pcb_svg(pcb: Path, out: Path, layers: str = "F.Cu,F.SilkS,F.CrtYd,Edge.Cuts") -> Path:
+    """Board view (front layers, board area only) as one SVG."""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    _run("pcb", "export", "svg", "--layers", layers, "--mode-single", "--page-size-mode", "1",
+         "--exclude-drawing-sheet", "-o", str(out), str(pcb))
+    if out.exists():
+        import re
+        svg = re.sub(r"<!DOCTYPE[^>]*>", "", out.read_text(encoding="utf-8"), count=1, flags=re.S)
+        # page-size mode 1 keeps page coordinates (1 unit = 1 mm); crop to outline + courtyards
+        from hardforge.eda.pcb_preview import board_bounds
+        x0, y0, x1, y1 = board_bounds(pcb, margin=2.0)
+        svg = re.sub(r'width="[^"]*mm" height="[^"]*mm" viewBox="[^"]*"',
+                     f'width="{x1 - x0:.2f}mm" height="{y1 - y0:.2f}mm" '
+                     f'viewBox="{x0:.3f} {y0:.3f} {x1 - x0:.3f} {y1 - y0:.3f}"', svg, count=1)
+        out.write_text(svg, encoding="utf-8")
+    return out
