@@ -169,11 +169,14 @@ def _label_len(text: str) -> float:
 
 
 class SchematicWriter:
-    def __init__(self, compiled, title: str = "", sym_root: Optional[Path] = None):
+    def __init__(self, compiled, title: str = "", sym_root: Optional[Path] = None,
+                 symbol_source: Optional[dict[str, list]] = None, block_titles: Optional[dict[str, str]] = None):
         self.cd = compiled
         self.board = compiled.board
         self.title = title or compiled.design.name
         self.sym_root = sym_root or symbol_dir()
+        self.symbol_source = symbol_source or {}       # lib_id -> already-flat embedded symbol
+        self.block_titles = block_titles or {}
         self.root_uuid = _uid("sheet", compiled.design.name)
         self.items: list = []
         self.lib_symbols: dict[str, list] = {}
@@ -190,8 +193,12 @@ class SchematicWriter:
     # -------------------------------------------------------------- helpers
     def _lib(self, lib_id: str) -> _SymGeom:
         if lib_id not in self.geoms:
-            lib, name = lib_id.split(":", 1)
-            flat = _flatten(lib, name, self.sym_root)
+            if lib_id in self.symbol_source:
+                flat = copy.deepcopy(self.symbol_source[lib_id])
+                flat[1] = lib_id
+            else:
+                lib, name = lib_id.split(":", 1)
+                flat = _flatten(lib, name, self.sym_root)
             self.lib_symbols[lib_id] = flat
             self.geoms[lib_id] = _geom(flat)
         return self.geoms[lib_id]
@@ -257,7 +264,10 @@ class SchematicWriter:
         gap, pad, head = 5.08, 5.08, 7.62
         boxes = []     # (inst, cells_with_offsets, w, h)
         for inst, cells in groups:
-            max_row = 120.0
+            # row width grows with the block's content so big blocks stay roughly 3:2, not a tall column
+            area = sum((c[2][2] - c[2][0] + gap) * (c[2][3] - c[2][1] + gap) for c in cells)
+            widest = max(c[2][2] - c[2][0] for c in cells)
+            max_row = max(120.0, widest, (area * 1.5) ** 0.5 * 1.15)
             x = y = row_h = 0.0
             w = 0.0
             placed = []
@@ -272,10 +282,10 @@ class SchematicWriter:
             title_w = len(self._block_title(inst)) * 1.75 + 6
             boxes.append((inst, placed, max(w + 2 * pad, title_w), y + row_h + 2 * pad + head))
 
-        n_flags = sum(1 for n in self.board.nets.values() if self._is_power_net(n)
-                      and not any(x.type == PinType.POWER_OUT for x in n.nodes))
+        n_flags = sum(1 for n in self.board.nets.values() if self._needs_flag(n))
         if n_flags:
-            boxes.append(("__flags__", [], n_flags * 12.7 + 7.62, 22.86))
+            longest = max([len(self._net_label(n)) for n in self.board.nets.values() if self._needs_flag(n)] + [3])
+            boxes.append(("__flags__", [], n_flags * 12.7 + 7.62, 22.86 + longest * FONT * 0.8))
         for paper, pw, ph in _PAPERS:
             margin, top = 20.0, 25.0
             usable = pw - 2 * margin
@@ -286,11 +296,14 @@ class SchematicWriter:
             bottom = max(by + h for _, _, _, by, _, h in pos)
             if bottom <= ph - 15:
                 break
+        else:
+            self.warnings.append(f"şema {paper} sayfasına sığmadı (alt kenar {bottom:.0f} mm > {ph - 15:.0f} mm); "
+                                 "hiyerarşik sayfalara bölünmeli")
         out, frames = [], []
         self._flags_at = (25.4, 25.4)
         for inst, placed, bx, by, w, h in pos:
             if inst == "__flags__":
-                self._flags_at = (_snap(bx + 7.62), _snap(by + 7.62))
+                self._flags_at = (_snap(bx + 7.62), _snap(by + h - 12.7))
                 continue
             frames.append((inst, self.cd.design.blocks[inst].block if inst in self.cd.design.blocks else "",
                            (bx, by, bx + w, by + h)))
@@ -511,25 +524,37 @@ class SchematicWriter:
                             [Sym("at"), _f(x), _f(y), _f(0)], self._text_effects(justify=[just], hide=True)]])
         self.counts["labels"] += 1
 
+    @staticmethod
+    def _needs_flag(net: Net) -> bool:
+        """A PWR_FLAG is needed where a power input pin has no driver. Nets that already
+        contain a power output (driver) or a plain output (PWR_FLAG would conflict) are left alone."""
+        types = {n.type for n in net.nodes}
+        if SchematicWriter._is_power_net(net):
+            types.add(PinType.POWER_IN)        # KiCad 9 power symbols are power inputs themselves
+        return (len(net.nodes) > 1 and PinType.POWER_IN in types
+                and not types & {PinType.POWER_OUT, PinType.OUTPUT})
+
     def _pwr_flags(self, x0: float, y0: float) -> None:
         x = x0
         for net in self.board.nets.values():
-            if not self._is_power_net(net):
-                continue
-            if any(n.type == PinType.POWER_OUT for n in net.nodes):
+            if not self._needs_flag(net):
                 continue
             key = f"flag/{net.name}"
+            self._wire(x, y0, x, y0 + 5.08, key)
             if net.is_ground:
-                self._wire(x, y0, x, y0 + 5.08, key)
                 self._power_symbol(net, x, y0 + 5.08, (0, 1), key + "/sym")
                 self._power_symbol(net, x, y0, (0, -1), key + "/flag", "power:PWR_FLAG")
-            else:
-                self._wire(x, y0, x, y0 + 5.08, key)
+            elif self._is_power_net(net):
                 self._power_symbol(net, x, y0, (0, -1), key + "/sym")
+                self._power_symbol(net, x, y0 + 5.08, (0, 1), key + "/flag", "power:PWR_FLAG")
+            else:
+                self._label(self._net_label(net), x, y0, (0, -1), key + "/label")
                 self._power_symbol(net, x, y0 + 5.08, (0, 1), key + "/flag", "power:PWR_FLAG")
             x += 12.7
 
     def _block_title(self, inst: str) -> str:
+        if inst in self.block_titles:
+            return self.block_titles[inst]
         block = self.cd.design.blocks[inst].block if inst in self.cd.design.blocks else ""
         try:
             from hardforge.circuit.library import default_library
