@@ -150,6 +150,52 @@ def cmd_compile(args) -> int:
     return 1 if s["error"] else 0
 
 
+def cmd_schematic(args) -> int:
+    from hardforge.circuit.compiler import Design, compile_design
+    from hardforge.eda import kicad_cli
+    from hardforge.eda.kicad_sch import write_schematic
+    src = Path(args.design)
+    design = Design.load(src)
+    cd = compile_design(design)
+    if not cd.ok:
+        for i in cd.issues:
+            print(f"{_SEV_ICON[i.severity]} {i.severity.upper():7} {i.path}: {i.message}")
+        print("Derleme başarısız; şema yazılmadı.")
+        return 1
+    out_dir = Path(args.out) if args.out else src.parent / "out"
+    sch = out_dir / f"{design.name}.kicad_sch"
+    r = write_schematic(cd, sch)
+    report = {"schematic": str(sch), "paper": r.sheet, "symbols": r.symbols, "labels": r.labels,
+              "power_symbols": r.power_symbols, "no_connects": r.no_connects, "pwr_flags": r.pwr_flags,
+              "warnings": r.warnings}
+    rc = 0
+    if kicad_cli.available() and not args.no_verify:
+        viol = kicad_cli.erc(sch)
+        rt = kicad_cli.roundtrip(cd.board, sch)
+        svg = kicad_cli.export_svg(sch, out_dir)
+        report.update(erc=[{k: v.get(k) for k in ("severity", "type", "description")} for v in viol],
+                      roundtrip=[f.to_dict() for f in rt], svg=str(svg))
+        rc = 1 if rt or any(v["severity"] == "error" for v in viol) else 0
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return rc
+    print(f"Şema    : {sch}  ({r.sheet}, {r.symbols} sembol, {r.labels} etiket, "
+          f"{r.power_symbols} güç sembolü, {r.no_connects} NC, {r.pwr_flags} PWR_FLAG)")
+    for w in r.warnings:
+        print(f"▲ {w}")
+    if "erc" in report:
+        print(f"ERC     : {len(report['erc'])} ihlal")
+        for v in report["erc"]:
+            print(f"    {v['severity']:8} {v['type']:24} {v['description']}")
+        print(f"Eşlik   : {'tam (derleyici netleri = şema netleri)' if not report['roundtrip'] else ''}")
+        for f in report["roundtrip"]:
+            print(f"    ✖ {f['message']}")
+        print(f"Görünüm : {report['svg']}")
+    else:
+        print("kicad-cli yok: ERC ve geri okuma atlandı")
+    return rc
+
+
 def cmd_libcheck(args) -> int:
     from hardforge.circuit.library import default_library
     from hardforge.eda.kicad_lib import footprint_dir, symbol_dir, validate_library
@@ -216,6 +262,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--out", help="çıktı klasörü (varsayılan: tasarımın yanında out/)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_compile)
+    p = sub.add_parser("schematic", help="tasarımı derle → KiCad 9 şeması (.kicad_sch) + ERC + geri okuma + SVG")
+    p.add_argument("design", help="*.design.yaml")
+    p.add_argument("-o", "--out", help="çıktı klasörü (varsayılan: tasarımın yanında out/)")
+    p.add_argument("--no-verify", action="store_true", help="kicad-cli doğrulamasını atla")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_schematic)
     p = sub.add_parser("libcheck", help="katalogu resmi KiCad sembol/footprint kütüphanesiyle doğrula")
     p.add_argument("--json", action="store_true")
     p.add_argument("-v", "--verbose", action="store_true", help="bilgi notlarını da göster")

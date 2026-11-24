@@ -65,6 +65,8 @@ def dumps(expr: SExpr, indent: int = 0) -> str:
     if not isinstance(expr, list):
         if isinstance(expr, Sym):
             return str(expr)
+        if isinstance(expr, (int, float)) and not isinstance(expr, bool):
+            return str(expr)
         s = str(expr).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
         return f'"{s}"'
     if all(not isinstance(e, list) for e in expr):
