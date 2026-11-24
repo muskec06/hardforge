@@ -1,0 +1,31 @@
+name: relay_lowside_npn
+title: NPN düşük taraf röle sürücü
+description: GPIO → baz direnci → MMBT3904 → röle bobini; bobine ters paralel flyback diyot.
+params:
+  r_base: {default: 1k}
+ports:
+  CTRL: {type: signal}
+  VCOIL: power_in
+  GND: ground
+  COM: {type: passive, optional: true}
+  NO: {type: passive, optional: true}
+  NC: {type: passive, optional: true}
+parts:
+  K: {part: SRD-05VDC-SL-C}
+  Q: {part: MMBT3904}
+  RB: {part: R, value: "{r_base}"}
+  DF: {part: 1N4148W}
+nets:
+  CTRL: [RB.1]
+  BASE: [RB.2, Q.B]
+  VCOIL: [K.A1, DF.K]
+  COIL_LO: [K.A2, Q.C, DF.A]
+  GND: [Q.E]
+  COM: [K.COM]
+  NO: [K.NO]
+  NC: [K.NC]
+placement:
+  - {rule: near, part: DF, to: K.A1, max_mm: 6}
+  - {rule: near, part: Q, to: K.A2, max_mm: 10}
+  - {rule: edge, part: K, prefer: any}
+  - {rule: high_voltage, parts: [K.COM, K.NO, K.NC], clearance_mm: 3}

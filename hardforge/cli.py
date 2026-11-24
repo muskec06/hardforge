@@ -1,0 +1,203 @@
+"""HardForge command line."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from hardforge import __version__
+from hardforge.core.events import EventLog
+from hardforge.core.project import Project
+
+_SEV_ICON = {"error": "✖", "warning": "▲", "info": "•"}
+
+
+def _load(args) -> tuple[Project, EventLog]:
+    proj = Project(args.project)
+    log = EventLog(proj.build_dir / "events.jsonl")
+    return proj, log
+
+
+def _board(proj: Project):
+    from hardforge.eda.kicad_netlist import load_netlist
+    return load_netlist(proj.path(proj.config.netlist))
+
+
+def cmd_info(args) -> int:
+    proj, log = _load(args)
+    board = _board(proj)
+    log.emit("cli.info", project=proj.config.name)
+    mcus = board.mcus()
+    data = {
+        "project": proj.config.name,
+        "root": str(proj.root),
+        "netlist": proj.config.netlist,
+        "components": len(board.components),
+        "nets": len(board.nets),
+        "mcu": [f"{m.ref} {m.value}" for m in mcus],
+        "by_prefix": {},
+    }
+    for c in board.components.values():
+        data["by_prefix"][c.prefix] = data["by_prefix"].get(c.prefix, 0) + 1
+    if args.json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+    else:
+        print(f"Proje     : {data['project']}  ({data['root']})")
+        print(f"Netlist   : {data['netlist']}")
+        print(f"Bileşen   : {data['components']}   Net: {data['nets']}")
+        print(f"MCU       : {', '.join(data['mcu']) or '— (tanınan MCU yok)'}")
+        print("Dağılım   : " + ", ".join(f"{k}={v}" for k, v in sorted(data["by_prefix"].items())))
+    return 0
+
+
+def cmd_check(args) -> int:
+    from hardforge.eda.checks import run_checks, summarize
+    proj, log = _load(args)
+    board = _board(proj)
+    findings = run_checks(board, proj.config.mcu_ref)
+    summ = summarize(findings)
+    log.emit("check.done", summary=summ, findings=[f.to_dict() for f in findings])
+    if args.json:
+        print(json.dumps({"summary": summ, "findings": [f.to_dict() for f in findings]}, indent=2, ensure_ascii=False))
+    else:
+        for f in sorted(findings, key=lambda f: ("error", "warning", "info").index(f.severity)):
+            print(f"{_SEV_ICON[f.severity]} {f.severity.upper():7} {f.code:22} {f.message}")
+            if f.suggestion:
+                print(f"{'':32}→ {f.suggestion}")
+        print(f"\nÖzet: {summ['error']} hata, {summ['warning']} uyarı")
+    return 1 if summ["error"] else 0
+
+
+def cmd_pinmap(args) -> int:
+    from hardforge.eda.pinmap import build_pinmap, render_header
+    proj, log = _load(args)
+    board = _board(proj)
+    pm = build_pinmap(board, proj.config.mcu_ref)
+    header = render_header(pm, proj.config.netlist)
+    out = proj.firmware_dir / proj.config.firmware.pin_header
+    if args.json:
+        print(json.dumps(pm.to_dict(), indent=2, ensure_ascii=False))
+    else:
+        print(f"{pm.mcu_ref} {pm.mcu_value} ({pm.family})")
+        for p in pm.pins:
+            if p.role in ("power", "ground"):
+                continue
+            flag = "" if p.valid else f"   ✖ {p.problem}"
+            print(f"  {p.pin_number:>3} {p.pin_name:6} {p.role:9} {p.peripheral:7} {p.symbol}{flag}")
+        for d in pm.devices:
+            addr = f"0x{d.address:02X}" if d.address is not None else "?"
+            print(f"  [cihaz] {d.ref} {d.part} {d.bus or '-'} @ {addr}")
+    if not args.dry_run:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(header, encoding="utf-8")
+        log.emit("pinmap.written", path=str(out.relative_to(proj.root)))
+        if not args.json:
+            print(f"\n→ {out.relative_to(proj.root)} yazıldı")
+    return 1 if pm.problems else 0
+
+
+def cmd_blocks(args) -> int:
+    from hardforge.circuit.library import default_library
+    lib = default_library()
+    if args.json:
+        print(json.dumps([b.summary() for b in lib.blocks.values()], indent=2, ensure_ascii=False))
+        return 0
+    for b in lib.blocks.values():
+        print(f"{b.name:20} {b.title}")
+        ports = ", ".join(f"{k}{'?' if p.optional else ''}" for k, p in b.ports.items())
+        print(f"{'':20} portlar: {ports}" + (f"  (+ {b.expose} pinleri)" if b.expose else ""))
+        if b.params:
+            print(f"{'':20} parametreler: " + ", ".join(f"{k}={p.default}" for k, p in b.params.items()))
+    print(f"\n{len(lib.blocks)} blok, {len(lib.parts)} parça")
+    return 0
+
+
+def cmd_compile(args) -> int:
+    from hardforge.circuit.compiler import Design, compile_design
+    from hardforge.eda.checks import run_checks, summarize
+    from hardforge.eda.kicad_export import to_kicad_xml
+    src = Path(args.design)
+    design = Design.load(src)
+    cd = compile_design(design)
+    out_dir = Path(args.out) if args.out else src.parent / "out"
+    findings = run_checks(cd.board) if cd.ok else []
+    report = {"design": design.name, **cd.to_dict(),
+              "checks": {"summary": summarize(findings), "findings": [f.to_dict() for f in findings]}}
+    if cd.ok:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / f"{design.name}.net").write_text(to_kicad_xml(cd.board), encoding="utf-8")
+        (out_dir / f"{design.name}.report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False),
+                                                           encoding="utf-8")
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0 if cd.ok and not summarize(findings)["error"] else 1
+    for i in cd.issues:
+        print(f"{_SEV_ICON[i.severity]} {i.severity.upper():7} {i.path}: {i.message}")
+    if not cd.ok:
+        print("\nDerleme başarısız.")
+        return 1
+    print(f"Tasarım  : {design.name}  ({len(cd.board.components)} parça, {len(cd.board.nets)} net)")
+    for inst in design.blocks:
+        print(f"  {inst:8} {design.blocks[inst].block:20} {' '.join(cd.refs_of(inst))}")
+    if cd.pin_assignments:
+        print("Pin atama: " + ", ".join(f"{k.split('@')[1]}→{v}" for k, v in cd.pin_assignments.items()))
+    for f in findings:
+        print(f"{_SEV_ICON[f.severity]} {f.severity.upper():7} {f.code:22} {f.message}")
+    s = summarize(findings)
+    print(f"Kontroller: {s['error']} hata, {s['warning']} uyarı")
+    print(f"→ {out_dir / (design.name + '.net')}  (KiCad Pcbnew: Dosya > İçe Aktar > Netlist)")
+    return 1 if s["error"] else 0
+
+
+def _later(step: str):
+    def run(args) -> int:
+        print(f"Bu komut yol haritasında {step} adımında gelecek (docs/ROADMAP.md).")
+        return 2
+    return run
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="hardforge", description="AI destekli donanım geliştirme sistemi")
+    ap.add_argument("--version", action="version", version=f"hardforge {__version__}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def add(name, fn, help_):
+        p = sub.add_parser(name, help=help_)
+        p.add_argument("project", nargs="?", default=".", help="proje klasörü (hardforge.yaml)")
+        p.add_argument("--json", action="store_true", help="makine okunur çıktı")
+        p.set_defaults(fn=fn)
+        return p
+
+    add("info", cmd_info, "proje ve netlist özeti")
+    add("check", cmd_check, "tasarım kuralı kontrolleri")
+    add("pinmap", cmd_pinmap, "MCU pin haritası + board_pins.h üret").add_argument(
+        "--dry-run", action="store_true", help="dosya yazma")
+    p = sub.add_parser("blocks", help="doğrulanmış devre blokları kütüphanesi")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_blocks)
+    p = sub.add_parser("compile", help="blok tabanlı tasarımı derle → KiCad netlist + kontrol raporu")
+    p.add_argument("design", help="*.design.yaml")
+    p.add_argument("-o", "--out", help="çıktı klasörü (varsayılan: tasarımın yanında out/)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_compile)
+    add("bom", _later("B5"), "sipariş edilebilir BOM")
+    add("spice", _later("D"), "ngspice simülasyonu")
+    add("run", _later("E"), "tüm pipeline")
+    add("mcp", _later("E"), "MCP sunucusu")
+    add("serve", _later("E"), "HTTP API + web paneli")
+    add("emulate", _later("F"), "firmware'i sanal kartta çalıştır")
+    return ap
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.fn(args)
+    except FileNotFoundError as e:
+        print(f"hata: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

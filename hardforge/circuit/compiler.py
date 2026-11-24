@@ -1,0 +1,359 @@
+"""Design IR -> Board compiler.
+
+A Design is what the AI architect (or a human) writes: block instances with
+parameters, port bindings and named connections. Compilation is fully
+deterministic; every problem is reported as a structured `CompileIssue` with
+a path, so an LLM can repair it.
+"""
+from __future__ import annotations
+
+import re
+import uuid
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Optional
+
+from hardforge.core import yamlio
+from pydantic import BaseModel, Field
+
+from hardforge.circuit.library import BlockDef, Library, PartDef, default_library
+from hardforge.core.model import Board, Component, Net, PinRef, PinType
+from hardforge.eda.mcu_db import find_mcu
+
+
+# ------------------------------------------------------------------ IR
+class Instance(BaseModel):
+    block: str
+    params: dict[str, Any] = Field(default_factory=dict)
+    ports: dict[str, str] = Field(default_factory=dict)     # port -> global net
+
+
+class Design(BaseModel):
+    name: str
+    description: str = ""
+    blocks: dict[str, Instance]
+    connections: dict[str, list[str]] = Field(default_factory=dict)  # net -> ["inst.PORT" | "inst.@FUNC"]
+
+    @classmethod
+    def load(cls, path: Path | str) -> "Design":
+        return cls(**yamlio.load(path))
+
+
+@dataclass
+class CompileIssue:
+    severity: str          # error | warning
+    path: str              # e.g. "blocks.temp.params.addr_strap"
+    message: str
+
+
+@dataclass
+class PartInstance:
+    ref: str
+    instance: str          # block instance id
+    key: str               # local key inside the block
+    part: str              # catalog key
+    symbol: str
+    footprint: str
+    value: str
+    uuid: str
+
+
+@dataclass
+class PlacementHint:
+    rule: str
+    instance: str
+    data: dict[str, Any]
+
+
+@dataclass
+class CompiledDesign:
+    design: Design
+    board: Board
+    parts: dict[str, PartInstance] = field(default_factory=dict)
+    hints: list[PlacementHint] = field(default_factory=list)
+    issues: list[CompileIssue] = field(default_factory=list)
+    pin_assignments: dict[str, str] = field(default_factory=dict)   # "mcu.@I2C1_SCL" -> "PB6"
+    no_connects: list[str] = field(default_factory=list)            # "U3.3" pins to flag as NC
+
+    @property
+    def ok(self) -> bool:
+        return not any(i.severity == "error" for i in self.issues)
+
+    def refs_of(self, instance: str) -> list[str]:
+        return [p.ref for p in self.parts.values() if p.instance == instance]
+
+    def to_dict(self) -> dict:
+        return {"ok": self.ok, "issues": [asdict(i) for i in self.issues],
+                "parts": {k: asdict(v) for k, v in self.parts.items()},
+                "pin_assignments": self.pin_assignments,
+                "hints": [asdict(h) for h in self.hints]}
+
+
+class CompileError(Exception):
+    def __init__(self, issues: list[CompileIssue]):
+        self.issues = issues
+        super().__init__("; ".join(f"{i.path}: {i.message}" for i in issues if i.severity == "error"))
+
+
+# ------------------------------------------------------------------ helpers
+_TPL = re.compile(r"\{(\w+)\}")
+_NS = uuid.UUID("6b1f0b1e-1d55-4a8e-9a57-6f0d3c1e2a10")
+
+
+def _render(text: str, params: dict[str, Any]) -> str:
+    def sub(m):
+        v = params.get(m.group(1), m.group(0))
+        if isinstance(v, bool):
+            return "true" if v else "false"
+        return str(v)
+    return _TPL.sub(sub, text)
+
+
+def _truthy(s: str) -> bool:
+    return s.strip().lower() not in ("", "0", "false", "no", "off", "none")
+
+
+# ------------------------------------------------------------------ compiler
+class Compiler:
+    def __init__(self, library: Optional[Library] = None):
+        self.lib = library or default_library()
+
+    def compile(self, design: Design, strict: bool = False) -> CompiledDesign:
+        issues: list[CompileIssue] = []
+        board = Board(name=design.name, source="design")
+        out = CompiledDesign(design, board, issues=issues)
+        counters: dict[str, int] = {}
+        nets: dict[str, list[PinRef]] = {}
+        # per instance: port -> list of PinRef (where the port lands inside the block)
+        port_pins: dict[str, dict[str, list[PinRef]]] = {}
+        port_internal_net: dict[str, dict[str, str]] = {}
+        exposed: dict[str, dict[str, PinRef]] = {}
+        mcu_part: dict[str, PartDef] = {}
+        failed: set[str] = set()      # instances whose block is unknown: suppress cascading errors
+
+        for inst_id, inst in design.blocks.items():
+            path = f"blocks.{inst_id}"
+            try:
+                blk = self.lib.block(inst.block)
+            except KeyError as e:
+                issues.append(CompileIssue("error", f"{path}.block", str(e)))
+                failed.add(inst_id)
+                continue
+            params = self._params(blk, inst, path, issues)
+            local_refs: dict[str, tuple[str, PartDef]] = {}
+
+            # parts
+            for key, use in blk.parts.items():
+                if use.when is not None and not _truthy(_render(use.when, params)):
+                    continue
+                pkey = _render(use.part, params)
+                try:
+                    pdef = self.lib.part(pkey)
+                except KeyError as e:
+                    issues.append(CompileIssue("error", f"{path}.parts.{key}", str(e)))
+                    continue
+                counters[pdef.prefix] = counters.get(pdef.prefix, 0) + 1
+                ref = f"{pdef.prefix}{counters[pdef.prefix]}"
+                value = _render(use.value, params) if use.value else pkey
+                uid = str(uuid.uuid5(_NS, f"{design.name}/{inst_id}/{key}"))
+                fp = use.footprint or pdef.footprint
+                board.components[ref] = Component(
+                    ref=ref, value=value, footprint=fp, lib_part=pdef.lib_part, description=pdef.description,
+                    fields={k: v for k, v in {"MPN": pdef.mpn, "Symbol": pdef.symbol, "HF_Block": inst_id,
+                                              "HF_Key": key}.items() if v})
+                out.parts[ref] = PartInstance(ref, inst_id, key, pkey, pdef.symbol, fp, value, uid)
+                local_refs[key] = (ref, pdef)
+                if blk.expose == key and find_mcu(board.components[ref]) is not None:
+                    mcu_part[inst_id] = pdef
+
+            # block-internal nets
+            used: set[tuple[str, str]] = set()
+            port_pins[inst_id] = {}
+            port_internal_net[inst_id] = {}
+            for raw_name, endpoints in blk.nets.items():
+                nname = _render(raw_name, params)
+                pins: list[PinRef] = []
+                for ep in endpoints:
+                    pr = self._endpoint(ep, local_refs, f"{path}.nets.{nname}", issues, blk)
+                    if pr:
+                        pins.append(pr)
+                        used.add((pr.ref, pr.pin))
+                if nname in blk.ports:
+                    port_pins[inst_id].setdefault(nname, []).extend(pins)
+                else:
+                    gname = f"/{inst_id}/{nname}"
+                    nets.setdefault(gname, []).extend(pins)
+                    if nname in blk.keep_exposed:
+                        port_internal_net[inst_id][nname] = gname
+
+            # exposed pins (e.g. MCU GPIOs) become ports
+            exposed[inst_id] = {}
+            if blk.expose and blk.expose in local_refs:
+                ref, pdef = local_refs[blk.expose]
+                for p in pdef.pins:
+                    if (ref, p.number) not in used:
+                        exposed[inst_id][p.name] = PinRef(ref=ref, pin=p.number, function=p.name, type=p.type)
+
+            for pname in blk.ports:
+                if pname not in port_pins[inst_id]:
+                    port_pins[inst_id][pname] = []
+            for k in inst.ports:
+                if k not in blk.ports:
+                    issues.append(CompileIssue("error", f"{path}.ports.{k}",
+                                               f"block '{blk.name}' has no port '{k}' (ports: {', '.join(blk.ports)})"))
+            for hint in blk.placement:
+                d = dict(hint)
+                rule = d.pop("rule", "")
+                out.hints.append(PlacementHint(rule, inst_id, self._map_hint(d, local_refs)))
+
+        # ---------------- bind ports and connections to global nets
+        bound: dict[tuple[str, str], str] = {}
+
+        def attach(inst_id: str, port: str, net: str, path: str) -> None:
+            if inst_id in failed:
+                return
+            key = (inst_id, port)
+            if key in bound and bound[key] != net:
+                issues.append(CompileIssue("error", path, f"{inst_id}.{port} bound to both '{bound[key]}' and '{net}'"))
+                return
+            bound[key] = net
+            if port in port_pins.get(inst_id, {}):
+                nets.setdefault(net, []).extend(port_pins[inst_id][port])
+                if port in port_internal_net.get(inst_id, {}):
+                    self._merge(nets, port_internal_net[inst_id][port], net)
+            elif port in port_internal_net.get(inst_id, {}):
+                self._merge(nets, port_internal_net[inst_id][port], net)
+            elif port in exposed.get(inst_id, {}):
+                nets.setdefault(net, []).append(exposed[inst_id][port])
+            else:
+                avail = list(port_pins.get(inst_id, {})) + list(exposed.get(inst_id, {}))[:12]
+                issues.append(CompileIssue("error", path, f"'{inst_id}' has no port '{port}' (e.g. {', '.join(avail)})"))
+
+        for inst_id, inst in design.blocks.items():
+            for port, net in inst.ports.items():
+                attach(inst_id, port, net, f"blocks.{inst_id}.ports.{port}")
+
+        # explicit pin names are reserved first so '@FUNC' never steals them
+        taken: dict[str, set[str]] = {}
+        for endpoints in design.connections.values():
+            for ep in endpoints:
+                inst_id, _, port = ep.partition(".")
+                if port and not port.startswith("@"):
+                    taken.setdefault(inst_id, set()).add(port)
+        for net, endpoints in design.connections.items():
+            for i, ep in enumerate(endpoints):
+                path = f"connections.{net}[{i}]"
+                if "." not in ep:
+                    issues.append(CompileIssue("error", path, f"endpoint '{ep}' must be 'instance.PORT'"))
+                    continue
+                inst_id, port = ep.split(".", 1)
+                if inst_id not in design.blocks:
+                    issues.append(CompileIssue("error", path, f"unknown instance '{inst_id}'"))
+                    continue
+                if inst_id in failed:
+                    continue
+                if port.startswith("@"):
+                    pin = self._resolve_function(inst_id, port[1:], mcu_part, exposed, taken, bound, path, issues)
+                    if not pin:
+                        continue
+                    out.pin_assignments[ep] = pin
+                    port = pin
+                attach(inst_id, port, net, path)
+
+        # unbound required ports
+        for inst_id, inst in design.blocks.items():
+            if inst_id not in port_pins:
+                continue
+            blk = self.lib.block(inst.block)
+            for pname, pdef in blk.ports.items():
+                if (inst_id, pname) in bound:
+                    continue
+                pins = port_pins[inst_id].get(pname, [])
+                if pdef.optional:
+                    if pdef.if_unbound == "no_connect":
+                        for p in pins:
+                            p.type = PinType.NO_CONNECT
+                            out.no_connects.append(p.key)
+                    if pins:
+                        nets.setdefault(f"/{inst_id}/{pname}", []).extend(pins)
+                else:
+                    issues.append(CompileIssue("error", f"blocks.{inst_id}.ports",
+                                               f"required port '{pname}' ({pdef.type}) of '{inst_id}' is not connected"))
+
+        for name, pins in nets.items():
+            if pins:
+                uniq = list({p.key: p for p in pins}.values())
+                board.nets[name] = Net(name=name, nodes=uniq)
+        if strict and not out.ok:
+            raise CompileError(issues)
+        return out
+
+    # ---------------------------------------------------------------- pieces
+    def _params(self, blk: BlockDef, inst: Instance, path: str, issues: list[CompileIssue]) -> dict[str, Any]:
+        params = {k: p.default for k, p in blk.params.items()}
+        for k, v in inst.params.items():
+            if k not in blk.params:
+                issues.append(CompileIssue("error", f"{path}.params.{k}",
+                                           f"block '{blk.name}' has no parameter '{k}' (has: {', '.join(blk.params) or 'none'})"))
+                continue
+            pd = blk.params[k]
+            if pd.choices is not None and str(v) not in [str(c) for c in pd.choices]:
+                issues.append(CompileIssue("error", f"{path}.params.{k}", f"'{v}' not in {pd.choices}"))
+                continue
+            params[k] = v
+        return params
+
+    @staticmethod
+    def _endpoint(ep: str, local_refs, path: str, issues, blk: BlockDef) -> Optional[PinRef]:
+        key, _, pin = ep.partition(".")
+        if key not in local_refs:
+            if key in blk.parts:      # part disabled by `when`
+                return None
+            issues.append(CompileIssue("error", path, f"block '{blk.name}': unknown part key '{key}'"))
+            return None
+        ref, pdef = local_refs[key]
+        p = pdef.pin(pin)
+        if p is None:
+            issues.append(CompileIssue("error", path, f"{pdef.key} has no pin '{pin}'"))
+            return None
+        return PinRef(ref=ref, pin=p.number, function=p.name if p.name != "~" else "", type=p.type)
+
+    @staticmethod
+    def _map_hint(d: dict, local_refs) -> dict:
+        def m(x):
+            if isinstance(x, str):
+                key, dot, pin = x.partition(".")
+                if key in local_refs:
+                    return local_refs[key][0] + (dot + pin if dot else "")
+            if isinstance(x, list):
+                return [m(i) for i in x]
+            return x
+        return {k: m(v) for k, v in d.items()}
+
+    @staticmethod
+    def _merge(nets: dict[str, list[PinRef]], src: str, dst: str) -> None:
+        if src in nets and src != dst:
+            nets.setdefault(dst, []).extend(nets.pop(src))
+
+    @staticmethod
+    def _resolve_function(inst_id, func, mcu_part, exposed, taken, bound, path, issues) -> Optional[str]:
+        if inst_id not in mcu_part:
+            issues.append(CompileIssue("error", path, f"'@{func}' needs an MCU block; '{inst_id}' exposes no MCU"))
+            return None
+        pdef = mcu_part[inst_id]
+        info = find_mcu(Component(ref="U", value=pdef.mpn or pdef.key))
+        used = taken.setdefault(inst_id, set()) | {p for (i, p) in bound if i == inst_id}
+        candidates = [name for name, fs in info.alt.items() if func in fs] if info else []
+        for name in candidates:
+            if name in exposed.get(inst_id, {}) and name not in used:
+                taken[inst_id].add(name)
+                return name
+        issues.append(CompileIssue("error", path, f"no free pin with function {func} on {pdef.key} "
+                                                  f"(candidates: {', '.join(candidates) or 'none'})"))
+        return None
+
+
+def compile_design(design: Design | Path | str, library: Optional[Library] = None) -> CompiledDesign:
+    if not isinstance(design, Design):
+        design = Design.load(design)
+    return Compiler(library).compile(design)

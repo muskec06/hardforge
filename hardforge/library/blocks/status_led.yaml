@@ -1,0 +1,14 @@
+name: status_led
+title: Durum LED'i (aktif yüksek)
+params:
+  r: {default: 1k}
+ports:
+  CTRL: {type: signal}
+  GND: ground
+parts:
+  R: {part: R, value: "{r}"}
+  D: {part: LED}
+nets:
+  CTRL: [R.1]
+  ANODE: [R.2, D.A]
+  GND: [D.K]

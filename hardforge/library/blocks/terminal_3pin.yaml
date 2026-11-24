@@ -1,0 +1,16 @@
+name: terminal_3pin
+title: 3 pinli vidalı klemens (yük / şebeke tarafı)
+description: Röle COM/NO/NC çıkışları gibi yüksek akım/gerilim bağlantıları için. Kart kenarına yerleştirilir.
+ports:
+  P1: {type: passive}
+  P2: {type: passive}
+  P3: {type: passive}
+parts:
+  J: {part: Screw_Terminal_01x03}
+nets:
+  P1: [J.Pin_1]
+  P2: [J.Pin_2]
+  P3: [J.Pin_3]
+placement:
+  - {rule: edge, part: J, prefer: any}
+  - {rule: high_voltage, parts: [J.Pin_1, J.Pin_2, J.Pin_3], clearance_mm: 3}

@@ -1,0 +1,147 @@
+# Parça kataloğu: sembol, footprint ve pin tablosu (numara ad tip).
+# B2 adımında bu tablolar resmi KiCad sembol kütüphanesinden otomatik doğrulanacak.
+
+STM32F103C8T6:
+  symbol: MCU_ST_STM32F1:STM32F103C8Tx
+  footprint: Package_QFP:LQFP-48_7x7mm_P0.5mm
+  prefix: U
+  mpn: STM32F103C8T6
+  description: ARM Cortex-M3 MCU, 64KB flash, 20KB RAM
+  pins:
+    - 1 VBAT power_in
+    - 2 PC13 bidirectional
+    - 3 PC14 bidirectional
+    - 4 PC15 bidirectional
+    - 5 PD0 bidirectional
+    - 6 PD1 bidirectional
+    - 7 NRST input
+    - 8 VSSA power_in
+    - 9 VDDA power_in
+    - 10 PA0 bidirectional
+    - 11 PA1 bidirectional
+    - 12 PA2 bidirectional
+    - 13 PA3 bidirectional
+    - 14 PA4 bidirectional
+    - 15 PA5 bidirectional
+    - 16 PA6 bidirectional
+    - 17 PA7 bidirectional
+    - 18 PB0 bidirectional
+    - 19 PB1 bidirectional
+    - 20 PB2 bidirectional
+    - 21 PB10 bidirectional
+    - 22 PB11 bidirectional
+    - 23 VSS_1 power_in
+    - 24 VDD_1 power_in
+    - 25 PB12 bidirectional
+    - 26 PB13 bidirectional
+    - 27 PB14 bidirectional
+    - 28 PB15 bidirectional
+    - 29 PA8 bidirectional
+    - 30 PA9 bidirectional
+    - 31 PA10 bidirectional
+    - 32 PA11 bidirectional
+    - 33 PA12 bidirectional
+    - 34 PA13 bidirectional
+    - 35 VSS_2 power_in
+    - 36 VDD_2 power_in
+    - 37 PA14 bidirectional
+    - 38 PA15 bidirectional
+    - 39 PB3 bidirectional
+    - 40 PB4 bidirectional
+    - 41 PB5 bidirectional
+    - 42 PB6 bidirectional
+    - 43 PB7 bidirectional
+    - 44 BOOT0 input
+    - 45 PB8 bidirectional
+    - 46 PB9 bidirectional
+    - 47 VSS_3 power_in
+    - 48 VDD_3 power_in
+
+AMS1117-3.3:
+  symbol: Regulator_Linear:AMS1117-3.3
+  footprint: Package_TO_SOT_SMD:SOT-223-3_TabPin2
+  prefix: U
+  mpn: AMS1117-3.3
+  description: 1A LDO, 3.3V sabit çıkış, Vin max 15V
+  pins: ["1 GND power_in", "2 VO power_out", "3 VI power_in"]
+
+AMS1117-5.0:
+  symbol: Regulator_Linear:AMS1117-5.0
+  footprint: Package_TO_SOT_SMD:SOT-223-3_TabPin2
+  prefix: U
+  mpn: AMS1117-5.0
+  pins: ["1 GND power_in", "2 VO power_out", "3 VI power_in"]
+
+TMP102:
+  symbol: Sensor_Temperature:TMP102xxDRL
+  footprint: Package_TO_SOT_SMD:SOT-563
+  prefix: U
+  mpn: TMP102AIDRLR
+  description: Dijital sıcaklık sensörü, I2C, ±0.5°C, 1.4–3.6V
+  pins: ["1 SCL input", "2 GND power_in", "3 ALERT open_collector", "4 ADD0 input", "5 V+ power_in", "6 SDA bidirectional"]
+
+MMBT3904:
+  symbol: Transistor_BJT:MMBT3904
+  footprint: Package_TO_SOT_SMD:SOT-23
+  prefix: Q
+  mpn: MMBT3904LT1G
+  pins: ["1 B input", "2 E passive", "3 C passive"]
+
+SRD-05VDC-SL-C:
+  symbol: Relay:SANYOU_SRD_Form_C
+  footprint: Relay_THT:Relay_SPDT_SANYOU_SRD_Series_Form_C
+  prefix: K
+  mpn: SRD-05VDC-SL-C
+  description: 5V bobin, 10A SPDT röle
+  pins: ["1 A1 passive", "2 A2 passive", "3 COM passive", "4 NO passive", "5 NC passive"]
+
+1N4148W:
+  symbol: Diode:1N4148W
+  footprint: Diode_SMD:D_SOD-123
+  prefix: D
+  mpn: 1N4148W
+  pins: ["1 K passive", "2 A passive"]
+
+# ---- Genel pasifler (değer bloktan gelir) ----
+R:
+  symbol: Device:R
+  footprint: Resistor_SMD:R_0603_1608Metric
+  prefix: R
+  pins: ["1 ~ passive", "2 ~ passive"]
+
+C:
+  symbol: Device:C
+  footprint: Capacitor_SMD:C_0603_1608Metric
+  prefix: C
+  pins: ["1 ~ passive", "2 ~ passive"]
+
+C_0805:
+  symbol: Device:C
+  footprint: Capacitor_SMD:C_0805_2012Metric
+  prefix: C
+  pins: ["1 ~ passive", "2 ~ passive"]
+
+LED:
+  symbol: Device:LED
+  footprint: LED_SMD:LED_0603_1608Metric
+  prefix: D
+  pins: ["1 K passive", "2 A passive"]
+
+Conn_01x02:
+  symbol: Connector:Conn_01x02
+  footprint: Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical
+  prefix: J
+  pins: ["1 Pin_1 passive", "2 Pin_2 passive"]
+
+Conn_01x06:
+  symbol: Connector:Conn_01x06
+  footprint: Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical
+  prefix: J
+  pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive", "4 Pin_4 passive", "5 Pin_5 passive", "6 Pin_6 passive"]
+
+Screw_Terminal_01x03:
+  symbol: Connector:Screw_Terminal_01x03
+  footprint: TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal
+  prefix: J
+  description: 3 pinli vidalı klemens, 5.08 mm, 250V/13.5A
+  pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive"]

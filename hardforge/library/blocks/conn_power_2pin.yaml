@@ -1,0 +1,12 @@
+name: conn_power_2pin
+title: 2 pinli güç girişi (JST-XH)
+ports:
+  VIN: power_out
+  GND: ground
+parts:
+  J: {part: Conn_01x02}
+nets:
+  VIN: [J.Pin_1]
+  GND: [J.Pin_2]
+placement:
+  - {rule: edge, part: J, prefer: any}

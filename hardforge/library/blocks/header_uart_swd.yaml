@@ -1,0 +1,21 @@
+name: header_uart_swd
+title: UART + SWD 6 pin debug başlığı
+description: "Pin sırası: 1 TX, 2 RX, 3 GND, 4 NRST, 5 SWDIO, 6 SWCLK (TX/RX MCU tarafından adlandırılmıştır)."
+ports:
+  TX: {type: signal}
+  RX: {type: signal}
+  GND: ground
+  NRST: {type: signal}
+  SWDIO: {type: signal}
+  SWCLK: {type: signal}
+parts:
+  J: {part: Conn_01x06}
+nets:
+  TX: [J.Pin_1]
+  RX: [J.Pin_2]
+  GND: [J.Pin_3]
+  NRST: [J.Pin_4]
+  SWDIO: [J.Pin_5]
+  SWCLK: [J.Pin_6]
+placement:
+  - {rule: edge, part: J, prefer: any}

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.runbrief/
+/out/
+examples/*/design/out/
+*.kicad_sch-bak
+*.kicad_prl
+fp-info-cache
+*.egg-info/

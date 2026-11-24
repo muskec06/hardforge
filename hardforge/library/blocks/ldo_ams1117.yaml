@@ -1,0 +1,23 @@
+name: ldo_ams1117
+title: AMS1117 sabit çıkışlı LDO regülatör
+description: Giriş/çıkışta 10 µF tantal/seramik ile kararlı. Vin ≤ 15 V, Iout ≤ 800 mA (ısıl sınır).
+params:
+  vout: {default: "3.3", choices: ["3.3", "5.0"], doc: Çıkış gerilimi (V)}
+  cin: {default: 10uF}
+  cout: {default: 10uF}
+ports:
+  VIN: power_in
+  VOUT: power_out
+  GND: ground
+parts:
+  U: {part: "AMS1117-{vout}"}
+  CIN: {part: C_0805, value: "{cin}"}
+  COUT: {part: C_0805, value: "{cout}"}
+nets:
+  VIN: [U.VI, CIN.1]
+  VOUT: [U.VO, COUT.1]
+  GND: [U.GND, CIN.2, COUT.2]
+placement:
+  - {rule: near, part: CIN, to: U.VI, max_mm: 3}
+  - {rule: near, part: COUT, to: U.VO, max_mm: 3}
+  - {rule: thermal, part: U, copper_mm2: 100}

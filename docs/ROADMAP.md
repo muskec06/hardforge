@@ -1,0 +1,71 @@
+# HardForge — Yol Haritası v3 (2026-11-24)
+
+**Ürün:** Doğal dil gereksinimden KiCad şeması üreten, ardından üretime uygun PCB yerleşimi yapan AI sistemi.
+**Rakip referansı:** Vector (heyvector.co). Bağımsız incelemeye göre şeması insan seviyesinde,
+yerleşimi zayıf (bkz. `docs/benchmarks/BM1_esp32s3_can.md`). **Farkımız yerleşim kalitesi + maliyet bilinci.**
+
+## Kesinleşen kararlar
+| Konu | Karar |
+|---|---|
+| İlk referans kart | BM1: ESP32-S3 CAN/OBD2 adaptörü (Vector ile aynı girdi) |
+| KiCad | 9 ve 10 desteklenir; dosyalar KiCad 9 biçiminde yazılır |
+| İlk ürün biçimi | CLI + MCP sunucusu (Claude Desktop/Code'dan sohbetle). Masaüstü arayüz M4'te |
+| Varsayılan üretim profili | 2 katman, tek yüz montaj, JLCPCB kuralları. Katman/yüz artışı = gerekçe + onay |
+
+## Mimari ilkeler
+1. **LLM niyet üretir, geometriyi deterministik motorlar üretir.** LLM blok/parametre/bağlantı/kısıt yazar.
+2. **Doğrulanmış bloklar + datasheet'ten blok üretimi.** Vector'ün şema gücü datasheet referans
+   tasarımlarını izlemesinden geliyor (LMR36510 FB 100k/43.2k, 22 µH). Biz bunu kalıcı hale getiriyoruz:
+   AI datasheet'ten yeni blok önerir → kontroller + insan onayı → kütüphaneye "doğrulanmış" girer.
+3. **Blok yerleşim şablonları.** Buck, USB, MCU dekuplaj gibi blokların datasheet'teki önerilen
+   *yerleşimi* blokla birlikte gelir; motor bloğu önceden optimize edilmiş küme olarak yerleştirir.
+4. **Otomatik yerleşim incelemesi.** Videodaki deneyimli mühendisin eleştirileri ölçülebilir kurallar
+   (`DECAP_PROXIMITY`, `BUCK_HOT_LOOP`, `NOISY_KEEPOUT`, `SINGLE_SIDE`, `UI_ACCESS`…); her aday puanlanır.
+5. **Her kilometre taşı BM1 ölçümüyle kapanır.**
+
+---
+
+## M0 — Temel ✅
+- A: kart modeli, KiCad netlist içe aktarma, kural kontrolleri, pin haritası, CLI.
+- B1: devre IR, blok kütüphanesi (8 blok, 14 parça), derleyici, `@FUNC` pin atama, KiCad netlist dışa aktarma.
+- 26 test yeşil.
+
+## M1 — Şema MVP (hedef: BM1 şeması KiCad'de açılır, ERC temiz)
+| Adım | Kapsam |
+|---|---|
+| M1.1 | KiCad sembol/footprint kütüphanesi okuyucu (.kicad_sym, .kicad_mod); katalog pinlerini resmi kütüphaneyle doğrulama (`PIN_MISMATCH`) |
+| M1.2 | `.kicad_sch` yazıcı: blok bazlı bölgeler, net etiketleri, güç sembolleri, no-connect bayrakları, notlar (ör. OBD2 pin notu); geri okuma eşlik testi |
+| M1.3 | BM1 blokları: ESP32-S3 modül + BOOT/EN, CP2104 + otomatik programlama (2× MMBT3904), USB-C + CC 5.1k + ESD, LMR36510 buck (FB hesaplı), giriş koruma (sigorta + Schottky + TVS), SN65HVD230 + jumper'lı 120 Ω + NUP2105L, klemens, LED |
+| M1.4 | Hesaplayıcılar: buck FB/indüktör/kapasitör, LED direnci, iz genişliği (IPC-2152) — blok parametrelerinden |
+| M1.5 | AI Mimar (Anthropic API, araç çağrıları): prompt → tasarım IR → derleme/kontrol hatası → onarım döngüsü; eksik blok için datasheet'ten blok önerisi (onaya düşer) |
+| M1.6 | BOM: MPN + LCSC/JLC kodu + stok (Vector'ün eksiği) |
+| M1.7 | MCP sunucusu + CLI: `design`, `compile`, `schematic`, `check`, `bom` |
+| ✔ | **BM1 şema karşılaştırması** (BM1 tablosundaki tüm alt sistemler) |
+
+## M2 — Yerleşim MVP (hedef: BM1 50×35 mm, 2 katman, tek yüz, kural ihlali 0)
+| Adım | Kapsam |
+|---|---|
+| M2.1 | Footprint geometrisi (pad, courtyard, gövde, anten bölgesi) |
+| M2.2 | `.kicad_pcb` yazıcı: dış hat, katman yığını, net sınıfları, JLCPCB kuralları, footprintler, keep-out bölgeleri |
+| M2.3 | Tasarım niyeti: boyut, katman, yüz, muhafaza/konnektör konumları, montaj delikleri (profil + soru) |
+| M2.4 | Yerleşim motoru: blok şablonları → kümeler; kenar/anten/gürültü kısıtları; global yerleşim + yasallaştırma + benzetimli tavlama; çoklu aday |
+| M2.5 | Yerleşim inceleyici: BM1 kuralları 1–6 + `EDGE_CONNECTOR`, `ANTENNA_KEEPOUT`; puan ve SVG önizleme |
+| M2.6 | AI yerleşim niyeti: "USB-C sol kenarda" gibi isteklerden kısıt üretme, geri bildirimle yeniden yerleştirme |
+| ✔ | **BM1 yerleşim karşılaştırması** (Vector'ün 6 zayıf noktasında 0 ihlal) |
+
+## M3 — Yönlendirme ve üretim
+Kritik ağların önce yönlendirilmesi (buck sıcak döngüsü, güç, USB diferansiyel çifti, CAN),
+akıma göre iz genişliği, GND dökümü, kalanı Freerouting (DSN/SES); `kicad-cli` DRC + otomatik düzeltme
+döngüsü; Gerber/drill/BOM/CPL; JLCPCB kabul testi. ✔ BM1 tam akış ve süre ölçümü.
+
+## M4 — Ürün
+KiCad IPC API ile canlı çalışma (açık editörde değişiklik), masaüstü sohbet paneli + hızlı eylemler
+(Vector'deki "unrouted net/DRC kontrolü", "footprint ata", "eksik sembol oluştur" gibi), model seçimi,
+değişiklik sonrası yalnız etkilenen bakırı yeniden yapma (ECO), takım inceleme, sürümleme.
+
+## Sürekli hat — Q: Değerlendirme altyapısı
+BM kart seti (BM1 + sonra basit/orta/karmaşık), her sürümde ölçülenler: ERC/DRC, BM kural ihlalleri,
+pin doğruluğu, katman/yüz, BOM eksiksizliği, toplam süre, kullanıcı düzeltme turu. Kötüleşme = sürüm yok.
+
+## Ertelendi — F: Firmware ve emülasyon
+`vhal/`, `hardforge/emu/`, `hardforge/firmware/` taslak halde park edildi (test edilmedi).

@@ -1,0 +1,20 @@
+name: thermostat
+description: >
+  STM32F103 tabanlı termostat. TMP102 sıcaklık sensörü (I2C1), 5 V röle (PA5, NPN sürücü),
+  durum LED'i (PC13), USART2 debug.
+netlist: hardware/thermostat.net
+mcu_ref: U1
+firmware:
+  dir: firmware
+  sources: ["src/*.c"]
+  include_dirs: ["include"]
+  pin_header: include/board_pins.h
+  goal: >
+    Her saniye TMP102'yi oku. 20.0 °C ±0.5 histerezisle ısıtıcı rölesini sür.
+    Sensör hatasında röleyi kapat ve "SENSOR FAULT" yaz.
+emulation:
+  backends: [host]
+  scenarios: tests/*.yaml
+agent:
+  enabled: false
+  model: claude-sonnet-5-5

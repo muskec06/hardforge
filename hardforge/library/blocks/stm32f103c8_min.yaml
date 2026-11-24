@@ -1,0 +1,32 @@
+name: stm32f103c8_min
+title: STM32F103C8 minimum sistem
+description: >
+  Her VDD pinine 100 nF + 4.7 µF bulk, VDDA için ayrı 100 nF, BOOT0 10k ile GND'ye,
+  NRST'de 100 nF. Dahili HSI saat (kristal yok). Tüm GPIO'lar port olarak dışa açılır.
+params: {}
+ports:
+  VDD: power_in
+  GND: ground
+expose: U          # U'nun kullanılmayan tüm pinleri port olur (PA5, PB6, NRST ...)
+parts:
+  U: {part: STM32F103C8T6}
+  C_VDD1: {part: C, value: 100nF}
+  C_VDD2: {part: C, value: 100nF}
+  C_VDD3: {part: C, value: 100nF}
+  C_VDDA: {part: C, value: 100nF}
+  C_BULK: {part: C_0805, value: 4.7uF}
+  R_BOOT0: {part: R, value: 10k}
+  C_NRST: {part: C, value: 100nF}
+nets:
+  VDD: [U.VDD_1, U.VDD_2, U.VDD_3, U.VDDA, U.VBAT, C_VDD1.1, C_VDD2.1, C_VDD3.1, C_VDDA.1, C_BULK.1]
+  GND: [U.VSS_1, U.VSS_2, U.VSS_3, U.VSSA, C_VDD1.2, C_VDD2.2, C_VDD3.2, C_VDDA.2, C_BULK.2, R_BOOT0.2, C_NRST.2]
+  BOOT0: [U.BOOT0, R_BOOT0.1]
+  NRST: [U.NRST, C_NRST.1]
+keep_exposed: [NRST]   # iç nete bağlı olsa da port olarak da kullanılabilir
+placement:
+  - {rule: near, part: C_VDD1, to: U.VDD_1, max_mm: 2}
+  - {rule: near, part: C_VDD2, to: U.VDD_2, max_mm: 2}
+  - {rule: near, part: C_VDD3, to: U.VDD_3, max_mm: 2}
+  - {rule: near, part: C_VDDA, to: U.VDDA, max_mm: 2}
+  - {rule: near, part: C_NRST, to: U.NRST, max_mm: 4}
+  - {rule: near, part: R_BOOT0, to: U.BOOT0, max_mm: 5}

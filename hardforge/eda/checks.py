@@ -1,0 +1,142 @@
+"""Design-rule checks on the netlist that KiCad's ERC does not cover:
+I2C pull-ups, decoupling, flyback diodes, bus address conflicts, pin-mux
+validity, part voltage ratings. Findings are structured so the agent can
+reason about and fix them."""
+from __future__ import annotations
+
+import re
+from dataclasses import asdict, dataclass, field
+from typing import Optional
+
+from hardforge.core.model import Board, PinType
+from hardforge.eda.mcu_db import find_mcu
+from hardforge.eda.parts import find_part
+from hardforge.eda.pinmap import PinMap, build_pinmap
+
+
+@dataclass
+class Finding:
+    severity: str        # error | warning | info
+    code: str
+    message: str
+    refs: list[str] = field(default_factory=list)
+    suggestion: str = ""
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def _voltage_of(net_name: str) -> Optional[float]:
+    """'+3V3' -> 3.3, '+5V' -> 5.0, '1.8V' -> 1.8, 'VCC' -> None."""
+    s = net_name.rsplit("/", 1)[-1].upper().lstrip("+")
+    m = re.fullmatch(r"(\d+)V(\d+)", s)
+    if m:
+        return float(f"{m.group(1)}.{m.group(2)}")
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)V", s)
+    return float(m.group(1)) if m else None
+
+
+def run_checks(board: Board, mcu_ref: Optional[str] = None, pinmap: Optional[PinMap] = None) -> list[Finding]:
+    F: list[Finding] = []
+    gnd = next((n for n in board.nets.values() if n.is_ground), None)
+
+    # 1. single-node nets (floating)
+    for net in board.nets.values():
+        if len(net.nodes) == 1 and not net.name.lower().startswith("unconnected"):
+            node = net.nodes[0]
+            if node.type not in (PinType.NO_CONNECT,):
+                F.append(Finding("warning", "NET_SINGLE_NODE",
+                                 f"net {net.short} has only one connection ({node.key})", [node.ref],
+                                 "connect it, or mark the pin no-connect"))
+
+    # 2. MCU power / decoupling
+    for mcu in board.mcus():
+        info = find_mcu(mcu)
+        assert info
+        for node, net in board.pins_of(mcu.ref):
+            fn = (node.function or "").upper()
+            if any(fn.startswith(p.upper()) for p in info.power_pins) and len(net.nodes) == 1:
+                F.append(Finding("error", "MCU_POWER_UNCONNECTED", f"{mcu.ref} {fn} not connected", [mcu.ref]))
+        vdd_nets: dict[str, int] = {}
+        for node, net in board.pins_of(mcu.ref):
+            fn = (node.function or "").upper()
+            if fn.startswith("VDD") or fn.startswith("VDDA"):
+                vdd_nets[net.name] = vdd_nets.get(net.name, 0) + 1
+        if gnd:
+            for net_name, count in vdd_nets.items():
+                caps = board.two_terminal_between(board.nets[net_name], gnd, "C")
+                if len(caps) < count:
+                    F.append(Finding("warning", "DECOUPLING_LOW",
+                                     f"{mcu.ref}: {count} supply pins on {board.nets[net_name].short} "
+                                     f"but only {len(caps)} capacitor(s) to GND ({', '.join(caps) or 'none'})",
+                                     [mcu.ref, *caps], "place one 100 nF per VDD pin close to the pin, plus bulk 4.7–10 µF"))
+
+    # 3. I2C pull-ups
+    for net in board.nets.values():
+        s = net.short.upper()
+        if re.search(r"(^|_)(SCL|SDA)$", s):
+            pullups = [r for r in net.refs()
+                       if board.components.get(r) and board.components[r].prefix == "R"
+                       and any(n.is_power for n in _other_nets(board, r, net))]
+            if not pullups:
+                F.append(Finding("error", "I2C_NO_PULLUP", f"I2C line {net.short} has no pull-up resistor",
+                                 sorted(net.refs()), "add 2.2k–4.7k to the I/O supply"))
+
+    # 4. inductive loads need flyback diodes
+    for k in board.by_prefix("K", "L_RELAY"):
+        coil = [net for _, net in board.pins_of(k.ref)]
+        diodes = set()
+        for i, a in enumerate(coil):
+            for b in coil[i + 1:]:
+                diodes.update(board.two_terminal_between(a, b, "D"))
+        if not diodes:
+            F.append(Finding("error", "NO_FLYBACK_DIODE", f"relay {k.ref} coil has no flyback diode",
+                             [k.ref], "add 1N4148/1N4007 reverse-biased across the coil"))
+
+    # 5. pin mux + bus address conflicts
+    try:
+        pm = pinmap or build_pinmap(board, mcu_ref)
+    except ValueError as e:
+        F.append(Finding("error", "NO_MCU", str(e)))
+        pm = None
+    if pm:
+        for p in pm.problems:
+            F.append(Finding("error", "PIN_MUX", p.problem, [pm.mcu_ref], "move the net to a capable pin"))
+        seen: dict[tuple[str, int], str] = {}
+        for d in pm.devices:
+            if d.address is None:
+                continue
+            k = (d.bus, d.address)
+            if k in seen:
+                F.append(Finding("error", "I2C_ADDR_CONFLICT",
+                                 f"{d.ref} and {seen[k]} both at 0x{d.address:02X} on {d.bus}", [d.ref, seen[k]],
+                                 "change an address strap"))
+            seen[k] = d.ref
+            if not d.bus:
+                F.append(Finding("warning", "I2C_DEVICE_ORPHAN", f"{d.ref} ({d.part}) not on an MCU I2C bus", [d.ref]))
+
+    # 6. supply voltage vs part rating
+    for comp in board.components.values():
+        part = find_part(comp)
+        if not part or part.vdd_range == (0.0, 0.0):
+            continue
+        for node, net in board.pins_of(comp.ref):
+            if node.type == PinType.POWER_IN or (node.function or "").upper() in ("V+", "VDD", "VCC"):
+                v = _voltage_of(net.name)
+                lo, hi = part.vdd_range
+                if v is not None and not (lo <= v <= hi):
+                    F.append(Finding("error", "SUPPLY_OUT_OF_RANGE",
+                                     f"{comp.ref} ({part.key}) supplied from {net.short}={v}V, rated {lo}-{hi}V",
+                                     [comp.ref]))
+    return F
+
+
+def _other_nets(board: Board, ref: str, exclude):
+    return [net for _, net in board.pins_of(ref) if net.name != exclude.name]
+
+
+def summarize(findings: list[Finding]) -> dict:
+    out = {"error": 0, "warning": 0, "info": 0}
+    for f in findings:
+        out[f.severity] = out.get(f.severity, 0) + 1
+    return out

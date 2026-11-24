@@ -1,0 +1,28 @@
+name: tmp102_i2c
+title: TMP102 I2C sıcaklık sensörü
+description: ADD0 strap ile adres (GND=0x48, VCC=0x49, SDA=0x4A, SCL=0x4B). Opsiyonel I2C pull-up'lar.
+params:
+  addr_strap: {default: GND, choices: [GND, VCC, SDA, SCL]}
+  pullups: {default: true, type: bool, doc: Bu blok veri yolu pull-up'larını içersin mi}
+  r_pullup: {default: 4.7k}
+ports:
+  VCC: power_in
+  GND: ground
+  SCL: {type: signal}
+  SDA: {type: signal}
+  ALERT: {type: signal, optional: true, if_unbound: no_connect}
+parts:
+  U: {part: TMP102}
+  C_DEC: {part: C, value: 100nF}
+  R_SCL: {part: R, value: "{r_pullup}", when: "{pullups}"}
+  R_SDA: {part: R, value: "{r_pullup}", when: "{pullups}"}
+nets:
+  VCC: [U.V+, C_DEC.1, R_SCL.1, R_SDA.1]
+  GND: [U.GND, C_DEC.2]
+  SCL: [U.SCL, R_SCL.2]
+  SDA: [U.SDA, R_SDA.2]
+  ALERT: [U.ALERT]
+  "{addr_strap}": [U.ADD0]
+placement:
+  - {rule: near, part: C_DEC, to: U.V+, max_mm: 2}
+  - {rule: thermal_isolate, part: U, from_rule: heat_sources, min_mm: 10}
