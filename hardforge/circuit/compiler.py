@@ -74,6 +74,7 @@ class CompiledDesign:
     issues: list[CompileIssue] = field(default_factory=list)
     pin_assignments: dict[str, str] = field(default_factory=dict)   # "mcu.@I2C1_SCL" -> "PB6"
     no_connects: list[str] = field(default_factory=list)            # "U3.3" pins to flag as NC
+    calcs: dict[str, list[dict]] = field(default_factory=dict)      # instance -> calculator runs
 
     @property
     def ok(self) -> bool:
@@ -85,7 +86,7 @@ class CompiledDesign:
     def to_dict(self) -> dict:
         return {"ok": self.ok, "issues": [asdict(i) for i in self.issues],
                 "parts": {k: asdict(v) for k, v in self.parts.items()},
-                "pin_assignments": self.pin_assignments,
+                "pin_assignments": self.pin_assignments, "calcs": self.calcs,
                 "hints": [asdict(h) for h in self.hints]}
 
 
@@ -140,6 +141,7 @@ class Compiler:
                 failed.add(inst_id)
                 continue
             params = self._params(blk, inst, path, issues)
+            out.calcs[inst_id] = self._calc(blk, params, path, issues)
             local_refs: dict[str, tuple[str, PartDef]] = {}
 
             # parts
@@ -302,6 +304,33 @@ class Compiler:
                 continue
             params[k] = v
         return params
+
+    @staticmethod
+    def _calc(blk: BlockDef, params: dict[str, Any], path: str, issues: list[CompileIssue]) -> list[dict]:
+        """Run the block's calculators in order; fill "auto" params; turn warnings into issues."""
+        from hardforge import calc
+        runs = []
+        for i, cu in enumerate(blk.calc):
+            cpath = f"{path}.calc[{i}].{cu.fn}"
+            targets = [p for p in cu.set if str(params.get(p, "")).lower() == "auto"]
+            if cu.set and not targets:
+                continue
+            args = {k: _render(str(v), params) if isinstance(v, str) else v for k, v in cu.args.items()}
+            try:
+                res = calc.run(cu.fn, args)
+            except (KeyError, ValueError, TypeError) as e:
+                issues.append(CompileIssue("error", cpath, f"calculator failed: {e}"))
+                continue
+            for p in targets:
+                params[p] = calc.as_param(cu.set[p], res[cu.set[p]])
+            for w in res["warnings"]:
+                issues.append(CompileIssue("warning", cpath, w))
+            runs.append({"fn": cu.fn, "args": args, "set": {p: params[p] for p in targets},
+                         "result": calc.pretty(res), "warnings": res["warnings"], "doc": cu.doc})
+        for k, v in params.items():
+            if str(v).lower() == "auto":
+                issues.append(CompileIssue("error", f"{path}.params.{k}", "'auto' but no calculator sets it"))
+        return runs
 
     @staticmethod
     def _endpoint(ep: str, local_refs, path: str, issues, blk: BlockDef) -> Optional[PinRef]:

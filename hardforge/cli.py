@@ -140,6 +140,11 @@ def cmd_compile(args) -> int:
     print(f"Tasarım  : {design.name}  ({len(cd.board.components)} parça, {len(cd.board.nets)} net)")
     for inst in design.blocks:
         print(f"  {inst:8} {design.blocks[inst].block:20} {' '.join(cd.refs_of(inst))}")
+    for inst, runs in cd.calcs.items():
+        for r in runs:
+            shown = ", ".join(f"{k}={v}" for k, v in list(r["result"].items())[:4])
+            setp = ("  → " + ", ".join(f"{k}={v}" for k, v in r["set"].items())) if r["set"] else ""
+            print(f"  hesap {inst}.{r['fn']}: {shown}{setp}")
     if cd.pin_assignments:
         print("Pin atama: " + ", ".join(f"{k.split('@')[1]}→{v}" for k, v in cd.pin_assignments.items()))
     for f in findings:
@@ -237,6 +242,29 @@ def _later(step: str):
         return 2
     return run
 
+def cmd_calc(args) -> int:
+    from hardforge import calc
+    kv = {}
+    for a in args.args:
+        k, sep, v = a.partition("=")
+        if not sep:
+            print(f"hata: '{a}' anahtar=değer biçiminde olmalı", file=sys.stderr)
+            return 2
+        kv[k] = v
+    try:
+        res = calc.run(args.calc_fn, kv)
+    except (KeyError, ValueError, TypeError) as e:
+        print(f"hata: {e}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+    for k, v in calc.pretty(res).items():
+        print(f"  {k:18} {v}")
+    for w in res["warnings"]:
+        print(f"{_SEV_ICON['warning']} {w}")
+    return 0
+
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="hardforge", description="AI destekli donanım geliştirme sistemi")
@@ -275,6 +303,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("libpins", help="resmi sembolden katalog pin satırları üret")
     p.add_argument("lib_id", help="ör. Interface_USB:CP2104")
     p.set_defaults(fn=cmd_libpins)
+    p = sub.add_parser("calc", help="hesaplayıcılar: buck.feedback, buck.stage, led.resistor, trace.width …")
+    p.add_argument("calc_fn", metavar="fn", help="ör. trace.width")
+    p.add_argument("args", nargs="*", help="anahtar=değer, ör. current=2 temp_rise=10")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_calc)
     add("bom", _later("B5"), "sipariş edilebilir BOM")
     add("spice", _later("D"), "ngspice simülasyonu")
     add("run", _later("E"), "tüm pipeline")

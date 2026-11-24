@@ -13,6 +13,7 @@ yerleşimi zayıf (bkz. `docs/benchmarks/BM1_esp32s3_can.md`). **Farkımız yerl
 | Varsayılan üretim profili | 2 katman, tek yüz montaj, JLCPCB kuralları. Katman/yüz artışı = gerekçe + onay |
 | BM1 parça seçimleri (2026-11-24) | ESP32-S3-WROOM-1-N8, 3.5 mm klemens, 120 Ω için lehim köprüsü, USB-C HRO TYPE-C-31-M-12, SMAJ24A |
 | MPN / tedarik | M1.6'ya kadar elle; sonra LCSC/JLCPCB API ile |
+| İz genişliği | Şimdilik IPC-2221 (dış katmanda temkinli); IPC-2152 katman yığını verisiyle M2'de |
 | Şema stili (M1) | Bağlantılar net etiketiyle; blok içi tel çizimi M1 sonrası. Tek sayfa + blok çerçeveleri; sığmayan tasarımlar için hiyerarşik sayfalar ileride |
 
 ## Mimari ilkeler
@@ -39,13 +40,13 @@ yerleşimi zayıf (bkz. `docs/benchmarks/BM1_esp32s3_can.md`). **Farkımız yerl
 | M1.1 ✅ | KiCad sembol/footprint kütüphanesi okuyucu (.kicad_sym, .kicad_mod); katalog pinlerini resmi kütüphaneyle doğrulama (`PIN_MISMATCH`) |
 | M1.2 ✅ | `.kicad_sch` yazıcı: blok bazlı bölgeler, net etiketleri, güç sembolleri, no-connect bayrakları, notlar (ör. OBD2 pin notu); geri okuma eşlik testi |
 | M1.3 ✅ | BM1 blokları: ESP32-S3 modül + BOOT/EN, CP2104 + otomatik programlama (2× MMBT3904), USB-C + CC 5.1k + ESD, LMR36510 buck (FB hesaplı), giriş koruma (sigorta + Schottky + TVS), SN65HVD230 + jumper'lı 120 Ω + NUP2105L, klemens, LED |
-| M1.4 | Hesaplayıcılar: buck FB/indüktör/kapasitör, LED direnci, iz genişliği (IPC-2152) — blok parametrelerinden |
+| M1.4 ✅ | Hesaplayıcılar (`hardforge/calc`): buck FB/indüktör/aşama kontrolü, LED direnci, iz genişliği (IPC-2221; IPC-2152 düzeltmeleri katman yığını gelince, M2). Bloklarda `calc:` + `auto` parametre |
 | M1.5 | AI Mimar (Anthropic API, araç çağrıları): prompt → tasarım IR → derleme/kontrol hatası → onarım döngüsü; eksik blok için datasheet'ten blok önerisi (onaya düşer) |
 | M1.6 | BOM: MPN + LCSC/JLC kodu + stok (Vector'ün eksiği) |
 | M1.7 | MCP sunucusu + CLI: `design`, `compile`, `schematic`, `check`, `bom` |
 | ✔ | **BM1 şema karşılaştırması** (BM1 tablosundaki tüm alt sistemler) |
 
-**Durum (2026-11-24):** M1.1–M1.3 tamam. BM1 şeması: 44 parça, 32 net, ERC 0, geri okuma birebir (A2).
+**Durum (2026-11-24):** M1.1–M1.4 tamam. Buck bloğu RFBB'yi `vout`'tan hesaplıyor (datasheet ile aynı 43.2k). BM1 şeması: 44 parça, 32 net, ERC 0, geri okuma birebir (A2).
 Yazıcı KiCad'in 7 demo projesiyle sınandı (`tools/sch_benchmark.py`): 7/7 bağlantı eşliği tam, ERC 5 demoda
 orijinalle aynı. Açık: hiyerarşik çıktı (video, kit-dev A1'e sığmıyor), hiyerarşisiz tasarımlarda bağlantıya
 göre gruplama, blok içi tel çizimi, OBD2 pin notu (metin) yazımı.

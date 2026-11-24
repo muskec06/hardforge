@@ -6,9 +6,28 @@ description: >
   100 nF VIN–PGND'ye en yakın), çıkış 2× 22 µF. EN 100k ile VIN'e çekili (her zaman açık).
   PG kullanılmıyor.
 params:
+  vout: {default: 3.3, doc: "hedef çıkış gerilimi (V)"}
+  vin_min: {default: 6, doc: "en düşük giriş (V) — marş anında 12 V akü ~6 V'a düşer"}
+  vin_max: {default: 28, doc: "en yüksek sürekli giriş (V) — 24 V kamyon sistemi"}
+  iout: {default: 1, doc: "en yüksek yük akımı (A)"}
+  fsw: {default: 400k, doc: "anahtarlama frekansı (LMR36510 sabit 400 kHz)"}
   rfbt: {default: 100k}
-  rfbb: {default: 43.2k}
+  rfbb: {default: auto, doc: "auto → vout'tan E96 ile hesaplanır"}
   l: {default: 22uH}
+calc:
+  - fn: buck.feedback
+    args: {vout: "{vout}", vref: 1.0, rfbt: "{rfbt}"}
+    set: {rfbb: rfbb}
+    doc: "VOUT = 1.0 V × (1 + RFBT/RFBB), RFBB E96'ya yuvarlanır"
+  - fn: buck.vout_check
+    args: {vout: "{vout}", vref: 1.0, rfbt: "{rfbt}", rfbb: "{rfbb}", tol_pct: 2}
+  - fn: buck.inductor
+    args: {vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}", fsw: "{fsw}", ripple: 0.4}
+    doc: "en kötü durum (VIN max) için en küçük L; seçilen L bundan büyük olmalı"
+  - fn: buck.stage
+    args: {vin_min: "{vin_min}", vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}",
+           fsw: "{fsw}", l: "{l}", cout: 30u, esr: 0.005}
+    doc: "COUT 2×22 µF seramik, 3.3 V DC öngerilimde ~30 µF etkin kabul edildi"
 ports:
   VIN: power_in
   VOUT: power_out

@@ -18,6 +18,7 @@ hardforge compile examples/thermostat/design/thermostat.design.yaml   # tasarım
 hardforge schematic examples/bm1_esp32s3_can/design/bm1.design.yaml   # → .kicad_sch + ERC + geri okuma + SVG
 hardforge libcheck                       # katalog ↔ resmi KiCad 9 sembol/footprint doğrulaması
 hardforge libpins Interface_USB:CP2104   # resmi sembolden katalog pin satırları
+hardforge calc trace.width current=2 temp_rise=10   # hesaplayıcılar (buck.*, led.*, trace.width)
 python3 tools/sch_benchmark.py           # yazıcıyı KiCad demo projeleriyle sına (kicad-demos gerekir)
 pytest
 ```
@@ -39,6 +40,7 @@ kicad-cli sch export netlist --format kicadxml -o hardware/board.net board.kicad
 | `hardforge/core` | Kart modeli, proje dosyası, denetim günlüğü, güvenli YAML | A ✅ |
 | `hardforge/eda` | KiCad netlist okuma/yazma, MCU/parça veritabanı, kontroller, pin haritası | A ✅ |
 | `hardforge/circuit` | Devre IR, blok kütüphanesi yükleyici, derleyici | B1 ✅ |
+| `hardforge/calc` | Hesaplayıcılar: buck, LED direnci, iz genişliği; bloklardaki `calc:` girdileri | M1.4 ✅ |
 | `hardforge/library` | Parça kataloğu (`parts.yaml`) + doğrulanmış bloklar (`blocks/*.yaml`) | B1 ✅ |
 | `hardforge/sim` | SPICE desteleri (taslak) | D |
 | `vhal/`, `hardforge/emu`, `hardforge/firmware` | Firmware/emülasyon taslağı | F (ertelendi) |
@@ -55,6 +57,9 @@ connections:
 
 Derleyici hataları yol + açıklama olarak verir (`blocks.ldo.params.vout: '2.5' not in ['3.3', '5.0']`);
 bu yapı AI Mimar'ın (B4) hatayı kendi kendine düzeltmesi için tasarlandı.
+
+Bloklar `calc:` ile hesaplayıcı çağırır; `auto` parametreler hesapla doldurulur, uyarılar derleme
+uyarısı olur. Ör. `buck: {block: buck_lmr36510, params: {vout: 5}}` → RFBB 24.9k (E96).
 
 ## Tasarım kontrolleri (1.2)
 

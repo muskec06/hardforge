@@ -81,6 +81,13 @@ class PartUse(BaseModel):
     footprint: Optional[str] = None
 
 
+class CalcUse(BaseModel):
+    fn: str
+    args: dict[str, Any] = Field(default_factory=dict)
+    set: dict[str, str] = Field(default_factory=dict)     # param <- result key (when param == "auto")
+    doc: str = ""
+
+
 class BlockDef(BaseModel):
     name: str
     title: str = ""
@@ -92,6 +99,7 @@ class BlockDef(BaseModel):
     parts: dict[str, PartUse] = Field(default_factory=dict)
     nets: dict[str, list[str]] = Field(default_factory=dict)
     placement: list[dict[str, Any]] = Field(default_factory=list)
+    calc: list[CalcUse] = Field(default_factory=list)
 
     @field_validator("params", "ports", mode="before")
     @classmethod
