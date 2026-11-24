@@ -61,6 +61,8 @@ def c_ident(name: str) -> str:
 _ROLE_PATTERNS = [
     (r"(^|_)SCL$|I2C\d?_SCL", "i2c_scl", "I2C", "_SCL"),
     (r"(^|_)SDA$|I2C\d?_SDA", "i2c_sda", "I2C", "_SDA"),
+    (r"(^|_)CAN\d?_TX$", "can_tx", "CAN", "_TX"),
+    (r"(^|_)CAN\d?_RX$", "can_rx", "CAN", "_RX"),
     (r"(^|_)TXD?$|_TX(_|$)|UART\d?_TX", "uart_tx", "USART", "_TX"),
     (r"(^|_)RXD?$|_RX(_|$)|UART\d?_RX", "uart_rx", "USART", "_RX"),
     (r"SCK$|SCLK$", "spi_sck", "SPI", "_SCK"),
@@ -108,6 +110,8 @@ def build_pinmap(board: Board, mcu_ref: Optional[str] = None) -> PinMap:
                         if funcs:
                             a.peripheral = funcs[0].rsplit("_", 1)[0]
                             bus_of_net[net.name] = a.peripheral
+                        elif info.gpio_matrix and "GPIO" in info.functions(fn):
+                            a.peripheral = f"{periph}(matrix)"     # routed through the GPIO matrix
                         elif info.alt:
                             a.valid = False
                             capable = [p for p, fs in info.alt.items()

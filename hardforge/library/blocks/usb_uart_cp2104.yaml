@@ -1,0 +1,46 @@
+name: usb_uart_cp2104
+title: CP2104 USB–UART + ESP32 otomatik programlama
+description: >
+  CP2104 kendi dahili regülatörüyle VBUS'tan beslenir (REGIN = VBUS, VDD = 3.3 V çıkış, VIO = VDD).
+  TXD/RXD hatlarında 470 Ω seri direnç. DTR/RTS → 2× MMBT3904 çapraz bağlantı ile EN ve IO0
+  sürülür (ESP32 DevKitC devresi): esptool kartı kendiliğinden programlama moduna alır.
+ports:
+  VBUS: power_in
+  GND: ground
+  DP: signal
+  DN: signal
+  TXD: signal          # ESP32 RXD0'a gider
+  RXD: signal          # ESP32 TXD0'dan gelir
+  EN: signal
+  IO0: signal
+parts:
+  U: {part: CP2104}
+  C_REGIN: {part: C, value: 1uF}
+  C_VDD: {part: C, value: 1uF}
+  C_VDD2: {part: C, value: 100nF}
+  R_TX: {part: R, value: "470"}
+  R_RX: {part: R, value: "470"}
+  Q_EN: {part: MMBT3904}
+  Q_IO0: {part: MMBT3904}
+  R_QEN: {part: R, value: 10k}
+  R_QIO0: {part: R, value: 10k}
+nets:
+  VBUS: [U.VBUS, U.REGIN, C_REGIN.1]
+  CP_VDD: [U.VDD, U.VIO, C_VDD.1, C_VDD2.1]
+  GND: [U.2, U.25, C_REGIN.2, C_VDD.2, C_VDD2.2]
+  DP: [U.D+]
+  DN: [U.D-]
+  TXD_INT: [U.TXD, R_TX.1]
+  TXD: [R_TX.2]
+  RXD_INT: [U.RXD, R_RX.1]
+  RXD: [R_RX.2]
+  DTR: [U.nDTR, R_QEN.1, Q_IO0.E]
+  RTS: [U.nRTS, R_QIO0.1, Q_EN.E]
+  QEN_B: [R_QEN.2, Q_EN.B]
+  QIO0_B: [R_QIO0.2, Q_IO0.B]
+  EN: [Q_EN.C]
+  IO0: [Q_IO0.C]
+placement:
+  - {rule: near, part: C_VDD2, to: U.VDD, max_mm: 2}
+  - {rule: near, part: C_REGIN, to: U.REGIN, max_mm: 2}
+  - {rule: near, part: U, to: usb, max_mm: 15}

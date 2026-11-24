@@ -1,0 +1,30 @@
+name: can_sn65hvd230
+title: SN65HVD230 CAN transceiver + sonlandırma + ESD
+description: >
+  3.3 V CAN transceiver, Rs = GND (yüksek hız modu). VCC'de 100 nF. 120 Ω sonlandırma bir lehim
+  köprüsüyle seçilir (kart hattın ucundaysa kapatılır). NUP2105L CANH/CANL'ı ESD ve araç geçici
+  gerilimlerine karşı korur. Vref kullanılmaz.
+ports:
+  VCC: power_in
+  GND: ground
+  TXD: signal
+  RXD: signal
+  CANH: signal
+  CANL: signal
+parts:
+  U: {part: SN65HVD230}
+  C_VCC: {part: C, value: 100nF}
+  R_TERM: {part: R, value: "120"}
+  JP_TERM: {part: SolderJumper_2_Open}
+  ESD: {part: NUP2105L}
+nets:
+  VCC: [U.VCC, C_VCC.1]
+  GND: [U.GND, U.Rs, C_VCC.2, ESD.3]
+  TXD: [U.D]
+  RXD: [U.R]
+  CANH: [U.CANH, R_TERM.1, ESD.1]
+  TERM: [R_TERM.2, JP_TERM.1]
+  CANL: [U.CANL, JP_TERM.2, ESD.2]
+placement:
+  - {rule: near, part: C_VCC, to: U.VCC, max_mm: 2}
+  - {rule: near, part: ESD, to: connector, max_mm: 6}

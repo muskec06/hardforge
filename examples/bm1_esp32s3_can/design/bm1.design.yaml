@@ -1,0 +1,23 @@
+# BM1 — ESP32-S3 CAN / OBD2 adaptörü (docs/benchmarks/BM1_esp32s3_can.md)
+name: bm1_esp32s3_can
+description: ESP32-S3 + CP2104 (USB-UART, otomatik programlama) + araç aküsünden 3.3 V buck + SN65HVD230 CAN + güç LED'i, 5 pin OBD2 klemens.
+blocks:
+  conn:   {block: obd_terminal_5pin,     ports: {VBAT: VBAT_IN, GND: GND}}
+  prot:   {block: input_protection_auto, ports: {VIN: VBAT_IN, VOUT: VIN_PROT, GND: GND}}
+  buck:   {block: buck_lmr36510,         ports: {VIN: VIN_PROT, VOUT: +3V3, GND: GND}}
+  mcu:    {block: esp32s3_module,        ports: {VDD: +3V3, GND: GND}}
+  usb:    {block: usb_c_device,          ports: {VBUS: VBUS, GND: GND}}
+  uart:   {block: usb_uart_cp2104,       ports: {VBUS: VBUS, GND: GND}}
+  can:    {block: can_sn65hvd230,        ports: {VCC: +3V3, GND: GND}}
+  led:    {block: status_led,            params: {r: 1k}, ports: {CTRL: +3V3, GND: GND}}
+connections:
+  USB_DP:  [usb.DP, uart.DP]
+  USB_DN:  [usb.DN, uart.DN]
+  U0RXD:   [uart.TXD, mcu.RXD0]
+  U0TXD:   [uart.RXD, mcu.TXD0]
+  ESP_EN:  [uart.EN, mcu.EN]
+  ESP_IO0: [uart.IO0, mcu.IO0]
+  CAN_TX:  [mcu.IO4, can.TXD]
+  CAN_RX:  [mcu.IO5, can.RXD]
+  CANH:    [can.CANH, conn.CANH]
+  CANL:    [can.CANL, conn.CANL]

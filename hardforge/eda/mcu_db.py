@@ -22,6 +22,7 @@ class McuInfo:
     wokwi_board: str = ""
     flash_kb: int = 0
     ram_kb: int = 0
+    gpio_matrix: bool = False      # peripheral signals routable to any GPIO (ESP32 family)
 
     def functions(self, pin: str) -> list[str]:
         base = pin.split("/")[0].split("-")[0]
@@ -66,11 +67,21 @@ STM32F103 = McuInfo(
     flash_kb=64, ram_kb=20,
 )
 
+_S3_GPIO = [*range(0, 22), *range(35, 49)]      # GPIOs brought out on ESP32-S3-WROOM-1
+ESP32S3 = McuInfo(
+    family="ESP32-S3", match=("ESP32-S3",), core="xtensa-lx7",
+    power_pins=("3V3",), ground_pins=("GND",),
+    alt={**{f"IO{n}": ["GPIO", "I2C", "UART", "SPI", "PWM", "TWAI"] for n in _S3_GPIO},
+         "RXD0": ["GPIO", "UART0_RX"], "TXD0": ["GPIO", "UART0_TX"],
+         "USB_D-": ["GPIO", "USB_DN"], "USB_D+": ["GPIO", "USB_DP"]},
+    flash_kb=8192, ram_kb=512, gpio_matrix=True,
+)
+
 ESP32 = McuInfo(
     family="ESP32", match=("ESP32-WROOM", "ESP32-S3", "ESP32-C3", "ESP32"),
     core="xtensa-lx6", power_pins=("3V3", "VDD", "VDD3P3"), ground_pins=("GND",),
     alt={f"IO{n}": ["GPIO", "I2C", "UART", "SPI", "PWM"] for n in range(0, 40)},
-    wokwi_board="board-esp32-devkit-c-v4", flash_kb=4096, ram_kb=520,
+    wokwi_board="board-esp32-devkit-c-v4", flash_kb=4096, ram_kb=520, gpio_matrix=True,
 )
 
 NRF52840 = McuInfo(
@@ -80,7 +91,7 @@ NRF52840 = McuInfo(
     renode_platform="platforms/cpus/nrf52840.repl", flash_kb=1024, ram_kb=256,
 )
 
-MCUS = [STM32F103, ESP32, NRF52840]
+MCUS = [STM32F103, ESP32S3, ESP32, NRF52840]
 
 
 def find_mcu(comp: Component) -> Optional[McuInfo]:

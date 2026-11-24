@@ -1,0 +1,45 @@
+name: buck_lmr36510
+title: LMR36510 buck regülatör (3.3 V, 1 A)
+description: >
+  TI LMR36510 senkron buck, 4.2–65 V giriş. VOUT = 1.0 V × (1 + RFBT/RFBB); 100k/43.2k → 3.31 V
+  (datasheet örnek tasarımıyla aynı). 22 µH bobin, giriş 2× 10 µF/50 V + 100 nF (sıcak döngü için
+  100 nF VIN–PGND'ye en yakın), çıkış 2× 22 µF. EN 100k ile VIN'e çekili (her zaman açık).
+  PG kullanılmıyor.
+params:
+  rfbt: {default: 100k}
+  rfbb: {default: 43.2k}
+  l: {default: 22uH}
+ports:
+  VIN: power_in
+  VOUT: power_out
+  GND: ground
+parts:
+  U: {part: LMR36510}
+  CIN1: {part: C_1206, value: 10uF/50V}
+  CIN2: {part: C_1206, value: 10uF/50V}
+  CHF: {part: C, value: 100nF/50V}
+  CBOOT: {part: C, value: 100nF}
+  CVCC: {part: C, value: 1uF}
+  L: {part: L_SRN6045, value: "{l}"}
+  COUT1: {part: C_1206, value: 22uF}
+  COUT2: {part: C_1206, value: 22uF}
+  RFBT: {part: R, value: "{rfbt}"}
+  RFBB: {part: R, value: "{rfbb}"}
+  REN: {part: R, value: 100k}
+nets:
+  VIN: [U.VIN, CIN1.1, CIN2.1, CHF.1, REN.1]
+  EN: [U.EN, REN.2]
+  SW: [U.SW, L.1, CBOOT.2]
+  BOOT: [U.BOOT, CBOOT.1]
+  VCC: [U.VCC, CVCC.1]
+  VOUT: [L.2, COUT1.1, COUT2.1, RFBT.1]
+  FB: [U.FB, RFBT.2, RFBB.1]
+  GND: [U.PGND, U.PAD, CIN1.2, CIN2.2, CHF.2, CVCC.2, COUT1.2, COUT2.2, RFBB.2]
+placement:
+  - {rule: near, part: CHF, to: U.VIN, max_mm: 1.5}
+  - {rule: near, part: CIN1, to: U.VIN, max_mm: 3}
+  - {rule: near, part: L, to: U.SW, max_mm: 3}
+  - {rule: near, part: CBOOT, to: U.BOOT, max_mm: 2}
+  - {rule: near, part: RFBB, to: U.FB, max_mm: 3}
+  - {rule: hot_loop, parts: [CHF, CIN1, U]}
+  - {rule: noisy, parts: [L, U], net: SW}

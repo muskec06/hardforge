@@ -1,0 +1,29 @@
+name: esp32s3_module
+title: ESP32-S3-WROOM-1 modül + BOOT/EN
+description: >
+  3V3'te 10 µF + 100 nF (modül datasheet önerisi). EN: 10 kΩ pull-up + 1 µF RC gecikmesi.
+  BOOT (IO0) ve EN butonları GND'ye çeker. Anten bölgesi kart kenarına, altında bakır yok (M2).
+  Kullanılmayan GPIO'lar port olarak dışa açılır.
+ports:
+  VDD: power_in
+  GND: ground
+expose: U
+parts:
+  U: {part: ESP32-S3-WROOM-1}
+  C_BULK: {part: C_0805, value: 10uF}
+  C_HF: {part: C, value: 100nF}
+  R_EN: {part: R, value: 10k}
+  C_EN: {part: C, value: 1uF}
+  SW_EN: {part: SW_Push_TL3342, value: EN}
+  SW_BOOT: {part: SW_Push_TL3342, value: BOOT}
+nets:
+  VDD: [U.3V3, C_BULK.1, C_HF.1, R_EN.1]
+  GND: [U.1, U.40, U.41, C_BULK.2, C_HF.2, C_EN.2, SW_EN.2, SW_BOOT.2]
+  EN: [U.EN, R_EN.2, C_EN.1, SW_EN.1]
+  IO0: [U.IO0, SW_BOOT.1]
+keep_exposed: [EN, IO0]
+placement:
+  - {rule: near, part: C_HF, to: U.3V3, max_mm: 2}
+  - {rule: near, part: C_EN, to: U.EN, max_mm: 4}
+  - {rule: edge, part: U, side: antenna}
+  - {rule: ui, parts: [SW_EN, SW_BOOT]}

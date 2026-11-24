@@ -1,0 +1,26 @@
+name: usb_c_device
+title: USB-C cihaz girişi (USB 2.0, 5.1k CC, ESD)
+description: >
+  USB-C dişi konnektör, cihaz (sink) modu: CC1 ve CC2 ayrı ayrı 5.1 kΩ ile GND'ye. Ters takılabilirlik
+  için A6/B6 (D+) ve A7/B7 (D-) birleştirilir. USBLC6-2SC6 D+/D- ve VBUS'u ESD'ye karşı korur.
+  SBU kullanılmaz. Kalkan doğrudan GND.
+ports:
+  VBUS: power_out
+  GND: ground
+  DP: signal
+  DN: signal
+parts:
+  J: {part: USB_C_16P}
+  RCC1: {part: R, value: 5.1k}
+  RCC2: {part: R, value: 5.1k}
+  ESD: {part: USBLC6-2SC6}
+nets:
+  VBUS: [J.A4, J.A9, J.B4, J.B9, ESD.5]
+  GND: [J.A1, J.A12, J.B1, J.B12, J.S1, RCC1.2, RCC2.2, ESD.2]
+  CC1: [J.A5, RCC1.1]
+  CC2: [J.B5, RCC2.1]
+  DP: [J.A6, J.B6, ESD.1, ESD.6]
+  DN: [J.A7, J.B7, ESD.3, ESD.4]
+placement:
+  - {rule: edge, part: J}
+  - {rule: near, part: ESD, to: J.A6, max_mm: 4}

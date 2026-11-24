@@ -121,6 +121,13 @@ C_0805:
   prefix: C
   pins: ["1 ~ passive", "2 ~ passive"]
 
+C_1206:
+  symbol: Device:C
+  footprint: Capacitor_SMD:C_1206_3216Metric
+  prefix: C
+  description: 1206 kondansatör (yüksek gerilim / büyük değer)
+  pins: ["1 ~ passive", "2 ~ passive"]
+
 LED:
   symbol: Device:LED
   footprint: LED_SMD:LED_0603_1608Metric

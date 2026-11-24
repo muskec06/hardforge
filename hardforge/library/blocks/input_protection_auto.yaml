@@ -1,0 +1,24 @@
+name: input_protection_auto
+title: Araç girişi koruma (sigorta + ters polarite + TVS)
+description: >
+  Akü/OBD2 girişinden gelen 12 V için: SMD sigorta, SS110 Schottky ile ters polarite koruması,
+  ardından SMAJ24A TVS ile yük atımı/aşırı gerilim kırpma. TVS diyottan sonra olduğu için
+  yalnız pozitif yönlü darbeleri görür. Çıkış (VOUT) buck regülatörü besler.
+params:
+  fuse: {default: 500mA, doc: Sigorta akımı}
+ports:
+  VIN: power_in
+  VOUT: power_out
+  GND: ground
+parts:
+  F: {part: Fuse_1206, value: "{fuse}"}
+  D_REV: {part: SS110}
+  D_TVS: {part: SMAJ24A}
+nets:
+  VIN: [F.1]
+  FUSED: [F.2, D_REV.A]
+  VOUT: [D_REV.K, D_TVS.1]       # D_SMA pad 1 = katot (bant)
+  GND: [D_TVS.2]
+placement:
+  - {rule: edge_near, part: F, to: connector}
+  - {rule: near, part: D_TVS, to: D_REV.K, max_mm: 5}
