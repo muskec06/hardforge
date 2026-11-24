@@ -15,8 +15,16 @@ hardforge check  examples/thermostat     # tasarım kuralı bulguları (hata var
 hardforge pinmap examples/thermostat     # firmware/include/board_pins.h üretir
 hardforge blocks                         # doğrulanmış devre blokları
 hardforge compile examples/thermostat/design/thermostat.design.yaml   # tasarım → KiCad netlist
+hardforge schematic examples/bm1_esp32s3_can/design/bm1.design.yaml   # → .kicad_sch + ERC + geri okuma + SVG
+hardforge libcheck                       # katalog ↔ resmi KiCad 9 sembol/footprint doğrulaması
+hardforge libpins Interface_USB:CP2104   # resmi sembolden katalog pin satırları
+python3 tools/sch_benchmark.py           # yazıcıyı KiCad demo projeleriyle sına (kicad-demos gerekir)
 pytest
 ```
+
+KiCad 9 gereksinimi (Ubuntu): `kicad`, `kicad-symbols`, `kicad-footprints` (+ kıyas için `kicad-demos`),
+PPA `ppa:kicad/kicad-9.0-releases`. Başsız ortamda kütüphane tablolarını bir kez kopyalayın:
+`cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/9.0/`.
 
 Kendi kartınız için netlisti KiCad'den alın:
 
