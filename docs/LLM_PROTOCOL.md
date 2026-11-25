@@ -45,6 +45,8 @@ Güven sırası: blok > türetilmiş > kullanıcı > LLM. Bir kondansatör iki p
    - `failed`: Yerleşim yasal değil, otomatik onarımdan sonra bile rotalanamıyor, DRC hatası var ya
      da şema uyuşmuyor. Kart boyutu, çift yüz ya da 4 katman öner.
    - `invalid`: 3. adıma dön.
+   - `route: true` ile kart ayrıca yönlendirilir (`<ad>.routed.kicad_pcb`, ~2 dk). `routing.unconnected` > 0 ise durum
+     `needs_attention` olur; açık ağları (`unconnected_nets`) kullanıcıya bildir ve alan/yerleşim ödünleşimi öner.
 5. **`hf_modify(design, rules, changed)`:** Konuşma içi düzenleme ("LED'i sola al") için.
    - Mevcut kart korunur. Yalnız değişen parçalar, yeni kuralların adını verdiği parçalar ve
      çevreleri yeniden yerleşir (BM1'de ~15 sn).

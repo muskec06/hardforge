@@ -43,6 +43,12 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   (`hardforge mcp`, stdio JSON-RPC, SDK'sız).
   Ölçüm: BM1 50×35 8 tohum: düz maliyet 820 / hiyerarşik 564, HPWL ~293–297, 20/20. 47×33 ikisi de yasal değil (alan sınırı); düz 414 s,
   hiyerarşik 330 s — yasal olmayan durumda legalise yavaş (bilinen sorun). ECO LED bölge: 15 s, 12 parça, 27/27; USB'yi sola: ECO 21/27 → tam yerleşime düştü 26/27.
-Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) M3.1 gerçek rota: kritik ağlar + Freerouting (DSN/SES) + DRC döngüsü;
+- M3.1 route/freeroute.py + route/pcbops.py (pcbnew işleri ayrı süreçte; os._exit ile çıkış — pcbnew Remove sonrası SWIG bozuluyor,
+  temizlik süreç başına tek tur). flow.run(route=True) → <ad>.routed.kicad_pcb, rapor "routing"; CLI --route, --critical-first,
+  `hardforge route-install` (jar ~/.cache/hardforge/freerouting-1.9.0.jar ya da HARDFORGE_FREEROUTING_JAR). Freerouting 2.1 CLI'da
+  -mp'yi yok sayıyor ve analitik gönderiyor → 1.9. Yazıcı düzeltmesi: footprint zone'ları kart koordinatına çevriliyor (ESP32 keep-out
+  önceden kart dışındaydı). hf_place(route=true).
+Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) yerleşim↔rota döngüsü (açık bağlantı → şişirme + yeniden yerleşim),
+  akıma göre iz genişliği, Gerber/drill/BOM/CPL (M3 kalanı);
   2) aday seçiminde RUDY (ucuz sıkışıklık) + legalise'yi yasal olmayan durumda sınırlama; 3) kalan kural tipleri (diff pair uzunluk/aralık,
   kristal, termal, yükseklik); 4) M1.5 AI Mimar döngüsü (Anthropic API, place_tools ile); 5) ECO kalitesi (kenar değişikliğinde yerel başarı).

@@ -27,10 +27,13 @@ REPAIR_ROUNDS = 2
 def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple] = None, fab: Optional[str] = None,
         placer: str = "engine", seeds: int = 8, iters: int = 120000, rules: Optional[list] = None,
         rules_source: str = "llm", verify: bool = True, route_check: bool = True,
-        repair_rounds: int = REPAIR_ROUNDS, changed: Optional[list] = None) -> dict:
+        repair_rounds: int = REPAIR_ROUNDS, changed: Optional[list] = None, route: bool = False,
+        critical_first: bool = False) -> dict:
     """changed: incremental (ECO) mode — keep the board already written in out_dir and
     re-place only these parts (designators or block roles), the parts the new rules name,
-    parts new to the design, and their neighbourhood."""
+    parts new to the design, and their neighbourhood.
+    route: after a legal placement, route the board (Freerouting + GND pour, M3.1) into
+    <name>.routed.kicad_pcb and report it under "routing"."""
     from hardforge.circuit.compiler import Design, compile_design
     from hardforge.eda import kicad_cli
     from hardforge.eda.kicad_pcb import load_fab, write_pcb
@@ -38,6 +41,7 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
     from hardforge.place import spec as pspec
     from hardforge.place.review import review
 
+    do_route = route
     src = Path(design_path)
     design = Design.load(src)
     cd = compile_design(design)
@@ -173,6 +177,9 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
         report["parity"] = parity
         report["svg"] = str(kicad_cli.export_pcb_svg(pcb, out_dir / f"{design.name}.pcb.svg"))
         drc_errors = [v for v in d["violations"] if v["severity"] == "error"]
+    if do_route:
+        report["routing"] = _route(pcb, out_dir / f"{design.name}.routed.kicad_pcb", fab_rules, cd, sp,
+                                   ko, r.fits, critical_first)
     kept = {x.get("id") for x in sp["rules"]}
     dropped = [f for f in findings if f.rule and f.rule.startswith(("llm", "user")) and f.rule not in kept]
     report.update(_status(report, dropped, drc_errors, parity))
@@ -214,6 +221,31 @@ def _hot_parts(pcb: Path, route, radius: float = 2.0, top: int = 4) -> list[str]
     return sorted(out)
 
 
+def critical_nets(cd, sp: dict, fab_rules: dict) -> list[str]:
+    """Nets routed first with critical_first: differential pairs and power nets (no ground)."""
+    from fnmatch import fnmatch
+    pats = (fab_rules.get("netclasses", {}).get("Power") or {}).get("patterns", [])
+    nets = {n for r in sp["rules"] if r["type"] == "diff_pair" for n in r.get("nets", [])}
+    nets |= {n["name"] for n in sp["nets"] if n.get("kind") == "power" or any(fnmatch(n["name"], p) for p in pats)}
+    from hardforge.place.spec import is_ground
+    return sorted(n for n in nets if not is_ground(n))
+
+
+def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: bool, critical_first: bool) -> dict:
+    from hardforge.route import freeroute
+    if not fits:
+        return {"ok": False, "skipped": "placement is not legal"}
+    if not freeroute.available():
+        return {"ok": False, "skipped": f"Freerouting not installed: hardforge route-install ({freeroute.JAR_URL})"}
+    if not ko:
+        from hardforge.route.grid import antenna_keepouts
+        ko = antenna_keepouts(pcb, cd, sp)
+    grounds = [n["name"] for n in sp["nets"] if n.get("kind") == "ground"]
+    pour = "GND" if "GND" in grounds or not grounds else grounds[0]
+    return freeroute.route_best(pcb, out, fab_rules, ko, pour_net=pour,
+                           critical=critical_nets(cd, sp, fab_rules) if critical_first else None)
+
+
 def _status(rep: dict, dropped, drc_errors, parity) -> dict:
     sugg: list[str] = []
     viol = [c for c in rep["review"]["checks"] if not c["ok"]]
@@ -233,9 +265,14 @@ def _status(rep: dict, dropped, drc_errors, parity) -> dict:
             sugg.append(f"{c['detail']}: intent rule not met; relax it or explain the trade-off to the user")
     for f in dropped:
         sugg.append(f"proposed rule {f.rule} dropped ({f.code}): {f.fix or f.message}")
+    rt = rep.get("routing") or {}
+    route_open = bool(rt) and not rt.get("skipped") and (rt.get("unconnected") or rt.get("errors"))
+    if route_open:
+        sugg.append(f"routing left {rt.get('unconnected')} connections open and {rt.get('errors')} DRC errors "
+                    f"({rt.get('unconnected_nets')}): spread the parts there, enlarge the board or finish by hand")
     if not rep["fits"] or (route and (route["failed"] or route["overflow_cells"])) or drc_errors or parity:
         status = "failed"
-    elif viol or dropped:
+    elif viol or dropped or route_open:
         status = "needs_attention"
     else:
         status = "ok"

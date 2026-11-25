@@ -150,7 +150,7 @@
   },
   {
     "name": "hf_place",
-    "description": "Full placement (≈1 min): writes the KiCad board, reviews it, checks routability (with automatic repair) and runs DRC. Returns status ok | needs_attention | failed | invalid, violations and suggestions.",
+    "description": "Full placement (≈1 min): writes the KiCad board, reviews it, checks routability (with automatic repair) and runs DRC. With route=true also routes the board (Freerouting + GND pour, ≈2 min more) into <name>.routed.kicad_pcb. Returns status ok | needs_attention | failed | invalid, violations and suggestions.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -264,6 +264,10 @@
               "type"
             ]
           }
+        },
+        "route": {
+          "type": "boolean",
+          "description": "route the placed board"
         }
       },
       "required": [

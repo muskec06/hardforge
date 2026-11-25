@@ -215,7 +215,8 @@ def cmd_pcb(args) -> int:
                    placer=args.placer, seeds=args.seeds, iters=args.iters, rules=rules,
                    rules_source=args.rules_source, verify=not args.no_verify,
                    route_check=not args.no_route_check, repair_rounds=0 if args.no_repair else flow.REPAIR_ROUNDS,
-                   changed=None if args.eco is None else [x for x in args.eco.split(",") if x])
+                   changed=None if args.eco is None else [x for x in args.eco.split(",") if x],
+                   route=args.route, critical_first=args.critical_first)
     rc = {"ok": 0, "needs_attention": 2}.get(rep["status"], 1)
     if args.json:
         print(json.dumps(rep, indent=2, ensure_ascii=False))
@@ -276,6 +277,15 @@ def cmd_pcb(args) -> int:
         print(f"Eşlik   : {'tam (kart = şema)' if not rep['parity'] else str(len(rep['parity'])) + ' sorun'}")
         print(f"Görünüm : {rep['svg']}")
     print(f"Yerleşim: {rep['preview']}")
+    rt = rep.get("routing")
+    if rt:
+        if rt.get("skipped") or rt.get("error"):
+            print(f"▲ Rota   : atlandı — {rt.get('skipped') or rt.get('error')}")
+        else:
+            st = " → ".join(f"{s['stage']} {s.get('unrouted', '?')}" for s in rt["stages"])
+            print(f"{'✔' if rt['ok'] else '▲'} Rota   : açık bağlantı {rt['unconnected']}, DRC hata {rt['errors']}, "
+                  f"{rt['seconds']} sn  (aşamalar, açık sinyal: {st}; GND via {sum(p['vias'] for p in rt['pour'])})")
+            print(f"  {rt['pcb']}  ihlaller {rt['violations']}")
     print(f"{icon} durum: {rep['status']}")
     for sg in rep["suggestions"]:
         print(f"  → {sg}")
@@ -391,6 +401,10 @@ def build_parser() -> argparse.ArgumentParser:
                         "ve çevresini yeniden yerleştir")
     p.add_argument("--no-repair", action="store_true", help="rotalama başarısızsa otomatik genişletme yapma")
     p.add_argument("--no-route-check", action="store_true", help="ızgara rotalanabilirlik kontrolünü atla")
+    p.add_argument("--route", action="store_true",
+                   help="yerleşimden sonra gerçek rota (Freerouting + GND döküm) → <ad>.routed.kicad_pcb")
+    p.add_argument("--critical-first", action="store_true",
+                   help="--route: güç ağları ve diferansiyel çiftleri önce yönlendir ve kilitle")
     p.add_argument("--rules", help="ek yerleşim kuralları (JSON: {rules: [...]}); doğrulanır, geçersizler atılır")
     p.add_argument("--rules-source", default="user", choices=["user", "llm"], help="--rules kaynağı")
     p.add_argument("--no-verify", action="store_true", help="kicad-cli DRC/eşlik atla")
@@ -410,6 +424,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=cmd_calc)
     p = sub.add_parser("mcp", help="MCP sunucusu (stdio): hf_infer_constraints, hf_validate, hf_place, hf_modify")
     p.set_defaults(fn=lambda a: __import__("hardforge.agent.mcp_server", fromlist=["serve"]).serve())
+    p = sub.add_parser("route-install", help="Freerouting 1.9.0'ı indir (~5 MB, Java 17+ gerekir)")
+    p.set_defaults(fn=lambda a: __import__("hardforge.route.freeroute", fromlist=["install"]).install())
     add("bom", _later("B5"), "sipariş edilebilir BOM")
     add("spice", _later("D"), "ngspice simülasyonu")
     add("run", _later("E"), "tüm pipeline")

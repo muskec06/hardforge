@@ -384,6 +384,23 @@ class PcbWriter:
         self.hidden_refs = sorted(r for r, v in out.items() if v is None)
         return out
 
+    @staticmethod
+    def _zone_to_board(node, p: Placed) -> None:
+        """Footprint zones (e.g. an RF module's antenna keep-out) are stored in board
+        coordinates in a .kicad_pcb, unlike every other footprint item."""
+        from hardforge.place.engine import rot_pt
+        ox, oy = ORIGIN
+
+        def walk(n):
+            for c in n:
+                if isinstance(c, list) and c:
+                    if str(c[0]) == "xy" and len(c) >= 3:
+                        x, y = rot_pt(float(c[1]), float(c[2]), int(p.rot))
+                        c[1], c[2] = _f(ox + p.x + x), _f(oy + p.y + y)
+                    else:
+                        walk(c)
+        walk(node)
+
     def _footprint(self, p: Placed) -> list:
         pi = self.cd.parts[p.ref]
         src = copy.deepcopy(_mod_tree(p.lib_id))
@@ -411,6 +428,8 @@ class PcbWriter:
                 if at is not None:
                     ang = float(at[3]) if len(at) > 3 else 0.0
                     at[3:] = [_f((ang + p.rot) % 360)]
+            if tag == "zone":
+                self._zone_to_board(item, p)
             if tag == "pad":
                 self._adapt_pad(p.ref, item)
                 net = self.pin_net.get((p.ref, str(item[1])))

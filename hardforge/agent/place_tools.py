@@ -55,10 +55,13 @@ TOOLS = [
                       "required": ["design", "rules"]}},
     {"name": "hf_place",
      "description": "Full placement (≈1 min): writes the KiCad board, reviews it, checks routability (with "
-                    "automatic repair) and runs DRC. Returns status ok | needs_attention | failed | invalid, "
-                    "violations and suggestions.",
+                    "automatic repair) and runs DRC. With route=true also routes the board (Freerouting + GND "
+                    "pour, ≈2 min more) into <name>.routed.kicad_pcb. Returns status ok | needs_attention | "
+                    "failed | invalid, violations and suggestions.",
      "input_schema": {"type": "object", "properties": {"design": _DESIGN, "size": _SIZE,
-                                                       "rules": {"type": "array", "items": _RULE_SCHEMA}},
+                                                       "rules": {"type": "array", "items": _RULE_SCHEMA},
+                                                       "route": {"type": "boolean",
+                                                                 "description": "route the placed board"}},
                       "required": ["design"]}},
     {"name": "hf_modify",
      "description": "Conversational edit of an existing placement (≈15 s): keeps the board, re-places the named "
@@ -133,10 +136,11 @@ def hf_validate(design: str, rules: list, size: Optional[list] = None) -> dict:
 
 
 def hf_place(design: str, rules: Optional[list] = None, size: Optional[list] = None,
-             out_dir: Optional[str] = None) -> dict:
+             out_dir: Optional[str] = None, route: bool = False) -> dict:
     from hardforge.place import flow
     return _compact(flow.run(Path(design), out_dir=Path(out_dir) if out_dir else None,
-                             size=tuple(size) if size else None, rules=rules or None, rules_source="llm"))
+                             size=tuple(size) if size else None, rules=rules or None, rules_source="llm",
+                             route=route))
 
 
 def hf_modify(design: str, rules: Optional[list] = None, changed: Optional[list] = None,
@@ -188,4 +192,9 @@ def _compact(rep: dict) -> dict:
            "auto_repairs": rep["auto_repairs"], "files": {"pcb": rep["pcb"], "preview": rep["preview"]}}
     if rep.get("eco"):
         out["eco"] = rep["eco"]
+    rt = rep.get("routing")
+    if rt:
+        out["routing"] = {k: rt.get(k) for k in ("ok", "skipped", "error", "unconnected", "unconnected_nets",
+                                                 "errors", "violations", "seconds", "variant") if k in rt}
+        out["files"]["routed_pcb"] = rt.get("pcb")
     return out

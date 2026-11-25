@@ -1,0 +1,494 @@
+"""Board operations that need KiCad's pcbnew module. Run as a script so a pcbnew crash or
+its global state never touches the caller:
+
+    python -m hardforge.route.pcbops <op> <json-args>
+
+ops:
+  prepare  in, out, dsn, keepouts, pour_net, critical   copper keep-outs, Specctra DSN export
+                                                         (pour net -> class HF_POUR, critical -> HF_CRIT)
+  import   in, out, ses                                   apply a Freerouting session
+  pour     in, out, net, keepouts, fab, targets, stitch  GND pour on both layers, vias for the
+                                                         stranded targets, stitching vias
+  ripup    in, out, nets, points, radius, keep             remove unlocked copper near failures
+  clean    in, out                                        remove dangling track ends
+  lock     in, out                                        mark every track/via locked (fixed for the next pass)
+Prints one JSON line with the result.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import sys
+
+import pcbnew
+
+MM = pcbnew.FromMM
+
+
+def _rect_outline(o, x0, y0, x1, y1):
+    o.NewOutline()
+    for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+        o.Append(MM(x), MM(y))
+
+
+def _keepouts(b, rects, name="antenna_keepout"):
+    for (x0, y0, x1, y1) in rects:
+        z = pcbnew.ZONE(b)
+        z.SetIsRuleArea(True)
+        z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowCopperPour(True)
+        z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
+        ls = pcbnew.LSET(); ls.AddLayer(pcbnew.F_Cu); ls.AddLayer(pcbnew.B_Cu)
+        z.SetLayerSet(ls)
+        z.SetZoneName(name)
+        _rect_outline(z.Outline(), x0, y0, x1, y1)
+        b.Add(z)
+
+
+def _split_class(dsn: str, nets: list[str], name: str) -> str:
+    """Move nets into their own net class (copying the rules of the class they were in), so
+    Freerouting can be told to ignore (-inc) or prefer them."""
+    text = open(dsn).read()
+    for m in list(re.finditer(r"\(class (\S+)", text))[::-1]:
+        i = m.start()
+        j, depth, quoted = i, 0, False
+        while True:
+            c = text[j]
+            quoted ^= c == '"'
+            if not quoted:
+                depth += c == "("
+                depth -= c == ")"
+            j += 1
+            if depth == 0:
+                break
+        blk = text[i:j]
+        m_body = re.search(r"\n\s*\((circuit|rule)", blk)
+        head_end = m_body.start() if m_body else len(blk) - 1
+        head = re.findall(r'"[^"]*"|[^\s()]+', blk[:head_end])     # quoted names may hold "("
+        members = head[2:]
+        want = set(nets) | {"/" + n for n in nets}
+        moved = [n for n in members if n.strip('"') in want]
+        if not moved:
+            continue
+        rest = [n for n in members if n not in moved]
+        body = blk[head_end:]
+        cls = name if name not in text else f"{name}{sum(1 for _ in re.finditer(name, text)) + 1}"
+        new = (f"(class {head[1]} {' '.join(rest)}{body}" if rest else "")
+        new += f"\n    (class {cls} {' '.join(moved)}{body}"
+        text = text[:i] + new + text[j:]
+    open(dsn, "w").write(text)
+    return text
+
+
+def _neckdown(dsn: str, b, min_width: float, clearance: float = 0.2) -> dict:
+    """A trace must reach the centre of every pad of its net without touching the neighbour
+    pads. Per class, cap the trace width at 2 * (gap - clearance), where gap is the distance
+    from a pad's centre to the nearest other-net pad edge of the same footprint."""
+    minor: dict[str, float] = {}
+    for fp in b.GetFootprints():
+        pads = [p for p in fp.Pads() if p.GetDrillSizeX() == 0]
+        for p in pads:
+            if not p.GetNetname():
+                continue
+            pc = p.GetPosition()
+            gap = 99.0
+            for q in pads:
+                if q is p or q.GetNetname() == p.GetNetname():
+                    continue
+                qc = q.GetPosition()
+                d = pcbnew.ToMM(int(math.hypot(qc.x - pc.x, qc.y - pc.y)))
+                gap = min(gap, d - pcbnew.ToMM(min(q.GetSizeX(), q.GetSizeY())) / 2)
+            cap = 2 * (gap - clearance)
+            minor[p.GetNetname()] = min(minor.get(p.GetNetname(), 99.0), cap)
+    text, out = open(dsn).read(), {}
+
+    def fix(m):
+        blk = m.group(0)
+        head = blk[:re.search(r"\n\s*\((circuit|rule)", blk).start()]
+        nets = [n.strip('"') for n in re.findall(r'"[^"]*"|[^\s()]+', head)[2:]]
+        cap = min([minor.get(n, 99.0) for n in nets] or [99.0])
+        w = re.search(r"\(width ([\d.]+)\)", blk)
+        if not w:
+            return blk
+        cur = float(w.group(1)) / 1000.0                       # DSN resolution: um
+        if cap < cur:
+            new = max(min_width, math.floor(cap * 20) / 20)
+            out[re.match(r"\(class (\S+)", blk).group(1)] = [cur, new]
+            blk = blk.replace(w.group(0), f"(width {new * 1000:g})")
+        return blk
+
+    text = re.sub(r"\(class \S+(?:\s+(?:\"[^\"]*\"|[^\s()]+))*\s*\n\s*\(circuit.*?\(rule.*?\)\s*\)\s*\)",
+                  fix, text, flags=re.S)
+    open(dsn, "w").write(text)
+    return out
+
+
+def prepare(a):
+    b = pcbnew.LoadBoard(a["in"])
+    if not any(z.GetZoneName() in ("antenna_keepout", "edge_keepout") for z in b.Zones()):
+        _keepouts(b, a.get("keepouts") or [])
+        e = float(a.get("edge_clearance", 0.3)) + 0.05     # Freerouting only keeps the class clearance
+        if e > 0:
+            bb = b.GetBoardEdgesBoundingBox()
+            x0, y0, x1, y1 = (pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom()))
+            band = [(x0, y0, x1, y0 + e), (x0, y1 - e, x1, y1), (x0, y0, x0 + e, y1), (x1 - e, y0, x1, y1)]
+            _keepouts(b, band, name="edge_keepout")
+    b.Save(a["out"])
+    ok = pcbnew.ExportSpecctraDSN(b, a["dsn"])
+    if a.get("pour_net"):
+        _split_class(a["dsn"], [a["pour_net"]], "HF_POUR")
+    if a.get("critical"):
+        _split_class(a["dsn"], a["critical"], "HF_CRIT")
+    necked = _neckdown(a["dsn"], b, float(a.get("min_width", 0.15)))
+    classes = re.findall(r"\(class (\S+)", open(a["dsn"]).read())
+    return {"ok": bool(ok), "classes": classes, "necked": necked}
+
+
+def do_import(a):
+    b = pcbnew.LoadBoard(a["in"])
+    ok = pcbnew.ImportSpecctraSES(b, a["ses"])
+    items = list(b.GetTracks())
+    stubs = [t for t in items if t.Type() == pcbnew.PCB_TRACE_T and t.GetLength() < MM(0.01)]
+    n_tracks = sum(1 for t in items if t.Type() == pcbnew.PCB_TRACE_T) - len(stubs)
+    n_vias = sum(1 for t in items if t.Type() == pcbnew.PCB_VIA_T)
+    for t in stubs:                            # Freerouting leaves zero-length stubs at some pads
+        b.Remove(t)
+    b.Save(a["out"])
+    return {"ok": bool(ok), "tracks": n_tracks, "vias": n_vias, "stubs_removed": len(stubs)}
+
+
+def clean(a):
+    """One cleaning round in its own process (see _clean_dangling); saves only on a change."""
+    b = pcbnew.LoadBoard(a["in"])
+    n = _clean_dangling(b)
+    if n > 0:
+        b.Save(a["out"])
+    return {"ok": n >= 0, "dangling_removed": n}
+
+
+def _clean_dangling(b) -> int:
+    """One round of removing track segments with a dangling end (left by rip-up and
+    Freerouting). Returns the number removed, or -1 when that would open a connection (the
+    board must then not be saved). One round per process: pcbnew's SWIG proxies corrupt after
+    a second round of Remove in the same process."""
+    b.BuildConnectivity()
+    conn = b.GetConnectivity()
+    base = conn.GetUnconnectedCount(True)
+    cands = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_TRACE_T and conn.TestTrackEndpointDangling(t, False)]
+    for t in cands:
+        b.Remove(t)
+    b.BuildConnectivity()
+    return -1 if b.GetConnectivity().GetUnconnectedCount(True) > base else len(cands)
+
+
+def lock(a):
+    b = pcbnew.LoadBoard(a["in"])
+    for t in b.GetTracks():
+        t.SetLocked(bool(a.get("value", True)))
+    b.Save(a["out"])
+    return {"ok": True}
+
+
+def _pour_zones(b, net, clearance, rects):
+    bb = b.GetBoardEdgesBoundingBox()
+    x0, y0, x1, y1 = (pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom()))
+    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+        z = pcbnew.ZONE(b)
+        z.SetLayer(layer); z.SetNet(net)
+        _rect_outline(z.Outline(), x0, y0, x1, y1)
+        z.SetLocalClearance(MM(clearance)); z.SetMinThickness(MM(0.2))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+        z.SetZoneName(f"pour_{net.GetNetname()}")
+        b.Add(z)
+
+
+def _fill(b):
+    pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+    b.BuildConnectivity()
+
+
+def _free(b, shape_items, via, clearance):
+    """True if the candidate via clears every copper item of another net on both layers."""
+    vnet = via.GetNetCode()
+    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+        vs = via.GetEffectiveShape(layer)
+        for it, need in shape_items:
+            if it.GetNetCode() == vnet and need == 0:
+                continue
+            if not it.IsOnLayer(layer):
+                continue
+            if vs.Collide(it.GetEffectiveShape(layer), MM(need if need else clearance)):
+                return False
+    return True
+
+
+def _in_rects(x, y, rects, m=0.0):
+    return any(r[0] - m <= x <= r[2] + m and r[1] - m <= y <= r[3] + m for r in rects)
+
+
+def pour(a):
+    b = pcbnew.LoadBoard(a["in"])
+    fab = a.get("fab") or {}
+    rules = fab.get("rules", {})
+    nc = fab.get("netclasses", {}).get("Default", {})          # smallest standard via fits tight spots
+    clearance = float(nc.get("clearance", 0.2))
+    via_d, via_drill = float(nc.get("via_diameter", 0.6)), float(nc.get("via_drill", 0.3))
+    edge = float(rules.get("min_copper_edge_clearance", 0.3)) + 0.25   # outline width + margin
+    hole_gap = float(rules.get("min_hole_to_hole", 0.5))
+    rects = [tuple(r) for r in (a.get("keepouts") or [])]
+    net = b.FindNet(a.get("net", "GND"))
+    if net is None:
+        return {"ok": False, "error": f"net {a.get('net')} not found"}
+    bb = b.GetBoardEdgesBoundingBox()
+    bx0, by0, bx1, by1 = (pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom()))
+    track_w = float(fab.get("netclasses", {}).get("Default", {}).get("track_width", 0.2))
+    vias_added, tracks_added = [], 0
+
+    def items():
+        out = [(p, 0) for p in b.GetPads()]
+        out += [(t, 0) for t in b.GetTracks()]
+        return out
+
+    def drills():
+        out = [(pcbnew.ToMM(t.GetPosition().x), pcbnew.ToMM(t.GetPosition().y), pcbnew.ToMM(t.GetDrillValue()))
+               for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
+        out += [(pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y), pcbnew.ToMM(p.GetDrillSizeX()))
+                for p in b.GetPads() if p.GetDrillSizeX() > 0]
+        return out
+
+    island_vias = 0
+
+    def try_via(px, py, pad=None, rings=(0.0,) + tuple(round(0.7 + 0.25 * i, 2) for i in range(14)), where=None):
+        holes = drills()
+        its = items()
+        for r in rings:
+            na = 1 if r == 0 else max(12, int(2 * math.pi * r / 0.35))
+            for k in range(na):
+                ang = 2 * math.pi * k / na
+                x, y = px + r * math.cos(ang), py + r * math.sin(ang)
+                if not (bx0 + edge + via_d / 2 <= x <= bx1 - edge - via_d / 2 and
+                        by0 + edge + via_d / 2 <= y <= by1 - edge - via_d / 2):
+                    continue
+                if _in_rects(x, y, rects, via_d / 2 + clearance):
+                    continue
+                if where is not None and not where(x, y):
+                    continue
+                if any(math.hypot(x - hx, y - hy) < (via_drill + hd) / 2 + hole_gap for hx, hy, hd in holes):
+                    continue
+                v = pcbnew.PCB_VIA(b)
+                v.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+                v.SetWidth(MM(via_d)); v.SetDrill(MM(via_drill)); v.SetNet(net)
+                if pad is not None and r == 0.0:
+                    continue                     # never drill inside an SMD pad
+                ok = _free(b, [(it, 0) for it, _ in its if it.GetNetCode() != net.GetNetCode()], v, clearance)
+                if not ok:
+                    continue
+                seg = None
+                if pad is not None:
+                    seg = pcbnew.PCB_TRACK(b)
+                    seg.SetStart(pad.GetPosition()); seg.SetEnd(v.GetPosition())
+                    seg.SetWidth(MM(track_w)); seg.SetLayer(pcbnew.F_Cu if pad.IsOnLayer(pcbnew.F_Cu) else pcbnew.B_Cu)
+                    seg.SetNet(net)
+                    blocked = False
+                    ss = seg.GetEffectiveShape(seg.GetLayer())
+                    for it, _ in its:
+                        if it.GetNetCode() == net.GetNetCode() or not it.IsOnLayer(seg.GetLayer()):
+                            continue
+                        if ss.Collide(it.GetEffectiveShape(seg.GetLayer()), MM(clearance)):
+                            blocked = True
+                            break
+                    if blocked:
+                        continue
+                b.Add(v)
+                if seg is not None:
+                    b.Add(seg)
+                return v, seg
+        return None, None
+
+    if a.get("fanout"):
+        # before routing: a locked via (+ short track) next to every SMD pad of the pour net, so
+        # signal traces can never wall a ground pad off from the back-layer pour
+        done = 0
+        holes_near = lambda p: any(                                         # noqa: E731
+            t.Type() == pcbnew.PCB_VIA_T and t.GetNetCode() == net.GetNetCode()
+            and (t.GetPosition() - p.GetPosition()).EuclideanNorm() < MM(1.6) for t in b.GetTracks())
+        same_fp_tht = lambda p: any(q.GetDrillSizeX() > 0 and q.GetNetCode() == net.GetNetCode()   # noqa: E731
+                                    for q in p.GetParentFootprint().Pads())
+        pads = [p for p in b.GetPads() if p.GetNetCode() == net.GetNetCode() and p.GetDrillSizeX() == 0]
+        for p in pads:
+            if same_fp_tht(p) or holes_near(p):
+                continue                      # thermal vias / through-hole pins already reach the back
+            v, s = try_via(pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y), pad=p,
+                           rings=tuple(round(0.7 + 0.2 * i, 2) for i in range(6)))
+            if v is not None:
+                v.SetLocked(True)
+                if s is not None:
+                    s.SetLocked(True)
+                done += 1
+        b.Save(a["out"])
+        return {"ok": True, "fanout_vias": done, "pads": len(pads)}
+
+    if not any(z.GetZoneName() == f"pour_{net.GetNetname()}" for z in b.Zones()):
+        _pour_zones(b, net, clearance, rects)
+    _fill(b)
+    before = b.GetConnectivity().GetUnconnectedCount(True)
+
+    # 1) items the pour did not join (from the caller's DRC: pads by ref/number, zone islands
+    #    by position): one via (+ short track for a pad) next to each
+    fps = {f.GetReference(): f for f in b.GetFootprints()}
+    for tgt in a.get("targets") or []:
+        if tgt.get("ref"):
+            fp = fps.get(tgt["ref"])
+            pad = next((p for p in (fp.Pads() if fp else []) if p.GetNumber() == str(tgt["pad"])
+                        and p.GetNetCode() == net.GetNetCode()), None)
+            if pad is None:
+                continue
+            v, s = try_via(pcbnew.ToMM(pad.GetPosition().x), pcbnew.ToMM(pad.GetPosition().y), pad=pad)
+        else:
+            v, s = try_via(tgt["x"], tgt["y"])
+        if v is not None:
+            vias_added.append(v); tracks_added += s is not None
+
+    # 1b) pour islands not joined to the main pour: build the island graph (vias and
+    #     through-hole pads link a front island to a back island) and drop a via where a
+    #     stranded island lies over a main-component island of the other layer
+    for _ in range(3):
+        _fill(b)
+        isl = _islands(b, net)
+        if not isl:
+            break
+        main = _main_component(b, net, isl)
+        stranded = [i for i in range(len(isl)) if i not in main]
+        if not stranded:
+            break
+        added = 0
+        for i in stranded:
+            layer, polys, k = isl[i]
+            others = [(isl[j][1], isl[j][2]) for j in main if isl[j][0] != layer]
+            bbx = polys.Outline(k).BBox()
+            gx0, gy0, gx1, gy1 = (pcbnew.ToMM(v) for v in (bbx.GetLeft(), bbx.GetTop(), bbx.GetRight(), bbx.GetBottom()))
+            cx, cy = (gx0 + gx1) / 2, (gy0 + gy1) / 2
+            cands = sorted(((gx0 + ii * 0.4, gy0 + jj * 0.4) for ii in range(int((gx1 - gx0) / 0.4) + 1)
+                            for jj in range(int((gy1 - gy0) / 0.4) + 1)),
+                           key=lambda c: (c[0] - cx) ** 2 + (c[1] - cy) ** 2)
+            done = False
+            for (x, y) in cands:
+                pt = pcbnew.VECTOR2I(MM(x), MM(y))
+                if not polys.Contains(pt, k) or not any(op.Contains(pt, ok) for op, ok in others):
+                    continue
+                v, _ = try_via(x, y, rings=(0.0,))
+                if v is not None:
+                    island_vias += 1; added += 1; done = True
+                    break
+            if not done:          # too small for a via: a short track from one of its pads to a via
+                for p in b.GetPads():
+                    if p.GetNetCode() == net.GetNetCode() and p.IsOnLayer(layer) and polys.Contains(p.GetPosition(), k):
+                        v, s = try_via(pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y), pad=p,
+                                       where=lambda x, y: any(op.Contains(pcbnew.VECTOR2I(MM(x), MM(y)), ok)
+                                                              for op, ok in others))
+                        if v is not None:
+                            vias_added.append(v); tracks_added += s is not None; added += 1
+                            break
+        if not added:
+            break
+
+    # 2) stitching: tie the two pours together every ~5 mm where there is room
+    step = float(a.get("stitch", 5.0))
+    y = by0 + step / 2
+    stitched = 0
+    while step > 0 and y < by1:
+        x = bx0 + step / 2
+        while x < bx1:
+            v, _ = try_via(x, y) if _pour_here(b, net, x, y) else (None, None)
+            stitched += v is not None
+            x += step
+        y += step
+    _fill(b)
+    conn = b.GetConnectivity()
+    after = conn.GetUnconnectedCount(True)
+    b.Save(a["out"])
+    return {"ok": True, "unconnected_before": before, "unconnected_after": after,
+            "pad_vias": len(vias_added), "pad_tracks": tracks_added, "island_vias": island_vias,
+            "stitch_vias": stitched}
+
+
+def _islands(b, net) -> list:
+    """[(layer, filled poly set, outline index)] of every filled island of the net's pours."""
+    out = []
+    for z in b.Zones():
+        if z.GetNetCode() != net.GetNetCode() or z.GetIsRuleArea():
+            continue
+        for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+            if z.IsOnLayer(layer):
+                polys = z.GetFilledPolysList(layer)
+                out += [(layer, polys, k) for k in range(polys.OutlineCount())]
+    return out
+
+
+def _main_component(b, net, isl) -> set:
+    """Islands connected (through vias / through-hole pads / tracks of the net) to the
+    largest island."""
+    links = [t.GetPosition() for t in b.GetTracks()
+             if t.Type() == pcbnew.PCB_VIA_T and t.GetNetCode() == net.GetNetCode()]
+    links += [p.GetPosition() for p in b.GetPads() if p.GetNetCode() == net.GetNetCode() and p.GetDrillSizeX() > 0]
+    adj = {i: set() for i in range(len(isl))}
+    for pt in links:
+        hit = [i for i, (_, polys, k) in enumerate(isl) if polys.Contains(pt, k)]
+        for i in hit:
+            adj[i] |= set(hit) - {i}
+    # SMD pads + short tracks of the net join islands of the same layer they touch
+    for p in b.GetPads():
+        if p.GetNetCode() != net.GetNetCode() or p.GetDrillSizeX() > 0:
+            continue
+        hit = [i for i, (L, polys, k) in enumerate(isl) if p.IsOnLayer(L) and polys.Contains(p.GetPosition(), k)]
+        for i in hit:
+            adj[i] |= set(hit) - {i}
+    big = max(range(len(isl)), key=lambda i: isl[i][1].Outline(isl[i][2]).Area())
+    seen, stack = {big}, [big]
+    while stack:
+        for j in adj[stack.pop()]:
+            if j not in seen:
+                seen.add(j); stack.append(j)
+    return seen
+
+
+def _pour_here(b, net, x, y) -> bool:
+    pt = pcbnew.VECTOR2I(MM(x), MM(y))
+    hit = 0
+    for z in b.Zones():
+        if z.GetNetCode() == net.GetNetCode() and not z.GetIsRuleArea():
+            for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+                if z.IsOnLayer(layer) and z.GetFilledPolysList(layer).Contains(pt):
+                    hit += 1
+    return hit == 2
+
+
+def ripup(a):
+    """Remove the unlocked (force: all) copper of the given nets, and of any net within `radius` mm of the
+    given points, so the next pass can route the failing connections first."""
+    b = pcbnew.LoadBoard(a["in"])
+    nets = set(a.get("nets") or [])
+    pts = [pcbnew.VECTOR2I(MM(x), MM(y)) for x, y in a.get("points") or []]
+    r = MM(float(a.get("radius", 2.5)))
+    removed, touched = 0, set()
+    for t in list(b.GetTracks()):
+        if t.IsLocked() and not a.get("force"):
+            continue
+        name = t.GetNetname()
+        near = any(t.GetEffectiveShape(t.GetLayer() if t.Type() != pcbnew.PCB_VIA_T else pcbnew.F_Cu)
+                   .Collide(pcbnew.SHAPE_CIRCLE(p, r), 0) for p in pts) if pts else False
+        if name in nets or name.lstrip("/") in nets or (near and name != a.get("keep")):
+            b.Remove(t)
+            removed += 1
+            touched.add(name)
+    b.Save(a["out"])
+    return {"ok": True, "removed": removed, "nets": sorted(touched)}
+
+
+OPS = {"clean": clean, "ripup": ripup, "prepare": prepare, "import": do_import, "pour": pour, "lock": lock}
+
+if __name__ == "__main__":
+    print(json.dumps(OPS[sys.argv[1]](json.loads(sys.argv[2]))), flush=True)
+    import os
+    os._exit(0)          # skip pcbnew teardown: it can crash on removed items after the work is saved

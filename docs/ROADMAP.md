@@ -73,9 +73,16 @@ göre gruplama, blok içi tel çizimi, OBD2 pin notu (metin) yazımı.
 **M3.0 ✅ Rotalanabilirlik kontrolü** (`hardforge/route/grid.py`): 2 katman ızgara (adım = iz + açıklık), A* + PathFinder,
 anten keep-out'u, GND dökümle (pad başına via yeri kontrolü). BM1 50×35: 73/73 bağlantı, taşma 0; alt katman payı %10'a
 zorlansa da rotalanıyor (via 63→124). 46×32'de sınır yerleşim (doluluk %88), rotalama değil.
-Kritik ağların önce yönlendirilmesi (buck sıcak döngüsü, güç, USB diferansiyel çifti, CAN),
-akıma göre iz genişliği, GND dökümü, kalanı Freerouting (DSN/SES); `kicad-cli` DRC + otomatik düzeltme
-döngüsü; Gerber/drill/BOM/CPL; JLCPCB kabul testi. ✔ BM1 tam akış ve süre ölçümü.
+**M3.1 ✅ Gerçek rota** (`hardforge/route/freeroute.py` + `pcbops.py`, `hardforge pcb --route`): Freerouting 1.9 (Java,
+başsızda xvfb; analitik/sürüm kontrolü kapalı), DSN'de GND ayrı sınıf (rotalanmaz, döküme kalır), anten + kart kenarı keep-out'u,
+neckdown (iz genişliği komşu pad aralığına göre daraltılır: 0.5 mm güç izi QFN'e bağlanamıyordu), sıfır uzunluklu/sarkan iz temizliği,
+sökme turu (açık bağlantı + bakır hatası çevresi sökülür, o ağlar önce rotalanır; yalnız iyileşirse tutulur), GND dökümü iki yüz +
+ada grafiği (via/THT ile bağlanan adalar; ana bileşene bağlı olmayana via veya pad+iz+via) + 5 mm dikiş. İki varyant paralel
+(GND fanout açık/kapalı), en az açık/hata olan seçilir. BM1 50×35 niyet kurallı: 0 açık, 0 DRC hatası, eşlik tam, ~2 dk
+(yerleşim dahil ~3 dk). Kuralsız yerleşimde 1–4 açık bağlantı kalabiliyor → `needs_attention`. `--critical-first` (güç +
+diferansiyel önce, kilitli) seçenek; BM1'de sonucu kötüleştirdi, varsayılan kapalı.
+Kalan M3: kritik ağ kalitesi (buck döngüsü, USB çifti uzunluk/aralık), akıma göre iz genişliği (tasarımdan akım), yerleşim↔rota döngüsü
+(açık kalan bağlantı → parça şişirme + yeniden yerleşim), Gerber/drill/BOM/CPL; JLCPCB kabul testi.
 
 ## M4 — Ürün
 KiCad IPC API ile canlı çalışma (açık editörde değişiklik), masaüstü sohbet paneli + hızlı eylemler

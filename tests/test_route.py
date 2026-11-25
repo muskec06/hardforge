@@ -1,0 +1,76 @@
+"""M3.1 routing: DSN class surgery, neckdown, and the full BM1 route (Freerouting + GND pour)."""
+import pytest
+
+from hardforge.eda import kicad_cli
+from hardforge.eda.kicad_lib import footprint_dir
+from hardforge.route import freeroute
+
+pcbnew = pytest.importorskip("pcbnew")
+from hardforge.route import pcbops  # noqa: E402  (needs pcbnew)
+
+BM1 = "examples/bm1_esp32s3_can/design/bm1.design.yaml"
+
+DSN = """(pcb x
+  (network
+    (class kicad_default "/A" "unconnected-(J2-SBU1-PadA8)" /B
+      (circuit
+        (use_via "Via[0-1]_600:300_um")
+      )
+      (rule
+        (width 200)
+        (clearance 200)
+      )
+    )
+    (class Power +3V3 GND VBUS
+      (circuit
+        (use_via "Via[0-1]_800:400_um")
+      )
+      (rule
+        (width 500)
+        (clearance 200)
+      )
+    )
+  )
+)
+"""
+
+
+def test_split_class_moves_nets_and_keeps_rules(tmp_path):
+    p = tmp_path / "b.dsn"
+    p.write_text(DSN)
+    pcbops._split_class(str(p), ["GND"], "HF_POUR")
+    pcbops._split_class(str(p), ["B", "VBUS"], "HF_CRIT")           # "/B" matches "B"
+    t = p.read_text()
+    assert t.count("(") == t.count(")")
+    assert "(class Power +3V3\n" in t and "(class HF_POUR GND\n" in t
+    assert '"unconnected-(J2-SBU1-PadA8)"' in t                    # a quoted name with "(" survives
+    import re
+    crit = dict(re.findall(r"\(class (HF_CRIT\d*) (\S+)\n", t))      # one class per source class
+    assert sorted(crit.values()) == ["/B", "VBUS"] and len(crit) == 2
+    vb = t[t.index(f"(class {next(k for k, v in crit.items() if v == 'VBUS')} VBUS"):]
+    assert "(width 500)" in vb[:200] and "Via[0-1]_800:400_um" in vb[:200]
+
+
+@pytest.mark.skipif(not (freeroute.available() and kicad_cli.available() and footprint_dir()),
+                    reason="Freerouting, java or KiCad not installed")
+def test_bm1_routes_without_open_connections(tmp_path):
+    from hardforge.place import flow
+    intent = [{"type": "apart", "parts": ["buck.U", "uart.U"], "dmin": 8},
+              {"type": "region", "parts": ["led.D", "led.R"], "frac": [0.5, 0.5, 1, 1]},
+              {"type": "relative", "part": "can.R_TERM", "target": {"ref": "can.U"}, "dx": 0, "dy": 4, "tol": 3},
+              {"type": "edge", "part": "usb.J", "side": "left", "rot": 90},          # dropped: LLM_COORDS
+              {"type": "near", "part": "mcu.C_HF", "target": {"ref": "mcu.U", "pin": "3V"}, "dmax": 2}]
+    rep = flow.run(BM1, out_dir=tmp_path, size=(50, 35), rules=intent, route=True)
+    rt = rep["routing"]
+    assert rt["errors"] == 0, rt
+    assert rt["unconnected"] == 0, rt            # BM1 with intent rules routes completely (3/3 runs)
+    assert set(rt["violations"]) <= {"lib_footprint_mismatch", "silk_edge_clearance"}
+    assert rt["pour"][0]["vias"] > 10 and len(rt["variants"]) == 2
+    d = kicad_cli.pcb_drc(tmp_path / "bm1_esp32s3_can.routed.kicad_pcb")
+    assert not d["schematic_parity"] and not d["unconnected_items"]
+    # the antenna keep-out holds no copper
+    b = pcbnew.LoadBoard(str(tmp_path / "bm1_esp32s3_can.routed.kicad_pcb"))
+    ko = [z for z in b.Zones() if z.GetZoneName() == "antenna_keepout"]
+    assert ko
+    box = ko[0].GetBoundingBox()
+    assert not [t for t in b.GetTracks() if box.Contains(t.GetPosition())]
