@@ -242,7 +242,7 @@ class Compiler:
                     issues.append(CompileIssue("error", f"{path}.ports.{k}",
                                                f"block '{blk.name}' has no port '{k}' (ports: {', '.join(blk.ports)})"))
             for hint in blk.placement:
-                d = dict(hint)
+                d = {k: (_render(v, params) if isinstance(v, str) else v) for k, v in hint.items()}
                 rule = d.pop("rule", "")
                 out.hints.append(PlacementHint(rule, inst_id, self._map_hint(d, local_refs)))
 

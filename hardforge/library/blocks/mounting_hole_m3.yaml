@@ -1,0 +1,13 @@
+name: mounting_hole_m3
+title: M3 montaj deliği (köşe)
+description: >
+  M3 vida için 3.2 mm bakırsız (NPTH) delik, seçilen köşede. Delik merkezi iki kenardan `inset` mm
+  içeride; courtyard (Ø6.9 mm) yerleşimde engel olarak kalır, yerleşim motoru deliği oynatmaz.
+  Her köşe için ayrı örnek ekle; anten modülünün köşesini boş bırak.
+params:
+  corner: {default: tl, choices: [tl, tr, bl, br], doc: "köşe: tl sol üst, tr sağ üst, bl sol alt, br sağ alt"}
+  inset: {default: 4, doc: "delik merkezinin kenarlara uzaklığı (mm); courtyard yarıçapı 3.45 + 0.5 pay"}
+parts:
+  H: {part: MountingHole_M3}
+placement:
+  - {rule: fixed, part: H, corner: "{corner}", inset: "{inset}"}

@@ -67,6 +67,10 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   Sınır aşılırsa çift turu: çiftin koridoru (iz uçları ±0.8 mm) sökülür, çift önce rotalanıp kilitlenir, sonra kalanlar; fark düşer
   ve sorun artmazsa tutulur (3.8 sınırla BM1 USB 10.8 → 4.78 mm). Rapor routing.diff_pairs / pair_rounds; aşım → needs_attention.
   Freerouting 1.9'da çift/menderes yok: HS için menderes elle (ya da ileride kendi menderes adımı).
+- M2.9 montaj delikleri: blok mounting_hole_m3 (parça MountingHole_M3, NPTH 3.2, params corner tl/tr/bl/br + inset 4) her köşe
+  için ayrı örnek. Blok `fixed` kuralı (corner+inset) spec'e, motora Rule("fixed") → Placer.pinned + fixed (tavlama/legalise/ECO
+  oynatmaz). block: kaynağı TRUSTED_COORDS'ta; LLM'den gelen fixed yine LLM_COORDS ile reddedilir. Blok ipucu parametreleri artık
+  render ediliyor ("{inset}"). BM1 + 3 delik 60×42: inceleme 26/26, eşlik tam; anten modülü boş köşeye gitti.
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC eşleme (JLC montajı), CPL açı düzeltme tablosu (M3 kalanı);
   2) aday seçiminde RUDY (ucuz sıkışıklık) + legalise'yi yasal olmayan durumda sınırlama; 3) kalan kural tipleri (diff pair uzunluk/aralık,
   kristal, termal, yükseklik); 4) M1.5 AI Mimar döngüsü (Anthropic API, place_tools ile); 5) ECO kalitesi (kenar değişikliğinde yerel başarı).

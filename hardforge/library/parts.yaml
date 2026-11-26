@@ -260,3 +260,10 @@ SolderJumper_2_Open:
   prefix: JP
   description: Lehim köprüsü (CAN 120Ω sonlandırma seçimi)
   pins: ["1 A passive", "2 B passive"]
+
+MountingHole_M3:
+  symbol: Mechanical:MountingHole
+  footprint: MountingHole:MountingHole_3.2mm_M3
+  prefix: H
+  description: M3 montaj deliği (NPTH 3.2 mm, bakırsız)
+  pins: []

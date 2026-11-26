@@ -214,6 +214,11 @@ def build_rules(compiled, geos: list[Geo], notes: list[str], spec: Optional[dict
             dx, dy, tol = float(r.get("dx", 0)), float(r.get("dy", 0)), float(r.get("tol", 2.0))
             rules.append(Rule("relative", [idx[a]], (idx[b], ""), label=f"{a}−{b} = ({dx:g},{dy:g})±{tol:g}mm",
                               weight=float(r.get("weight", 1.0)), source=src, extra={"dx": dx, "dy": dy, "tol": tol}))
+        elif t == "fixed":
+            if r.get("part") not in idx:
+                continue
+            rules.append(Rule("fixed", [idx[r["part"]]], label=f"{r['part']} at {r.get('corner')} +{r.get('inset')}mm",
+                              source=src, extra={"corner": r.get("corner", "tl"), "inset": float(r.get("inset", 4.0))}))
         elif t == "region":
             from hardforge.place.spec import region_rect
             rc = region_rect(r, spec.get("board", {}) or {})
@@ -283,7 +288,13 @@ class Placer:
                            for i in range(self.n)]
         self.env = [i for i, g in enumerate(geos) if g.keepouts]
         self.clusters, self.cluster_of = {}, {}
-        self.fixed: set[int] = set()     # parts that keep their position (incremental placement)
+        # mechanical parts pinned by a `fixed` rule (mounting holes): corner + inset, never moved
+        self.pinned: dict[int, tuple[float, float, int]] = {}
+        for r in rules:
+            if r.kind == "fixed":
+                c, ins = str(r.extra["corner"]), r.extra["inset"]
+                self.pinned[r.parts[0]] = (ins if "l" in c else self.W - ins, ins if "t" in c else self.H - ins, 0)
+        self.fixed: set[int] = set(self.pinned)   # parts that keep their position (pinned, incremental placement)
         self.noisy_parts = {i for r in rules if r.kind == "noisy" for i in r.parts}
         # per-rotation local geometry caches
         self._rect = [{r: rot_rect(g.rect, r) for r in (0, 90, 180, 270)} for g in geos]
@@ -634,6 +645,8 @@ class Placer:
             else:
                 xs[i], ys[i] = rng.uniform(5, self.W - 5), rng.uniform(5, self.H - 5)
                 rs[i] = rng.choice((0, 90, 180, 270))
+        for i, (x, y, r) in self.pinned.items():
+            xs[i], ys[i], rs[i] = x, y, r
         st = [xs, ys, rs, es, ts]
         for a in getattr(self, "clusters", {}):
             self.place_cluster(a, st)
@@ -1086,6 +1099,7 @@ def place_incremental(compiled, pin_net: dict, size: tuple[float, float], prev: 
         for j in range(n):
             if not geos[j].edge and any(math.dist(_c(pl.rect(j, s)), c) < radius for c in centres):
                 free.add(j)
+        free -= set(pl.pinned)
         pl.fixed = set(range(n)) - free
         res = _run_seeds(pl, [(sd, iters, [list(v) for v in s], {"t_scale": 0.05, "hard0": pl.HARD_MAX * 0.2})
                               for sd in seeds])
@@ -1094,7 +1108,7 @@ def place_incremental(compiled, pin_net: dict, size: tuple[float, float], prev: 
             break
         radius *= 2
         notes.append(f"incremental placement not legal, widening the radius to {radius:g} mm")
-    pl.fixed = set()
+    pl.fixed = set(pl.pinned)
     return geos, best, sorted(geos[i].ref for i in free)
 
 

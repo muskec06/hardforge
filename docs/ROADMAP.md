@@ -61,7 +61,7 @@ göre gruplama, blok içi tel çizimi, OBD2 pin notu (metin) yazımı.
 |---|---|
 | M2.1 ✅ | Footprint geometrisi: resmi .kicad_mod olduğu gibi kopyalanır; courtyard → dikdörtgen ayrıştırma; anten zarfı (RF modül) tanıma |
 | M2.2 ✅ | `.kicad_pcb` + `.kicad_pro` yazıcı: dış hat, 2 katman, JLCPCB profili (`library/fab`), net sınıfları, blok grupları, ilk (paketleme) yerleşimi; KiCad DRC + şema eşliği; yerleşim önizlemesi (ratsnest) |
-| M2.3 ✅ | Tasarım niyeti (`board:`): boyut, katman, yüz, fab profili, kenar tercihleri (`edges: {usb: left}`). Muhafaza/montaj delikleri sonra |
+| M2.3 ✅ | Tasarım niyeti (`board:`): boyut, katman, yüz, fab profili, kenar tercihleri (`edges: {usb: left}`). Montaj delikleri ✅ (M2.9: `mounting_hole_m3` bloğu, köşeye sabit, motor oynatmaz); muhafaza sonra |
 | M2.4 ✅ | Yerleşim motoru (`hardforge/place/engine.py`): benzetimli tavlama (HPWL + çakışma + blok kuralları), kademeli ceza, kenar parçaları dışa bakar, anten zarfı, pin erişimi, yasallaştırma + kural onarımı, 8 paralel aday |
 | M2.5 ✅ | Yerleşim inceleyici (`hardforge/place/review.py`): .kicad_pcb'den bağımsız ölçüm, BM1 kuralları 1–6 + `EDGE_CONNECTOR`, `ANTENNA_KEEPOUT`, puan; önizlemede kırmızı işaret. Silk referans yazısı yerleşimi (sığmayan gizlenir) |
 | M2.6 ✅ | AI yerleşim niyeti (`docs/LLM_PROTOCOL.md`): niyet kuralları `edge`/`region`/`apart`/`relative`, blok rolüyle referans (`usb.J`), her bulguda `fix` önerisi, LLM'den koordinat/açı yasak (`LLM_COORDS`), yerleşim öncesi olurluk (`BOARD_AREA`, `EDGE_FULL` anten kanatları dahil, `REGION_TOO_SMALL`, `apart`↔`near` çelişkisi). Araçlar `hf_infer_constraints / hf_validate / hf_place / hf_modify` + bağımlılıksız MCP stdio sunucusu (`hardforge mcp`) |

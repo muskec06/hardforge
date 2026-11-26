@@ -30,7 +30,7 @@ RULE_TYPES = {"near", "hot_loop", "noisy", "edge", "ui", "diff_pair", "keepout",
               "apart", "relative", "region"}
 # placement is the engine's job: an AI-proposed rule may not carry coordinates or angles
 COORD_KEYS = ("x", "y", "at", "pos", "rot", "rots", "angle")
-TRUSTED_COORDS = ("user", "mechanical")
+TRUSTED_COORDS = ("user", "mechanical", "block:")   # block: library-authored (mounting holes in corners)
 EDGES = ("top", "right", "bottom", "left")
 _GND = re.compile(r"^(/.*/)?(A|D|P)?GND\w*$|^VSS\w*$", re.I)
 _DIFF = [(re.compile(r"(.*?)(DP|D\+|_P)$", re.I), re.compile(r"(.*?)(DN|D-|_N)$", re.I)),
@@ -166,6 +166,9 @@ def build_spec(compiled, size: Optional[tuple[float, float]] = None) -> dict:
         elif h.rule == "noisy":
             add({"type": "noisy", "parts": list(d.get("parts", [])), "net": d.get("net", ""),
                  "antenna_mm": 10.0, "module_mm": 5.0, "source": src})
+        elif h.rule == "fixed":                    # mechanical parts (mounting holes) pinned to a corner
+            add({"type": "fixed", "part": d.get("part"), "corner": d.get("corner", "tl"),
+                 "inset": float(d.get("inset", 4.0)), "source": src})
         elif h.rule == "edge":
             side = (bi.edges.get(f"{h.instance}.{compiled.parts[d['part']].key}") or bi.edges.get(h.instance)) \
                 if bi and d.get("part") in compiled.parts else None

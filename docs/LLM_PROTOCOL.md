@@ -54,6 +54,8 @@ Güven sırası: blok > türetilmiş > kullanıcı > LLM. Bir kondansatör iki p
      Motor önce kendisi bir yerleşim↔rota turu dener (`route_repairs`); bunu ayrıca isteme.
    - Rota temizse `fab` döner (Gerber zip, BOM, CPL; `files` içinde yolları). `fab.errors` boş değilse sipariş verme;
      `LCSC_MISSING` uyarısı yalnız montajı etkiler (çıplak PCB siparişi olur) — kullanıcıya söyle.
+   - Montaj deliği isteniyorsa tasarıma köşe başına bir `mounting_hole_m3` bloğu ekle (`params: {corner: tl|tr|bl|br}`);
+     anten modülünün köşesini boş bırak. Delik konumunu kural olarak verme (`fixed` LLM'den reddedilir).
 5. **`hf_modify(design, rules, changed)`:** Konuşma içi düzenleme ("LED'i sola al") için.
    - Mevcut kart korunur. Yalnız değişen parçalar, yeni kuralların adını verdiği parçalar ve
      çevreleri yeniden yerleşir (BM1'de ~15 sn).
