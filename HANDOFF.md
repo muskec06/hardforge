@@ -63,6 +63,10 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   her parçayı hedefe (sınıf genişliği) çıkarır; sığmayan kısa parçalar pad boynu. 2 mm'den uzun dar parça → öneri + needs_attention.
   Not: fab desenleri "*/SW" KiCad adı "/buck_SW" ile eşleşmiyor (eski hata); akım sınıfı bunu kapatıyor.
   Temizlik: birlikte silmek bağlantı açarsa adaylar tek tek denenir (freeroute._clean).
+- M3.5 route/quality.py: ağ uzunluğu/via (S-expr), diff_pair farkı (kural max_skew_mm; USB vars. 20 mm = FS/LS, HS için 3.8 ver).
+  Sınır aşılırsa çift turu: çiftin koridoru (iz uçları ±0.8 mm) sökülür, çift önce rotalanıp kilitlenir, sonra kalanlar; fark düşer
+  ve sorun artmazsa tutulur (3.8 sınırla BM1 USB 10.8 → 4.78 mm). Rapor routing.diff_pairs / pair_rounds; aşım → needs_attention.
+  Freerouting 1.9'da çift/menderes yok: HS için menderes elle (ya da ileride kendi menderes adımı).
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC eşleme (JLC montajı), CPL açı düzeltme tablosu (M3 kalanı);
   2) aday seçiminde RUDY (ucuz sıkışıklık) + legalise'yi yasal olmayan durumda sınırlama; 3) kalan kural tipleri (diff pair uzunluk/aralık,
   kristal, termal, yükseklik); 4) M1.5 AI Mimar döngüsü (Anthropic API, place_tools ile); 5) ECO kalitesi (kenar değişikliğinde yerel başarı).

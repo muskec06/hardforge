@@ -91,7 +91,9 @@ inceleme kötüleşmezse tutulur. Kuralsız BM1 50×35: 3 açık → 0, inceleme
 **M3.4 ✅ Akıma göre iz genişliği**: bloklar ağ akımını bildirir (`currents:`), derleyici üst ağlara taşır, kart yazıcı IPC-2221
 (10 °C) genişliği desen sınıfından büyükse ağa özel sınıf açar. Rota dar yapılır, sonra izler yer olan her yerde hedefe genişletilir;
 pad boynu dışında dar kalan parça raporlanır. BM1: buck SW 1 A → 0.35 mm (önceden yanlışlıkla 0.2), +3V3 99 mm 0.5'e genişledi.
-Kalan M3: kritik ağ kalitesi (buck döngüsü, USB çifti uzunluk/aralık), LCSC eşleme + CPL açı tablosu; JLCPCB'ye gerçek yükleme testi (kullanıcı).
+**M3.5 ✅ Diferansiyel çift kalitesi** (`route/quality.py`): rotadan sonra çift uzunluk farkı ve via sayısı ölçülür; sınır aşılırsa
+çift koridoru sökülüp çift önce rotalanır. USB FS/LS varsayılan 20 mm, HS 3.8 mm (`max_skew_mm`). Menderes (uzunluk eşleme) yok.
+Kalan M3: buck döngüsü rota kalitesi, HS çift için menderes, LCSC eşleme + CPL açı tablosu; JLCPCB'ye gerçek yükleme testi (kullanıcı).
 
 ## M4 — Ürün
 KiCad IPC API ile canlı çalışma (açık editörde değişiklik), masaüstü sohbet paneli + hızlı eylemler

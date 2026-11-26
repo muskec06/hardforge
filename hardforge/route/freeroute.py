@@ -165,7 +165,8 @@ def _targets(d: dict, net: str) -> list[dict]:
 def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = None,
           critical: Optional[list[str]] = None, pour_net: str = "GND", passes: int = 20,
           timeout: int = 240, pour_rounds: int = 3, rip_rounds: int = 2, rip_radius: float = 2.5,
-          work: Optional[Path] = None, fanout: bool = True, widths: Optional[dict] = None) -> dict:
+          work: Optional[Path] = None, fanout: bool = True, widths: Optional[dict] = None,
+          pairs: Optional[list[dict]] = None) -> dict:
     if not available():
         return {"ok": False, "error": f"Freerouting not available (java + {DEFAULT_JAR} or ${JAR_ENV}); "
                                       f"download: {JAR_URL}"}
@@ -244,6 +245,28 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
         stages[-1]["ripped_nets"] = len(rip["nets"])
         if stages[-1].get("ok") and _score(_problems(_drc(cand), pour_net)) < _score(problems):
             cur = cand
+    # differential pairs over their length tolerance: clear a corridor around the pair, route the
+    # pair first (locked), then whatever the corridor took; kept only if the skew drops and open
+    # connections + errors do not grow
+    from hardforge.route import quality
+    pair_rounds = []
+    for k, pr in enumerate(p for p in (pairs or []) if p.get("max_skew_mm") is not None):
+        before = quality.diff_pairs(cur, [pr])[0]
+        if before["ok"]:
+            continue
+        nets = [n.lstrip("/") for n in pr["nets"]]
+        ripped = stage_pcb(f"pair{k}")
+        _ops("ripup", **{"in": str(cur), "out": str(ripped), "nets": nets, "radius": 0.8,
+                         "points": quality.net_points(cur, nets), "keep": pour_net, "force": True})
+        first = lock(autoroute(f"pair{k}_first", ripped, only_crit, passes, nets), f"pair{k}_locked")
+        cand = autoroute(f"pair{k}_rest", first, no_pour, passes)
+        after = quality.diff_pairs(cand, [pr])[0] if stages[-1].get("ok") else None
+        kept = bool(after) and after["skew_mm"] < before["skew_mm"] and \
+            _score(_problems(_drc(cand), pour_net)) <= _score(_problems(_drc(cur), pour_net))
+        pair_rounds.append({"nets": nets, "skew_before": before["skew_mm"],
+                            "skew_after": after and after["skew_mm"], "kept": kept})
+        if kept:
+            cur = cand
     cur = lock(cur, "unlocked", False)
 
     # high-current nets were routed at their neck width: widen them wherever copper allows
@@ -286,6 +309,7 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
             "unconnected_nets": dict(Counter(_net_of(p[0]) for p in unc)),
             "violations": dict(viol), "errors": len(errors), "pcb": str(pcb_out),
             "current": current and current.get("nets"),
+            "pair_rounds": pair_rounds, "diff_pairs": quality.diff_pairs(pcb_out, pairs or []),
             "problem_points": sorted({(n, round(x, 2), round(y, 2)) for n, (x, y) in _problems(d, pour_net)})}
 
 

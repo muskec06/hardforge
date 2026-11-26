@@ -33,6 +33,8 @@ _RULE_SCHEMA = {
         "dx": {"type": "number"}, "dy": {"type": "number"},
         "tol": {"type": "number", "description": "relative: tolerance, mm"},
         "nets": {"type": "array", "items": {"type": "string"}, "description": "diff_pair nets"},
+        "max_skew_mm": {"type": "number", "description": "diff_pair: allowed length difference (USB 2.0 high speed 3.8; "
+                                                         "default 20 for USB full speed, no limit otherwise)"},
         "why": {"type": "string", "description": "one line: the user's reason"},
     },
     "required": ["type"],
@@ -195,7 +197,7 @@ def _compact(rep: dict) -> dict:
     rt = rep.get("routing")
     if rt:
         out["routing"] = {k: rt.get(k) for k in ("ok", "skipped", "error", "unconnected", "unconnected_nets",
-                                                 "errors", "violations", "seconds", "variant", "current") if k in rt}
+                                                 "errors", "violations", "seconds", "variant", "current", "diff_pairs") if k in rt}
         out["files"]["routed_pcb"] = rt.get("pcb")
         if rep.get("route_repairs"):
             out["route_repairs"] = rep["route_repairs"]

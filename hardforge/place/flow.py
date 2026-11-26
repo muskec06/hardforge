@@ -320,7 +320,11 @@ def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: 
     grounds = [n["name"] for n in sp["nets"] if n.get("kind") == "ground"]
     pour = "GND" if "GND" in grounds or not grounds else grounds[0]
     widths = {n: {"target": c["width_mm"], "need": c["need_mm"]} for n, c in (currents or {}).items() if n != pour}
-    return freeroute.route_best(pcb, out, fab_rules, ko, pour_net=pour, widths=widths,
+    from hardforge.route.quality import SKEW_MM
+    pairs = [{**r, "max_skew_mm": r.get("max_skew_mm", next((v for k, v in SKEW_MM.items()
+                                                             if k in r["nets"][0].upper()), None))}
+             for r in sp["rules"] if r["type"] == "diff_pair" and len(r.get("nets", [])) == 2]
+    return freeroute.route_best(pcb, out, fab_rules, ko, pour_net=pour, widths=widths, pairs=pairs,
                                 critical=critical_nets(cd, sp, fab_rules) if critical_first else None)
 
 
@@ -353,6 +357,10 @@ def _status(rep: dict, dropped, drc_errors, parity) -> dict:
     for n, c in narrow.items():
         sugg.append(f"{n}: {c['narrow_mm']} mm of track is narrower than the {c['need_mm']} mm its current needs "
                     f"(longest piece {c['longest_narrow_mm']} mm): give it room (move parts apart) or use a pour")
+    skewed = [d for d in (rt.get("diff_pairs") or []) if not d["ok"]] if rt else []
+    for d in skewed:
+        sugg.append(f"differential pair {'/'.join(d['nets'])}: lengths {d['length_mm']} mm differ by {d['skew_mm']} mm "
+                    f"(limit {d['max_skew_mm']}): place the connector and its transceiver in line, or add a meander by hand")
     fb = rep.get("fab") or {}
     for e in fb.get("errors", []):
         sugg.append(f"manufacturing check {e['type']}: {e}")
@@ -361,7 +369,7 @@ def _status(rep: dict, dropped, drc_errors, parity) -> dict:
             sugg.append(f"{w['type']}: {w['fix']}")
     if not rep["fits"] or (route and (route["failed"] or route["overflow_cells"])) or drc_errors or parity:
         status = "failed"
-    elif viol or dropped or route_open or narrow or fb.get("status") == "failed":
+    elif viol or dropped or route_open or narrow or skewed or fb.get("status") == "failed":
         status = "needs_attention"
     else:
         status = "ok"

@@ -1,0 +1,71 @@
+"""M3.5 routed-board quality: per-net track length / vias and differential-pair skew.
+
+Freerouting 1.9 has no differential-pair or length-matching mode, so pairs are routed as two
+independent nets. This measures the result from the .kicad_pcb (no pcbnew) and reports pairs
+whose two lengths differ by more than their tolerance.
+"""
+from __future__ import annotations
+
+import math
+from collections import defaultdict
+from pathlib import Path
+
+from hardforge.eda import sexpr as S
+
+# default intra-pair length tolerance (mm) by pair name; others are reported without a limit.
+# USB full/low speed (12 / 1.5 Mb/s, CP2104-class bridges): 20 mm ≈ 120 ps, <0.2 % of a bit.
+# USB 2.0 high speed needs ~150 mil (3.8 mm): give the rule max_skew_mm: 3.8.
+SKEW_MM = {"USB": 20.0}
+
+
+def net_stats(pcb: Path) -> dict[str, dict]:
+    """{net name (no leading '/'): {length_mm, vias, segments}} of a routed board."""
+    tree = S.parse(Path(pcb).read_text())
+    names = {str(n[1]): str(n[2]) for n in S.children(tree, "net") if len(n) > 2}
+    out: dict[str, dict] = defaultdict(lambda: {"length_mm": 0.0, "vias": 0, "segments": 0})
+    for seg in S.children(tree, "segment") + S.children(tree, "arc"):
+        n = names.get(S.value(seg, "net"), "")
+        s, e = S.child(seg, "start"), S.child(seg, "end")
+        if not n or s is None or e is None:
+            continue
+        out[n.lstrip("/")]["length_mm"] += math.hypot(float(e[1]) - float(s[1]), float(e[2]) - float(s[2]))
+        out[n.lstrip("/")]["segments"] += 1
+    for v in S.children(tree, "via"):
+        n = names.get(S.value(v, "net"), "")
+        if n:
+            out[n.lstrip("/")]["vias"] += 1
+    return {k: {**v, "length_mm": round(v["length_mm"], 2)} for k, v in out.items()}
+
+
+def net_points(pcb: Path, nets: list[str]) -> list[tuple[float, float]]:
+    """Track end points of these nets (a corridor to clear before re-routing them)."""
+    tree = S.parse(Path(pcb).read_text())
+    want = {n.lstrip("/") for n in nets}
+    codes = {str(n[1]) for n in S.children(tree, "net") if len(n) > 2 and str(n[2]).lstrip("/") in want}
+    pts = set()
+    for seg in S.children(tree, "segment"):
+        if S.value(seg, "net") in codes:
+            for k in ("start", "end"):
+                c = S.child(seg, k)
+                pts.add((round(float(c[1]), 2), round(float(c[2]), 2)))
+    return sorted(pts)
+
+
+def diff_pairs(pcb: Path, rules: list[dict]) -> list[dict]:
+    """One entry per diff_pair rule: both lengths, skew, via counts and whether it is within
+    tolerance (rule max_skew_mm, else SKEW_MM by name, else no limit)."""
+    st = net_stats(pcb)
+    out = []
+    for r in rules:
+        if r.get("type") != "diff_pair" or len(r.get("nets", [])) != 2:
+            continue
+        a, b = (n.lstrip("/") for n in r["nets"])
+        la, lb = st.get(a, {}).get("length_mm", 0.0), st.get(b, {}).get("length_mm", 0.0)
+        tol = r.get("max_skew_mm")
+        if tol is None:
+            tol = next((v for k, v in SKEW_MM.items() if k in a.upper()), None)
+        skew = round(abs(la - lb), 2)
+        out.append({"nets": [a, b], "length_mm": [la, lb], "skew_mm": skew, "max_skew_mm": tol,
+                    "vias": [st.get(a, {}).get("vias", 0), st.get(b, {}).get("vias", 0)],
+                    "ok": tol is None or skew <= tol})
+    return out

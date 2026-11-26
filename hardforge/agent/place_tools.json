@@ -131,6 +131,10 @@
                 },
                 "description": "diff_pair nets"
               },
+              "max_skew_mm": {
+                "type": "number",
+                "description": "diff_pair: allowed length difference (USB 2.0 high speed 3.8; default 20 for USB full speed, no limit otherwise)"
+              },
               "why": {
                 "type": "string",
                 "description": "one line: the user's reason"
@@ -254,6 +258,10 @@
                   "type": "string"
                 },
                 "description": "diff_pair nets"
+              },
+              "max_skew_mm": {
+                "type": "number",
+                "description": "diff_pair: allowed length difference (USB 2.0 high speed 3.8; default 20 for USB full speed, no limit otherwise)"
               },
               "why": {
                 "type": "string",
@@ -381,6 +389,10 @@
                   "type": "string"
                 },
                 "description": "diff_pair nets"
+              },
+              "max_skew_mm": {
+                "type": "number",
+                "description": "diff_pair: allowed length difference (USB 2.0 high speed 3.8; default 20 for USB full speed, no limit otherwise)"
               },
               "why": {
                 "type": "string",

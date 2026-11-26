@@ -291,6 +291,10 @@ def cmd_pcb(args) -> int:
         if cur:
             print("  akım  : " + ", ".join(f"{n} {rep['currents'].get(n, {}).get('amps', '?')} A→{c['need_mm']} mm"
                                          + (f" (dar {c['narrow_mm']} mm)" if c['narrow_mm'] else "") for n, c in cur.items()))
+        for d in rt.get("diff_pairs") or []:
+            print(f"  {'✔' if d['ok'] else '▲'} çift  : {'/'.join(d['nets'])} {d['length_mm'][0]}/{d['length_mm'][1]} mm, "
+                  f"fark {d['skew_mm']} mm" + (f" (sınır {d['max_skew_mm']})" if d['max_skew_mm'] is not None else "")
+                  + f", via {d['vias'][0]}/{d['vias'][1]}")
         for rr in rep.get("route_repairs", []):
             print(f"  {'✔' if rr['kept'] else '✘'} yerleşim↔rota turu {rr['round']}: şişirilen {', '.join(f'{k}:{v}' for k, v in rr['inflated'].items())} "
                   f"(+{rr['mm']} mm) → sorun {rr['before']} → {rr['after']}, inceleme {rr['review_after']}"
