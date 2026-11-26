@@ -160,13 +160,13 @@ def do_import(a):
 def clean(a):
     """One cleaning round in its own process (see _clean_dangling); saves only on a change."""
     b = pcbnew.LoadBoard(a["in"])
-    n = _clean_dangling(b)
+    n = _clean_dangling(b, a.get("keep_net"))
     if n > 0:
         b.Save(a["out"])
     return {"ok": n >= 0, "dangling_removed": n}
 
 
-def _clean_dangling(b) -> int:
+def _clean_dangling(b, keep_net: str | None = None) -> int:
     """One round of removing track segments with a dangling end (left by rip-up and
     Freerouting). Returns the number removed, or -1 when that would open a connection (the
     board must then not be saved). One round per process: pcbnew's SWIG proxies corrupt after
@@ -175,10 +175,35 @@ def _clean_dangling(b) -> int:
     conn = b.GetConnectivity()
     base = conn.GetUnconnectedCount(True)
     cands = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_TRACE_T and conn.TestTrackEndpointDangling(t, False)]
+    cands += _dangling_vias(b, {str(t.m_Uuid.AsString()) for t in cands}, keep_net)
     for t in cands:
         b.Remove(t)
     b.BuildConnectivity()
     return -1 if b.GetConnectivity().GetUnconnectedCount(True) > base else len(cands)
+
+
+def _dangling_vias(b, removed: set, keep_net: str | None = None) -> list:
+    """Signal vias whose copper reaches at most one layer once `removed` tracks (uuids) are gone
+    (rip-up or the dangling-track cleanup leaves them behind). Vias on the pour net or on a net
+    with a zone belong to the pour and stay."""
+    zone_nets = {z.GetNetCode() for z in b.Zones() if not z.GetIsRuleArea()}
+    tracks = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_TRACE_T
+              and str(t.m_Uuid.AsString()) not in removed]
+    pads = [p for p in b.GetPads()]
+    out = []
+    for v in b.GetTracks():
+        if v.Type() != pcbnew.PCB_VIA_T or v.GetNetCode() in zone_nets or v.GetNetname() == keep_net \
+                or v.GetNetCode() <= 0:
+            continue
+        pos, r = v.GetPosition(), v.GetWidth(pcbnew.F_Cu) // 2
+        layers = {t.GetLayer() for t in tracks if t.GetNetCode() == v.GetNetCode()
+                  and any((e - pos).EuclideanNorm() <= r for e in (t.GetStart(), t.GetEnd()))}
+        for p in pads:
+            if p.GetNetCode() == v.GetNetCode() and p.HitTest(pos):
+                layers |= {L for L in (pcbnew.F_Cu, pcbnew.B_Cu) if p.IsOnLayer(L)}
+        if len(layers) < 2:
+            out.append(v)
+    return out
 
 
 def lock(a):

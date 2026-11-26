@@ -81,8 +81,12 @@ ada grafiği (via/THT ile bağlanan adalar; ana bileşene bağlı olmayana via v
 (GND fanout açık/kapalı), en az açık/hata olan seçilir. BM1 50×35 niyet kurallı: 0 açık, 0 DRC hatası, eşlik tam, ~2 dk
 (yerleşim dahil ~3 dk). Kuralsız yerleşimde 1–4 açık bağlantı kalabiliyor → `needs_attention`. `--critical-first` (güç +
 diferansiyel önce, kilitli) seçenek; BM1'de sonucu kötüleştirdi, varsayılan kapalı.
+**M3.2 ✅ Üretim çıktıları** (`hardforge/fab/export.py`, `hardforge fab`): rota temizse otomatik Gerber (9 katman, protel uzantı)
++ Excellon (PTH/NPTH) zip, JLCPCB BOM (değer+footprint+MPN gruplu) ve CPL. Kabul kontrolü üretilen dosyaları bağımsız okur
+(zorunlu katmanlar, Edge.Cuts ölçüsü, delik vuruşu = karttaki delik, min delik, BOM↔CPL, DRC/eşlik). BM1: 50×35, 107/107 delik.
+Montaj için LCSC numarası ve JLC açı düzeltmeleri henüz yok (uyarı olarak raporlanır).
 Kalan M3: kritik ağ kalitesi (buck döngüsü, USB çifti uzunluk/aralık), akıma göre iz genişliği (tasarımdan akım), yerleşim↔rota döngüsü
-(açık kalan bağlantı → parça şişirme + yeniden yerleşim), Gerber/drill/BOM/CPL; JLCPCB kabul testi.
+(açık kalan bağlantı → parça şişirme + yeniden yerleşim), LCSC eşleme + CPL açı tablosu; JLCPCB'ye gerçek yükleme testi (kullanıcı).
 
 ## M4 — Ürün
 KiCad IPC API ile canlı çalışma (açık editörde değişiklik), masaüstü sohbet paneli + hızlı eylemler

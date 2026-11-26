@@ -1,4 +1,6 @@
 """M3.1 routing: DSN class surgery, neckdown, and the full BM1 route (Freerouting + GND pour)."""
+from pathlib import Path
+
 import pytest
 
 from hardforge.eda import kicad_cli
@@ -64,10 +66,17 @@ def test_bm1_routes_without_open_connections(tmp_path):
     rt = rep["routing"]
     assert rt["errors"] == 0, rt
     assert rt["unconnected"] == 0, rt            # BM1 with intent rules routes completely (3/3 runs)
-    assert set(rt["violations"]) <= {"lib_footprint_mismatch", "silk_edge_clearance"}
+    assert set(rt["violations"]) <= {"lib_footprint_mismatch", "silk_edge_clearance"}, rt["violations"]
     assert rt["pour"][0]["vias"] > 10 and len(rt["variants"]) == 2
     d = kicad_cli.pcb_drc(tmp_path / "bm1_esp32s3_can.routed.kicad_pcb")
     assert not d["schematic_parity"] and not d["unconnected_items"]
+    fb = rep["fab"]                              # M3.2: manufacturing outputs from the routed board
+    assert not fb["errors"], fb["errors"]
+    assert fb["outline_mm"] == [50, 35] and fb["drill"]["hits"] == fb["drill"]["holes"] > 0
+    assert len(fb["layers"]) == 9 and fb["placements"] >= 40 and fb["drc"]["errors"] == 0
+    assert {w["type"] for w in fb["warnings"]} >= {"LCSC_MISSING", "CPL_ROTATION_UNVERIFIED"}
+    for f in fb["files"].values():
+        assert (tmp_path / "fab" / Path(f).name).stat().st_size > 0
     # the antenna keep-out holds no copper
     b = pcbnew.LoadBoard(str(tmp_path / "bm1_esp32s3_can.routed.kicad_pcb"))
     ko = [z for z in b.Zones() if z.GetZoneName() == "antenna_keepout"]

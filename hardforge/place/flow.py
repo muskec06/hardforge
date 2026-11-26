@@ -180,6 +180,13 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
     if do_route:
         report["routing"] = _route(pcb, out_dir / f"{design.name}.routed.kicad_pcb", fab_rules, cd, sp,
                                    ko, r.fits, critical_first)
+        rt = report["routing"]
+        if rt.get("pcb") and not rt.get("unconnected") and not rt.get("errors"):
+            from hardforge.fab.export import export
+            try:
+                report["fab"] = export(Path(rt["pcb"]), out_dir / "fab", fab_rules)
+            except RuntimeError as e:
+                report["fab"] = {"status": "failed", "errors": [{"type": "EXPORT", "detail": str(e)}]}
     kept = {x.get("id") for x in sp["rules"]}
     dropped = [f for f in findings if f.rule and f.rule.startswith(("llm", "user")) and f.rule not in kept]
     report.update(_status(report, dropped, drc_errors, parity))
@@ -270,9 +277,15 @@ def _status(rep: dict, dropped, drc_errors, parity) -> dict:
     if route_open:
         sugg.append(f"routing left {rt.get('unconnected')} connections open and {rt.get('errors')} DRC errors "
                     f"({rt.get('unconnected_nets')}): spread the parts there, enlarge the board or finish by hand")
+    fb = rep.get("fab") or {}
+    for e in fb.get("errors", []):
+        sugg.append(f"manufacturing check {e['type']}: {e}")
+    for w in fb.get("warnings", []):
+        if w.get("fix") and w["type"] != "CPL_ROTATION_UNVERIFIED":
+            sugg.append(f"{w['type']}: {w['fix']}")
     if not rep["fits"] or (route and (route["failed"] or route["overflow_cells"])) or drc_errors or parity:
         status = "failed"
-    elif viol or dropped or route_open:
+    elif viol or dropped or route_open or fb.get("status") == "failed":
         status = "needs_attention"
     else:
         status = "ok"

@@ -286,10 +286,40 @@ def cmd_pcb(args) -> int:
             print(f"{'✔' if rt['ok'] else '▲'} Rota   : açık bağlantı {rt['unconnected']}, DRC hata {rt['errors']}, "
                   f"{rt['seconds']} sn  (aşamalar, açık sinyal: {st}; GND via {sum(p['vias'] for p in rt['pour'])})")
             print(f"  {rt['pcb']}  ihlaller {rt['violations']}")
+    if rep.get("fab"):
+        _print_fab(rep["fab"])
     print(f"{icon} durum: {rep['status']}")
     for sg in rep["suggestions"]:
         print(f"  → {sg}")
     return rc
+
+
+def _print_fab(fb: dict) -> None:
+    ic = {"ok": "✔", "needs_attention": "▲"}.get(fb["status"], "✘")
+    if "files" not in fb:
+        print(f"✘ Üretim : {fb['errors']}")
+        return
+    d = fb.get("drc", {})
+    print(f"{ic} Üretim : {fb['status']} — {fb['outline_mm'][0]:g}×{fb['outline_mm'][1]:g} mm, katman {len(fb['layers'])}, delik {fb['drill']['hits']}/{fb['drill']['holes']}, "
+          f"BOM {fb['bom_lines']} satır, CPL {fb['placements']} parça" + (f", DRC hata {d.get('errors')}" if d else ""))
+    print("  " + "  ".join(fb["files"].values()))
+    for e in fb["errors"]:
+        print(f"  ✘ {e}")
+    for w in fb["warnings"]:
+        print(f"  ▲ {w['type']}: {w.get('fix', '')} {w.get('refs', '')}".rstrip())
+
+
+def cmd_fab(args) -> int:
+    import json as _json
+    from hardforge.eda.kicad_pcb import load_fab
+    from hardforge.fab.export import export
+    pcb = Path(args.pcb)
+    rep = export(pcb, Path(args.out) if args.out else pcb.parent / "fab", load_fab(args.fab), drc=not args.no_drc)
+    if args.json:
+        print(_json.dumps(rep, ensure_ascii=False, indent=1))
+    else:
+        _print_fab(rep)
+    return {"ok": 0, "needs_attention": 0}.get(rep["status"], 1)
 
 
 def cmd_libcheck(args) -> int:
@@ -426,7 +456,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=lambda a: __import__("hardforge.agent.mcp_server", fromlist=["serve"]).serve())
     p = sub.add_parser("route-install", help="Freerouting 1.9.0'ı indir (~5 MB, Java 17+ gerekir)")
     p.set_defaults(fn=lambda a: __import__("hardforge.route.freeroute", fromlist=["install"]).install())
-    add("bom", _later("B5"), "sipariş edilebilir BOM")
+    p = sub.add_parser("fab", help="rotalı karttan Gerber+delik (zip), JLCPCB BOM ve CPL + kabul kontrolü")
+    p.add_argument("pcb", help="*.routed.kicad_pcb")
+    p.add_argument("-o", "--out", help="çıktı klasörü (varsayılan: kartın yanında fab/)")
+    p.add_argument("--fab", default="jlcpcb_2layer", help="üretim profili")
+    p.add_argument("--no-drc", action="store_true", help="DRC/eşlik kontrolünü atla")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_fab)
     add("spice", _later("D"), "ngspice simülasyonu")
     add("run", _later("E"), "tüm pipeline")
     add("serve", _later("E"), "HTTP API + web paneli")

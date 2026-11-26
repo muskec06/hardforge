@@ -180,7 +180,7 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
         dst = stage_pcb(name)
         imp = _ops("import", **{"in": str(prep), "out": str(dst), "ses": str(ses)})
         for _ in range(4):                     # dangling ends left by rip-up / Freerouting
-            if _ops("clean", **{"in": str(dst), "out": str(dst)})["dangling_removed"] <= 0:
+            if _ops("clean", **{"in": str(dst), "out": str(dst), "keep_net": pour_net})["dangling_removed"] <= 0:
                 break
         d = _drc(dst)
         left = [p for p in _unconnected(d) if _net_of(p[0]) != pour_net]
@@ -239,6 +239,9 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
         if not targets:
             break
 
+    for _ in range(2):                         # signal vias a rip round left on one layer only
+        if _ops("clean", **{"in": str(cur), "out": str(cur), "keep_net": pour_net})["dangling_removed"] <= 0:
+            break
     pcb_out.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(cur, pcb_out)
     if pro.exists():

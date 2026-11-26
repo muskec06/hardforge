@@ -197,4 +197,8 @@ def _compact(rep: dict) -> dict:
         out["routing"] = {k: rt.get(k) for k in ("ok", "skipped", "error", "unconnected", "unconnected_nets",
                                                  "errors", "violations", "seconds", "variant") if k in rt}
         out["files"]["routed_pcb"] = rt.get("pcb")
+    fb = rep.get("fab")
+    if fb:
+        out["fab"] = {k: fb.get(k) for k in ("status", "errors", "warnings", "outline_mm", "bom_lines", "placements")}
+        out["files"].update(fb.get("files", {}))
     return out
