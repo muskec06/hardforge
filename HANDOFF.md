@@ -42,7 +42,7 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   CLI rc: ok 0, needs_attention 2, diğer 1. agent/place_tools.py (4 araç, TOOLS, SYSTEM_PROMPT, place_tools.json), agent/mcp_server.py
   (`hardforge mcp`, stdio JSON-RPC, SDK'sız).
   Ölçüm: BM1 50×35 8 tohum: düz maliyet 820 / hiyerarşik 564, HPWL ~293–297, 20/20. 47×33 ikisi de yasal değil (alan sınırı); düz 414 s,
-  hiyerarşik 330 s — yasal olmayan durumda legalise yavaş (bilinen sorun). ECO LED bölge: 15 s, 12 parça, 27/27; USB'yi sola: ECO 21/27 → tam yerleşime düştü 26/27.
+  hiyerarşik 330 s (legalise yavaşlığı sonradan giderildi, aşağıya bak). ECO LED bölge: 15 s, 12 parça, 27/27; USB'yi sola: ECO 21/27 → tam yerleşime düştü 26/27.
 - M3.1 route/freeroute.py + route/pcbops.py (pcbnew işleri ayrı süreçte; os._exit ile çıkış — pcbnew Remove sonrası SWIG bozuluyor,
   temizlik süreç başına tek tur). flow.run(route=True) → <ad>.routed.kicad_pcb, rapor "routing"; CLI --route, --critical-first,
   `hardforge route-install` (jar ~/.cache/hardforge/freerouting-1.9.0.jar ya da HARDFORGE_FREEROUTING_JAR). Freerouting 2.1 CLI'da
@@ -71,6 +71,10 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   için ayrı örnek. Blok `fixed` kuralı (corner+inset) spec'e, motora Rule("fixed") → Placer.pinned + fixed (tavlama/legalise/ECO
   oynatmaz). block: kaynağı TRUSTED_COORDS'ta; LLM'den gelen fixed yine LLM_COORDS ile reddedilir. Blok ipucu parametreleri artık
   render ediliyor ("{inset}"). BM1 + 3 delik 60×42: inceleme 26/26, eşlik tam; anten modülü boş köşeye gitti.
+- Legalise hızlandı: arama halkaları 10 mm'ye kadar 0.25, ötesinde 0.5 mm aralıklı (engine._rings; parça başı ~19.5k konum,
+  önce ~115k) ve yer bulunamayan parça sonraki turlarda aranmaz. 44×31 tek tohum: legalise 256 s → 30 s. BM1 50×35 8 tohum
+  54 → 48 s, HPWL 324 → 307, inceleme 26/26; 48×34 (sınır) 66 s'de failed. 3 mm'den sonra seyreltmek (1 s) şişirilmiş
+  ESP32'nin dar boşluğunu kaçırıp onarım turunu bozuyordu (test_flow).
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC eşleme (JLC montajı), CPL açı düzeltme tablosu (M3 kalanı);
-  2) aday seçiminde RUDY (ucuz sıkışıklık) + legalise'yi yasal olmayan durumda sınırlama; 3) kalan kural tipleri (diff pair uzunluk/aralık,
+  2) aday seçiminde RUDY (ucuz sıkışıklık); 3) kalan kural tipleri (diff pair uzunluk/aralık,
   kristal, termal, yükseklik); 4) M1.5 AI Mimar döngüsü (Anthropic API, place_tools ile); 5) ECO kalitesi (kenar değişikliğinde yerel başarı).

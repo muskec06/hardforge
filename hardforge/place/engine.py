@@ -833,29 +833,31 @@ class Placer:
         # 2) free parts, smallest first so big parts keep their annealed spots
         order = sorted((i for i in range(self.n) if not self.g[i].edge and i not in self.fixed),
                        key=lambda i: (self.g[i].rect[2] - self.g[i].rect[0]) * (self.g[i].rect[3] - self.g[i].rect[1]))
+        rings = _rings(step, radius)
+        hopeless: set[int] = set()              # no legal spot anywhere in reach: not searched again
         for _ in range(3):
             moved = False
             for i in order:
-                if self._bad(i, s) <= 1e-9:
+                if i in hopeless or self._bad(i, s) <= 1e-9:
                     continue
                 moved = True
                 x0, y0, r0 = s[0][i], s[1][i], s[2][i]
                 best = None
-                ring = 0
-                while best is None and ring * step <= radius:
-                    ring += 1
-                    for dx in range(-ring, ring + 1):
-                        for dy in (-ring, ring) if abs(dx) != ring else range(-ring, ring + 1):
-                            for r in (r0, (r0 + 90) % 360, (r0 + 180) % 360, (r0 + 270) % 360):
-                                s[0][i], s[1][i], s[2][i] = x0 + dx * step, y0 + dy * step, r
-                                if self._bad(i, s) <= 1e-9:
-                                    c = self.local(i, s)
-                                    if best is None or c < best[0]:
-                                        best = (c, s[0][i], s[1][i], r)
+                for ring in rings:
+                    for dx, dy in ring:
+                        for r in (r0, (r0 + 90) % 360, (r0 + 180) % 360, (r0 + 270) % 360):
+                            s[0][i], s[1][i], s[2][i] = x0 + dx, y0 + dy, r
+                            if self._bad(i, s) <= 1e-9:
+                                c = self.local(i, s)
+                                if best is None or c < best[0]:
+                                    best = (c, s[0][i], s[1][i], r)
+                    if best:
+                        break
                 if best:
                     s[0][i], s[1][i], s[2][i] = best[1], best[2], best[3]
                 else:
                     s[0][i], s[1][i], s[2][i] = x0, y0, r0
+                    hopeless.add(i)
             if not moved:
                 break
 
@@ -1006,6 +1008,27 @@ def _setup(compiled, pin_net: dict, size, notes: list, spec: Optional[dict], inf
         return dataclasses.replace(g, rect=(g.rect[0] - l, g.rect[1] - t, g.rect[2] + r, g.rect[3] + b))
     pgeos = [grow(g) if inflate and inflate.get(g.ref) else g for g in geos]
     return geos, Placer(pgeos, rules, size, net_weights=weights)
+
+
+def _rings(step: float, radius: float) -> list[list[tuple[float, float]]]:
+    """Square rings of search offsets around a part, spaced `step` up to 10 mm out and 2·step
+    beyond: far spots only matter when the part has nowhere to go nearby, and a full fine
+    spiral to 30 mm made legalisation of an over-full board take minutes. (Coarser rings
+    from 3 mm on missed the narrow slots an inflated module needs.)"""
+    out, R = [], 0.0
+    while True:
+        sp = step if R < 10.0 else 2 * step
+        R = round(R + sp, 6)
+        if R > radius + 1e-9:
+            return out
+        m = max(1, round(R / sp))
+        ring = []
+        for k in range(-m, m + 1):
+            v = k * R / m
+            ring += [(v, -R), (v, R)]
+            if abs(k) != m:
+                ring += [(-R, v), (R, v)]
+        out.append(ring)
 
 
 def _run_seeds(pl: "Placer", jobs: list) -> Result:
