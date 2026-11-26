@@ -1,9 +1,9 @@
 Session uses runbrief
-Goal: HardForge — heyvector.co benzeri, doğal dilden KiCad ŞEMA + üretime uygun PCB YERLEŞİMİ. Adım adım; her adımda şema/PCB görünümü göster + onay al. Kullanıcı Türkçe yazıyor. İlerleme commit'lerle (kullanıcı sonra GitHub'a yükleyecek; ileride birkaç repoya bölünebilir).
+Goal: HardForge — heyvector.co benzeri, doğal dilden KiCad ŞEMA + üretime uygun PCB YERLEŞİMİ. Adım adım; her adımda şema/PCB görünümü göster + onay al. Kullanıcı Türkçe yazıyor. İlerleme commit'lerle (ileride birkaç repoya bölünebilir).
 Plan: docs/ROADMAP.md + Claude Docs "HardForge — Proje Planı" https://claude.ai/artifact/JstDrGrDmkC9eWAcBLUctE (her adımda güncelle).
 Benchmark: docs/benchmarks/BM1_esp32s3_can.md.
 Kararlar: ROADMAP "Kesinleşen kararlar" tablosu (BM1 parçaları, MPN elle→M1.6 API, etiketli şema stili, tek sayfa).
-Depo: /home/user/hardforge-repo (git, main). Commit sonuna Co-Authored-By + Claude-Session satırları. Remote yok.
+Depo: github.com/muskec06/hardforge (private, main). Commit sonuna Co-Authored-By + Claude-Session satırları.
 Ortam (geçici konteyner, yeni oturumda tekrar kur):
   add-apt-repository -y ppa:kicad/kicad-9.0-releases && apt-get install -y --no-install-recommends kicad kicad-symbols kicad-footprints kicad-demos librsvg2-bin
   cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/9.0/   (yoksa ERC lib_symbol_issues verir)
