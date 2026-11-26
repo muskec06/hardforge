@@ -52,7 +52,10 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   <ad>-bom.csv, <ad>-cpl.csv (JLCPCB sütunları). Kabul kontrolü dosyaları bağımsız okur: zorunlu katmanlar, Edge.Cuts ölçüsü,
   delik vuruşu = karttaki delik, min delik ≥ profil, BOM↔CPL, DRC/eşlik. LCSC alanı yok → LCSC_MISSING (needs_attention; M1.6).
   CLI `hardforge fab <routed.kicad_pcb>`. BM1: 50×35, delik 107/107, BOM 29 satır, CPL 43.
-Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) yerleşim↔rota döngüsü (açık bağlantı → şişirme + yeniden yerleşim),
-  akıma göre iz genişliği, LCSC eşleme (JLC montajı), CPL açı düzeltme tablosu (M3 kalanı);
+- M3.3 yerleşim↔rota döngüsü (flow.run route_rounds=1, CLI --route-rounds): rota açık/hata bırakırsa sorun noktasındaki ağın
+  pad'ine sahip çok pinli parçalar (konnektör/pasif hariç) yalnız o pad'lerin olduğu kenardan (footprint çerçevesinde L/T/R/B)
+  +0.5 mm şişirilir, yeniden yerleştirilir + rotalanır; rota skoru düşer ve inceleme kötüleşmezse tutulur, yoksa dosyalar geri yüklenir.
+  Eşit şişirme dekuplajı uzaklaştırıp incelemeyi 26→23 düşürüyordu. Kuralsız BM1 50×35: 3 açık → 0, inceleme 26/26, durum ok (~6 dk).
+Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) akıma göre iz genişliği, LCSC eşleme (JLC montajı), CPL açı düzeltme tablosu (M3 kalanı);
   2) aday seçiminde RUDY (ucuz sıkışıklık) + legalise'yi yasal olmayan durumda sınırlama; 3) kalan kural tipleri (diff pair uzunluk/aralık,
   kristal, termal, yükseklik); 4) M1.5 AI Mimar döngüsü (Anthropic API, place_tools ile); 5) ECO kalitesi (kenar değişikliğinde yerel başarı).

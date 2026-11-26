@@ -22,18 +22,21 @@ from typing import Optional
 
 INFLATE_MM = 0.5
 REPAIR_ROUNDS = 2
+ROUTE_ROUNDS = 1                 # placement↔route rounds (each re-places and re-routes: ~2–3 min)
 
 
 def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple] = None, fab: Optional[str] = None,
         placer: str = "engine", seeds: int = 8, iters: int = 120000, rules: Optional[list] = None,
         rules_source: str = "llm", verify: bool = True, route_check: bool = True,
         repair_rounds: int = REPAIR_ROUNDS, changed: Optional[list] = None, route: bool = False,
-        critical_first: bool = False) -> dict:
+        critical_first: bool = False, route_rounds: int = ROUTE_ROUNDS) -> dict:
     """changed: incremental (ECO) mode — keep the board already written in out_dir and
     re-place only these parts (designators or block roles), the parts the new rules name,
     parts new to the design, and their neighbourhood.
     route: after a legal placement, route the board (Freerouting + GND pour, M3.1) into
-    <name>.routed.kicad_pcb and report it under "routing"."""
+    <name>.routed.kicad_pcb and report it under "routing". When routing leaves open connections
+    or copper errors, the parts around them are inflated, the board is placed and routed again
+    (up to route_rounds times); a round is kept only if routing and the review do not get worse."""
     from hardforge.circuit.compiler import Design, compile_design
     from hardforge.eda import kicad_cli
     from hardforge.eda.kicad_pcb import load_fab, write_pcb
@@ -145,6 +148,45 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
                 p.write_bytes(data)
             break
 
+    routing, route_repairs = None, []
+    routed = out_dir / f"{design.name}.routed.kicad_pcb"
+    if do_route:
+        routing = _route(pcb, routed, fab_rules, cd, sp, ko, r.fits, critical_first)
+        for rnd in range(route_rounds if placer == "engine" else 0):
+            if routing.get("skipped") or routing.get("error") or not _route_score(routing):
+                break
+            hot = _parts_near(pcb, routing.get("problem_points", []))
+            if not hot:
+                break
+            files = (pcb, pcb.with_suffix(".kicad_pro"), routed, routed.with_suffix(".kicad_pro"))
+            saved = {p: p.read_bytes() for p in files if p.exists()}
+            prev_inflate = dict(inflate)
+            for ref, sides in hot.items():
+                v = inflate.get(ref, 0.0)
+                v = [v] * 4 if isinstance(v, (int, float)) else list(v)
+                for s in sides:
+                    v[s] += INFLATE_MM
+                inflate[ref] = tuple(v)
+            r2, rv2, route2, ko2 = attempt()
+            rt2 = _route(pcb, routed, fab_rules, cd, sp, ko2, r2.fits, critical_first)
+            ok2 = r2.fits and "unconnected" in rt2
+            kept = ok2 and _route_score(rt2) < _route_score(routing) and \
+                rv2["total"] - rv2["passed"] <= rv["total"] - rv["passed"]
+            route_repairs.append({"round": rnd + 1, "inflated": {k: "".join("LTRB"[s] for s in sorted(v))
+                                                                  for k, v in hot.items()}, "mm": INFLATE_MM,
+                                  "review_failed": [c["code"] for c in rv2["checks"] if not c["ok"]],
+                                  **({} if ok2 else {"why": "placement not legal" if not r2.fits
+                                                     else rt2.get("skipped") or rt2.get("error")}),
+                                  "before": _route_score(routing), "after": _route_score(rt2) if ok2 else None,
+                                  "review_after": f"{rv2['passed']}/{rv2['total']}", "kept": kept})
+            if kept:
+                r, rv, route, ko, routing = r2, rv2, route2, ko2, rt2
+            else:                               # never keep a worse board
+                inflate = prev_inflate
+                for p, data in saved.items():
+                    p.write_bytes(data)
+                break
+
     from hardforge.eda.pcb_preview import preview_svg
     if route is not None:
         preview_svg(pcb, out_dir / f"{design.name}.routecheck.svg", routes=route.paths, keepouts=ko,
@@ -178,9 +220,9 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
         report["svg"] = str(kicad_cli.export_pcb_svg(pcb, out_dir / f"{design.name}.pcb.svg"))
         drc_errors = [v for v in d["violations"] if v["severity"] == "error"]
     if do_route:
-        report["routing"] = _route(pcb, out_dir / f"{design.name}.routed.kicad_pcb", fab_rules, cd, sp,
-                                   ko, r.fits, critical_first)
-        rt = report["routing"]
+        report["routing"] = routing
+        report["route_repairs"] = route_repairs
+        rt = routing
         if rt.get("pcb") and not rt.get("unconnected") and not rt.get("errors"):
             from hardforge.fab.export import export
             try:
@@ -206,6 +248,31 @@ def _pin_edges(sp: dict, cd, prev_pos: dict, named: set) -> None:
         vx, vy = rot_pt(*vec[geo[ref].out_dir], int(round(prev_pos[ref][2])) % 360)
         r["side"] = side_of.get((round(vx), round(vy)))
         r["why"] = (r.get("why", "") + " [eco: kept on its current edge]").strip()
+
+
+def _route_score(rt: dict) -> int:
+    return (rt.get("unconnected") or 0) + (rt.get("errors") or 0)
+
+
+def _parts_near(pcb: Path, points, radius: float = 1.5) -> dict[str, set[int]]:
+    """Multi-pin parts with a pad of the problem's net within `radius` mm of a routing problem
+    (net, x, y): an open connection's end or a copper error (any net when it has none).
+    Returns {ref: sides} with the sides (0 left, 1 top, 2 right, 3 bottom, in the footprint's own
+    frame) those pads are on: only they get extra room, so decoupling capacitors on the other
+    sides keep their place. Connectors stay (they sit on the edge); 2–3 pin passives stay."""
+    from hardforge.eda.pcb_preview import _rot, read_board
+    out: dict[str, set[int]] = {}
+    for f in read_board(pcb)["footprints"]:
+        if len({p["num"] for p in f["pads"]}) <= 3 or f["ref"].startswith(("J", "SW")):
+            continue
+        for p in f["pads"]:
+            if any((not net or p.get("net", "").lstrip("/") == net.lstrip("/"))
+                   and abs(p["x"] - x) <= radius + p["w"] / 2 and abs(p["y"] - y) <= radius + p["h"] / 2
+                   for net, x, y in points):
+                dx, dy = _rot(p["x"] - f.get("x", 0.0), p["y"] - f.get("y", 0.0), -f.get("rot", 0.0))
+                side = (2 if dx > 0 else 0) if abs(dx) >= abs(dy) else (3 if dy > 0 else 1)
+                out.setdefault(f["ref"], set()).add(side)
+    return dict(sorted(out.items()))
 
 
 def _hot_parts(pcb: Path, route, radius: float = 2.0, top: int = 4) -> list[str]:

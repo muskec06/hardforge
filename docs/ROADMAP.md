@@ -85,8 +85,10 @@ diferansiyel önce, kilitli) seçenek; BM1'de sonucu kötüleştirdi, varsayıla
 + Excellon (PTH/NPTH) zip, JLCPCB BOM (değer+footprint+MPN gruplu) ve CPL. Kabul kontrolü üretilen dosyaları bağımsız okur
 (zorunlu katmanlar, Edge.Cuts ölçüsü, delik vuruşu = karttaki delik, min delik, BOM↔CPL, DRC/eşlik). BM1: 50×35, 107/107 delik.
 Montaj için LCSC numarası ve JLC açı düzeltmeleri henüz yok (uyarı olarak raporlanır).
-Kalan M3: kritik ağ kalitesi (buck döngüsü, USB çifti uzunluk/aralık), akıma göre iz genişliği (tasarımdan akım), yerleşim↔rota döngüsü
-(açık kalan bağlantı → parça şişirme + yeniden yerleşim), LCSC eşleme + CPL açı tablosu; JLCPCB'ye gerçek yükleme testi (kullanıcı).
+**M3.3 ✅ Yerleşim↔rota döngüsü** (`flow.run(route_rounds=1)`, `--route-rounds`): rota açık bağlantı/bakır hatası bırakırsa
+o ağın pad'ine sahip parçalar yalnız sorunlu kenardan şişirilir, kart yeniden yerleştirilip rotalanır; yalnız rota iyileşir ve
+inceleme kötüleşmezse tutulur. Kuralsız BM1 50×35: 3 açık → 0, inceleme 26/26.
+Kalan M3: kritik ağ kalitesi (buck döngüsü, USB çifti uzunluk/aralık), akıma göre iz genişliği (tasarımdan akım), LCSC eşleme + CPL açı tablosu; JLCPCB'ye gerçek yükleme testi (kullanıcı).
 
 ## M4 — Ürün
 KiCad IPC API ile canlı çalışma (açık editörde değişiklik), masaüstü sohbet paneli + hızlı eylemler

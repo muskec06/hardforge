@@ -254,7 +254,8 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
             "fanout": {"vias": fo["fanout_vias"], "pads": fo["pads"]} if fanout else None,
             "pour": pour_rep, "unconnected": len(unc),
             "unconnected_nets": dict(Counter(_net_of(p[0]) for p in unc)),
-            "violations": dict(viol), "errors": len(errors), "pcb": str(pcb_out)}
+            "violations": dict(viol), "errors": len(errors), "pcb": str(pcb_out),
+            "problem_points": sorted({(n, round(x, 2), round(y, 2)) for n, (x, y) in _problems(d, pour_net)})}
 
 
 VARIANTS = ({"fanout": True}, {"fanout": False})

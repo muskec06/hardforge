@@ -47,6 +47,7 @@ Güven sırası: blok > türetilmiş > kullanıcı > LLM. Bir kondansatör iki p
    - `invalid`: 3. adıma dön.
    - `route: true` ile kart ayrıca yönlendirilir (`<ad>.routed.kicad_pcb`, ~2 dk). `routing.unconnected` > 0 ise durum
      `needs_attention` olur; açık ağları (`unconnected_nets`) kullanıcıya bildir ve alan/yerleşim ödünleşimi öner.
+     Motor önce kendisi bir yerleşim↔rota turu dener (`route_repairs`); bunu ayrıca isteme.
    - Rota temizse `fab` döner (Gerber zip, BOM, CPL; `files` içinde yolları). `fab.errors` boş değilse sipariş verme;
      `LCSC_MISSING` uyarısı yalnız montajı etkiler (çıplak PCB siparişi olur) — kullanıcıya söyle.
 5. **`hf_modify(design, rules, changed)`:** Konuşma içi düzenleme ("LED'i sola al") için.

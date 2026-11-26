@@ -984,10 +984,14 @@ def _setup(compiled, pin_net: dict, size, notes: list, spec: Optional[dict], inf
                if n["weight"] not in (1.0,) and not n.get("plane")}
     # cell inflation (routability repair): extra room around congested parts while placing;
     # the written courtyards stay the footprint's own
+    # (a number: every side; four numbers: left, top, right, bottom in the footprint's own frame)
     import dataclasses
-    pgeos = [dataclasses.replace(g, rect=(g.rect[0] - inflate[g.ref], g.rect[1] - inflate[g.ref],
-                                          g.rect[2] + inflate[g.ref], g.rect[3] + inflate[g.ref]))
-             if inflate and inflate.get(g.ref) else g for g in geos]
+
+    def grow(g):
+        v = inflate[g.ref]
+        l, t, r, b = (v, v, v, v) if isinstance(v, (int, float)) else v
+        return dataclasses.replace(g, rect=(g.rect[0] - l, g.rect[1] - t, g.rect[2] + r, g.rect[3] + b))
+    pgeos = [grow(g) if inflate and inflate.get(g.ref) else g for g in geos]
     return geos, Placer(pgeos, rules, size, net_weights=weights)
 
 

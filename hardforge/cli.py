@@ -216,7 +216,8 @@ def cmd_pcb(args) -> int:
                    rules_source=args.rules_source, verify=not args.no_verify,
                    route_check=not args.no_route_check, repair_rounds=0 if args.no_repair else flow.REPAIR_ROUNDS,
                    changed=None if args.eco is None else [x for x in args.eco.split(",") if x],
-                   route=args.route, critical_first=args.critical_first)
+                   route=args.route, critical_first=args.critical_first,
+                   route_rounds=args.route_rounds)
     rc = {"ok": 0, "needs_attention": 2}.get(rep["status"], 1)
     if args.json:
         print(json.dumps(rep, indent=2, ensure_ascii=False))
@@ -286,6 +287,10 @@ def cmd_pcb(args) -> int:
             print(f"{'✔' if rt['ok'] else '▲'} Rota   : açık bağlantı {rt['unconnected']}, DRC hata {rt['errors']}, "
                   f"{rt['seconds']} sn  (aşamalar, açık sinyal: {st}; GND via {sum(p['vias'] for p in rt['pour'])})")
             print(f"  {rt['pcb']}  ihlaller {rt['violations']}")
+        for rr in rep.get("route_repairs", []):
+            print(f"  {'✔' if rr['kept'] else '✘'} yerleşim↔rota turu {rr['round']}: şişirilen {', '.join(f'{k}:{v}' for k, v in rr['inflated'].items())} "
+                  f"(+{rr['mm']} mm) → sorun {rr['before']} → {rr['after']}, inceleme {rr['review_after']}"
+                  f"{'' if rr['kept'] else ' — geri alındı ' + str(rr.get('why') or rr['review_failed'])}")
     if rep.get("fab"):
         _print_fab(rep["fab"])
     print(f"{icon} durum: {rep['status']}")
@@ -433,6 +438,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-route-check", action="store_true", help="ızgara rotalanabilirlik kontrolünü atla")
     p.add_argument("--route", action="store_true",
                    help="yerleşimden sonra gerçek rota (Freerouting + GND döküm) → <ad>.routed.kicad_pcb")
+    p.add_argument("--route-rounds", type=int, default=1,
+                   help="--route: açık bağlantı kalırsa çevresindeki parçaları şişirip yeniden yerleştir+rotala (tur)")
     p.add_argument("--critical-first", action="store_true",
                    help="--route: güç ağları ve diferansiyel çiftleri önce yönlendir ve kilitle")
     p.add_argument("--rules", help="ek yerleşim kuralları (JSON: {rules: [...]}); doğrulanır, geçersizler atılır")
