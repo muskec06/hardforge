@@ -92,6 +92,7 @@ class PcbResult:
     adaptations: list[str] = field(default_factory=list)
     placement: dict = field(default_factory=dict)       # engine report (seed, breakdown, rules)
     moved: Optional[list] = None                         # eco: parts that were free to move
+    currents: dict = field(default_factory=dict)        # board net -> {amps, need_mm, width_mm, class}
 
 
 # ---------------------------------------------------------------- geometry helpers
@@ -531,18 +532,49 @@ class PcbWriter:
         tree.append([Sym("embedded_fonts"), Sym("no")])
         return tree
 
+    def current_classes(self) -> dict[str, dict]:
+        """{board net: {amps, width_mm, class}} for nets whose current (block `currents:`) needs a
+        wider track than their pattern class gives (IPC-2221 outer layer, fab temperature rise)."""
+        from hardforge.calc import trace
+        cur = self.fab.get("current", {})
+        rise, oz = cur.get("temp_rise_c", 10), self.fab.get("copper_oz", 1)
+        out = {}
+        for net, amps in sorted(getattr(self.cd, "net_currents", {}).items()):
+            node = next(iter(self.board.nets[net].nodes), None) if net in self.board.nets else None
+            kname = self.pin_net.get((node.ref, node.pin), net) if node else net
+            need = math.ceil(trace.width(amps, rise, oz)["width_calc_mm"] / 0.05 - 1e-9) * 0.05
+            have = self.fab["netclasses"][self.netclass_of(kname)]["track_width"]
+            entry = {"amps": round(amps, 3), "need_mm": round(need, 2), "width_mm": round(max(need, have), 2),
+                     "class": self.netclass_of(kname)}
+            if need > have + 1e-9:
+                entry["class"] = f"HF_I{need:.2f}"
+            out[kname] = entry
+        return out
+
     def project(self) -> dict:
         r = self.fab["rules"]
         classes = []
+        cur = self.current_classes()
+        base = self.fab["netclasses"]
+        for cname in sorted({e["class"] for e in cur.values()} - set(base)):
+            w = float(cname[4:])
+            src = base.get("Power", base["Default"])
+            classes.append({"name": cname, "track_width": w, "clearance": src["clearance"],
+                            "via_diameter": src["via_diameter"], "via_drill": src["via_drill"],
+                            "microvia_diameter": 0.3, "microvia_drill": 0.1, "diff_pair_width": 0.2,
+                            "diff_pair_gap": 0.25, "diff_pair_via_gap": 0.25, "wire_width": 6,
+                            "bus_width": 12, "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)",
+                            "schematic_color": "rgba(0, 0, 0, 0.000)", "priority": 0})
         for name, nc in self.fab["netclasses"].items():
             classes.append({"name": name, "track_width": nc["track_width"], "clearance": nc["clearance"],
                             "via_diameter": nc["via_diameter"], "via_drill": nc["via_drill"],
                             "microvia_diameter": 0.3, "microvia_drill": 0.1, "diff_pair_width": 0.2,
                             "diff_pair_gap": 0.25, "diff_pair_via_gap": 0.25, "wire_width": 6,
                             "bus_width": 12, "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)",
-                            "schematic_color": "rgba(0, 0, 0, 0.000)", "priority": 0 if name != "Default" else 2147483647})
-        patterns = [{"netclass": name, "pattern": pat}
-                    for name, nc in self.fab["netclasses"].items() for pat in nc.get("patterns", [])]
+                            "schematic_color": "rgba(0, 0, 0, 0.000)", "priority": 1 if name != "Default" else 2147483647})
+        patterns = [{"netclass": e["class"], "pattern": net} for net, e in cur.items() if e["class"] not in base]
+        patterns += [{"netclass": name, "pattern": pat}
+                     for name, nc in self.fab["netclasses"].items() for pat in nc.get("patterns", [])]
         rules = {k: r[k] for k in ("min_clearance", "min_track_width", "min_via_diameter",
                                    "min_through_hole_diameter", "min_via_annular_width",
                                    "min_hole_clearance", "min_hole_to_hole", "min_copper_edge_clearance",
@@ -571,7 +603,8 @@ class PcbWriter:
         pro.write_text(json.dumps(self.project(), indent=2), encoding="utf-8")
         w, h = self.size
         return PcbResult(path, pro, self.size, len(self.placed), len(self.net_ids), self.fits,
-                         self.courtyard_area / (w * h), self.warnings, self.adaptations, self._placement_report())
+                         self.courtyard_area / (w * h), self.warnings, self.adaptations, self._placement_report(),
+                         currents=self.current_classes())
 
 
 def _ref_key(ref: str):

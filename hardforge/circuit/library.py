@@ -100,6 +100,7 @@ class BlockDef(BaseModel):
     nets: dict[str, list[str]] = Field(default_factory=dict)
     placement: list[dict[str, Any]] = Field(default_factory=list)
     calc: list[CalcUse] = Field(default_factory=list)
+    currents: dict[str, Any] = Field(default_factory=dict)   # block net/port → worst-case current (A)
 
     @field_validator("params", "ports", mode="before")
     @classmethod

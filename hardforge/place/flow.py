@@ -22,6 +22,7 @@ from typing import Optional
 
 INFLATE_MM = 0.5
 REPAIR_ROUNDS = 2
+NECK_MM = 2.0                    # a narrower piece of a high-current track up to this long is a neck at a pad
 ROUTE_ROUNDS = 1                 # placement↔route rounds (each re-places and re-routes: ~2–3 min)
 
 
@@ -151,7 +152,7 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
     routing, route_repairs = None, []
     routed = out_dir / f"{design.name}.routed.kicad_pcb"
     if do_route:
-        routing = _route(pcb, routed, fab_rules, cd, sp, ko, r.fits, critical_first)
+        routing = _route(pcb, routed, fab_rules, cd, sp, ko, r.fits, critical_first, r.currents)
         for rnd in range(route_rounds if placer == "engine" else 0):
             if routing.get("skipped") or routing.get("error") or not _route_score(routing):
                 break
@@ -168,7 +169,7 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
                     v[s] += INFLATE_MM
                 inflate[ref] = tuple(v)
             r2, rv2, route2, ko2 = attempt()
-            rt2 = _route(pcb, routed, fab_rules, cd, sp, ko2, r2.fits, critical_first)
+            rt2 = _route(pcb, routed, fab_rules, cd, sp, ko2, r2.fits, critical_first, r2.currents)
             ok2 = r2.fits and "unconnected" in rt2
             kept = ok2 and _route_score(rt2) < _route_score(routing) and \
                 rv2["total"] - rv2["passed"] <= rv["total"] - rv["passed"]
@@ -203,7 +204,8 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
                   "bottom_share": route.bottom_share, "hot_cells_mm": [[round(x, 1), round(y, 1)]
                                                                        for x, y in route.hot_cells[:4]],
                   "gnd_pads_without_via_room": route.gnd_pads_without_via_room},
-              "auto_repairs": repairs, "spec": spec_rep, "mode": "eco" if eco else "full"}
+              "auto_repairs": repairs, "spec": spec_rep, "mode": "eco" if eco else "full",
+              "currents": r.currents}
     if eco:
         from hardforge.eda.kicad_pcb import board_positions
         now = board_positions(pcb)
@@ -305,7 +307,8 @@ def critical_nets(cd, sp: dict, fab_rules: dict) -> list[str]:
     return sorted(n for n in nets if not is_ground(n))
 
 
-def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: bool, critical_first: bool) -> dict:
+def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: bool, critical_first: bool,
+           currents: Optional[dict] = None) -> dict:
     from hardforge.route import freeroute
     if not fits:
         return {"ok": False, "skipped": "placement is not legal"}
@@ -316,8 +319,9 @@ def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: 
         ko = antenna_keepouts(pcb, cd, sp)
     grounds = [n["name"] for n in sp["nets"] if n.get("kind") == "ground"]
     pour = "GND" if "GND" in grounds or not grounds else grounds[0]
-    return freeroute.route_best(pcb, out, fab_rules, ko, pour_net=pour,
-                           critical=critical_nets(cd, sp, fab_rules) if critical_first else None)
+    widths = {n: {"target": c["width_mm"], "need": c["need_mm"]} for n, c in (currents or {}).items() if n != pour}
+    return freeroute.route_best(pcb, out, fab_rules, ko, pour_net=pour, widths=widths,
+                                critical=critical_nets(cd, sp, fab_rules) if critical_first else None)
 
 
 def _status(rep: dict, dropped, drc_errors, parity) -> dict:
@@ -344,6 +348,11 @@ def _status(rep: dict, dropped, drc_errors, parity) -> dict:
     if route_open:
         sugg.append(f"routing left {rt.get('unconnected')} connections open and {rt.get('errors')} DRC errors "
                     f"({rt.get('unconnected_nets')}): spread the parts there, enlarge the board or finish by hand")
+    narrow = {n: c for n, c in ((rt.get("current") or {}).items() if rt else ())
+              if c["longest_narrow_mm"] > NECK_MM}
+    for n, c in narrow.items():
+        sugg.append(f"{n}: {c['narrow_mm']} mm of track is narrower than the {c['need_mm']} mm its current needs "
+                    f"(longest piece {c['longest_narrow_mm']} mm): give it room (move parts apart) or use a pour")
     fb = rep.get("fab") or {}
     for e in fb.get("errors", []):
         sugg.append(f"manufacturing check {e['type']}: {e}")
@@ -352,7 +361,7 @@ def _status(rep: dict, dropped, drc_errors, parity) -> dict:
             sugg.append(f"{w['type']}: {w['fix']}")
     if not rep["fits"] or (route and (route["failed"] or route["overflow_cells"])) or drc_errors or parity:
         status = "failed"
-    elif viol or dropped or route_open or fb.get("status") == "failed":
+    elif viol or dropped or route_open or narrow or fb.get("status") == "failed":
         status = "needs_attention"
     else:
         status = "ok"

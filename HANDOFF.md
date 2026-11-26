@@ -56,6 +56,13 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   pad'ine sahip çok pinli parçalar (konnektör/pasif hariç) yalnız o pad'lerin olduğu kenardan (footprint çerçevesinde L/T/R/B)
   +0.5 mm şişirilir, yeniden yerleştirilir + rotalanır; rota skoru düşer ve inceleme kötüleşmezse tutulur, yoksa dosyalar geri yüklenir.
   Eşit şişirme dekuplajı uzaklaştırıp incelemeyi 26→23 düşürüyordu. Kuralsız BM1 50×35: 3 açık → 0, inceleme 26/26, durum ok (~6 dk).
-Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) akıma göre iz genişliği, LCSC eşleme (JLC montajı), CPL açı düzeltme tablosu (M3 kalanı);
+- M3.4 akıma göre iz: blok YAML `currents:` (ağ/port → A; birimli ya da "{iout}*{vout}/({vin_min}*0.85)" gibi aritmetik,
+  compiler._amps) → CompiledDesign.net_currents (pin üzerinden üst ağa, en büyüğü). PcbWriter.current_classes: IPC-2221
+  (fab.current.temp_rise_c, vars. 10 °C; 0.05'e yukarı) desen sınıfından genişse HF_I<w> sınıfı (öncelik 0, desenlerden önce).
+  Rota: HF_I* DSN'de Default genişlikte rotalanır (geniş sınıf Freerouting'de komşu ağları açık bırakıyordu), sonra pcbops.widen
+  her parçayı hedefe (sınıf genişliği) çıkarır; sığmayan kısa parçalar pad boynu. 2 mm'den uzun dar parça → öneri + needs_attention.
+  Not: fab desenleri "*/SW" KiCad adı "/buck_SW" ile eşleşmiyor (eski hata); akım sınıfı bunu kapatıyor.
+  Temizlik: birlikte silmek bağlantı açarsa adaylar tek tek denenir (freeroute._clean).
+Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC eşleme (JLC montajı), CPL açı düzeltme tablosu (M3 kalanı);
   2) aday seçiminde RUDY (ucuz sıkışıklık) + legalise'yi yasal olmayan durumda sınırlama; 3) kalan kural tipleri (diff pair uzunluk/aralık,
   kristal, termal, yükseklik); 4) M1.5 AI Mimar döngüsü (Anthropic API, place_tools ile); 5) ECO kalitesi (kenar değişikliğinde yerel başarı).

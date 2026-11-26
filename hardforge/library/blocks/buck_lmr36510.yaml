@@ -54,6 +54,10 @@ nets:
   VOUT: [L.2, COUT1.1, COUT2.1, RFBT.1]
   FB: [U.FB, RFBT.2, RFBB.1]
   GND: [U.PGND, U.PAD, CIN1.2, CIN2.2, CHF.2, CVCC.2, COUT1.2, COUT2.2, RFBB.2]
+currents:                 # A, en kötü sürekli akım → iz genişliği (IPC-2221, M3.4)
+  VIN: "{iout}*{vout}/({vin_min}*0.85)"     # ortalama giriş akımı, en düşük girişte, verim ~%85
+  SW: "{iout}"
+  VOUT: "{iout}"
 placement:
   - {rule: near, part: CHF, to: U.VIN, max_mm: 1.5}
   - {rule: near, part: CIN1, to: U.VIN, max_mm: 3}

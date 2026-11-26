@@ -287,6 +287,10 @@ def cmd_pcb(args) -> int:
             print(f"{'✔' if rt['ok'] else '▲'} Rota   : açık bağlantı {rt['unconnected']}, DRC hata {rt['errors']}, "
                   f"{rt['seconds']} sn  (aşamalar, açık sinyal: {st}; GND via {sum(p['vias'] for p in rt['pour'])})")
             print(f"  {rt['pcb']}  ihlaller {rt['violations']}")
+        cur = rt.get("current") or {}
+        if cur:
+            print("  akım  : " + ", ".join(f"{n} {rep['currents'].get(n, {}).get('amps', '?')} A→{c['need_mm']} mm"
+                                         + (f" (dar {c['narrow_mm']} mm)" if c['narrow_mm'] else "") for n, c in cur.items()))
         for rr in rep.get("route_repairs", []):
             print(f"  {'✔' if rr['kept'] else '✘'} yerleşim↔rota turu {rr['round']}: şişirilen {', '.join(f'{k}:{v}' for k, v in rr['inflated'].items())} "
                   f"(+{rr['mm']} mm) → sorun {rr['before']} → {rr['after']}, inceleme {rr['review_after']}"

@@ -86,6 +86,28 @@ def _freerouting(dsn: Path, ses: Path, ignore: list[str], passes: int, timeout: 
     return {"ok": ses.exists(), "seconds": round(time.time() - t0, 1)}
 
 
+def _clean(pcb: Path, pour_net: str, rounds: int = 4) -> int:
+    """Remove dangling track ends and one-layer signal vias (left by rip-up and Freerouting),
+    one round per process. When removing a round's candidates together would open a connection,
+    each candidate is tried on its own and only the harmless ones go."""
+    removed = 0
+    for _ in range(rounds):
+        r = _ops("clean", **{"in": str(pcb), "out": str(pcb), "keep_net": pour_net})
+        if r["dangling_removed"] == 0:
+            break
+        if r["dangling_removed"] > 0:
+            removed += r["dangling_removed"]
+            continue
+        n = 0
+        for u in r.get("candidates", [])[:12]:
+            n += max(0, _ops("clean", **{"in": str(pcb), "out": str(pcb), "keep_net": pour_net,
+                                         "only": [u]})["dangling_removed"])
+        removed += n
+        if not n:
+            break
+    return removed
+
+
 def _drc(pcb: Path) -> dict:
     from hardforge.eda import kicad_cli
     return kicad_cli.pcb_drc(pcb, parity=False)
@@ -143,7 +165,7 @@ def _targets(d: dict, net: str) -> list[dict]:
 def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = None,
           critical: Optional[list[str]] = None, pour_net: str = "GND", passes: int = 20,
           timeout: int = 240, pour_rounds: int = 3, rip_rounds: int = 2, rip_radius: float = 2.5,
-          work: Optional[Path] = None, fanout: bool = True) -> dict:
+          work: Optional[Path] = None, fanout: bool = True, widths: Optional[dict] = None) -> dict:
     if not available():
         return {"ok": False, "error": f"Freerouting not available (java + {DEFAULT_JAR} or ${JAR_ENV}); "
                                       f"download: {JAR_URL}"}
@@ -171,7 +193,8 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
         prep = stage_pcb(name + "_in")
         info = _ops("prepare", **{"in": str(src), "out": str(prep), "dsn": str(dsn), "keepouts": keepouts or [],
                                   "pour_net": pour_net, "critical": crit or [],
-                                  "edge_clearance": float(fab.get("rules", {}).get("min_copper_edge_clearance", 0.3))})
+                                  "edge_clearance": float(fab.get("rules", {}).get("min_copper_edge_clearance", 0.3)),
+                                  "route_width": float(fab.get("netclasses", {}).get("Default", {}).get("track_width", 0.2))})
         ignore = ignore_fn(info["classes"])
         fr = _freerouting(dsn, ses, ignore, mp, timeout, work / f"{name}.log")
         if not fr["ok"]:
@@ -179,9 +202,7 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
             return prep
         dst = stage_pcb(name)
         imp = _ops("import", **{"in": str(prep), "out": str(dst), "ses": str(ses)})
-        for _ in range(4):                     # dangling ends left by rip-up / Freerouting
-            if _ops("clean", **{"in": str(dst), "out": str(dst), "keep_net": pour_net})["dangling_removed"] <= 0:
-                break
+        _clean(dst, pour_net)
         d = _drc(dst)
         left = [p for p in _unconnected(d) if _net_of(p[0]) != pour_net]
         errs = sum(1 for v in d["violations"] if v["severity"] == "error")
@@ -225,6 +246,17 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
             cur = cand
     cur = lock(cur, "unlocked", False)
 
+    # high-current nets were routed at their neck width: widen them wherever copper allows
+    current = None
+    if widths:
+        dst = stage_pcb("widened")
+        ko_all = list(keepouts or [])
+        current = _ops("widen", **{"in": str(cur), "out": str(dst), "widths": widths, "keepouts": ko_all,
+                                   "clearance": float(fab.get("netclasses", {}).get("Default", {}).get("clearance", 0.2)),
+                                   "edge": float(fab.get("rules", {}).get("min_copper_edge_clearance", 0.3))})
+        if current.get("widened"):
+            cur = dst
+
     # GND pour, vias for whatever it did not join, stitching
     pour_rep = []
     targets, stitch = [], 5.0
@@ -239,9 +271,7 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
         if not targets:
             break
 
-    for _ in range(2):                         # signal vias a rip round left on one layer only
-        if _ops("clean", **{"in": str(cur), "out": str(cur), "keep_net": pour_net})["dangling_removed"] <= 0:
-            break
+    _clean(cur, pour_net)                      # stubs and one-layer vias a rip round left behind
     pcb_out.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(cur, pcb_out)
     if pro.exists():
@@ -255,6 +285,7 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
             "pour": pour_rep, "unconnected": len(unc),
             "unconnected_nets": dict(Counter(_net_of(p[0]) for p in unc)),
             "violations": dict(viol), "errors": len(errors), "pcb": str(pcb_out),
+            "current": current and current.get("nets"),
             "problem_points": sorted({(n, round(x, 2), round(y, 2)) for n, (x, y) in _problems(d, pour_net)})}
 
 

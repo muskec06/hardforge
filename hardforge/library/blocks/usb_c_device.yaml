@@ -4,6 +4,8 @@ description: >
   USB-C dişi konnektör, cihaz (sink) modu: CC1 ve CC2 ayrı ayrı 5.1 kΩ ile GND'ye. Ters takılabilirlik
   için A6/B6 (D+) ve A7/B7 (D-) birleştirilir. USBLC6-2SC6 D+/D- ve VBUS'u ESD'ye karşı korur.
   SBU kullanılmaz. Kalkan doğrudan GND.
+params:
+  i_vbus: {default: 500mA, doc: "VBUS'tan çekilen en yüksek akım (USB 2.0: 0.5 A; Type-C 5.1k ile 3 A'ya kadar)"}
 ports:
   VBUS: power_out
   GND: ground
@@ -21,6 +23,8 @@ nets:
   CC2: [J.B5, RCC2.1]
   DP: [J.A6, J.B6, ESD.1, ESD.6]
   DN: [J.A7, J.B7, ESD.3, ESD.4]
+currents:                 # A, en kötü sürekli akım → iz genişliği (IPC-2221, M3.4)
+  VBUS: "{i_vbus}"
 placement:
   - {rule: edge, part: J}
   - {rule: near, part: ESD, to: J.A6, max_mm: 4}

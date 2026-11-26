@@ -88,7 +88,10 @@ Montaj için LCSC numarası ve JLC açı düzeltmeleri henüz yok (uyarı olarak
 **M3.3 ✅ Yerleşim↔rota döngüsü** (`flow.run(route_rounds=1)`, `--route-rounds`): rota açık bağlantı/bakır hatası bırakırsa
 o ağın pad'ine sahip parçalar yalnız sorunlu kenardan şişirilir, kart yeniden yerleştirilip rotalanır; yalnız rota iyileşir ve
 inceleme kötüleşmezse tutulur. Kuralsız BM1 50×35: 3 açık → 0, inceleme 26/26.
-Kalan M3: kritik ağ kalitesi (buck döngüsü, USB çifti uzunluk/aralık), akıma göre iz genişliği (tasarımdan akım), LCSC eşleme + CPL açı tablosu; JLCPCB'ye gerçek yükleme testi (kullanıcı).
+**M3.4 ✅ Akıma göre iz genişliği**: bloklar ağ akımını bildirir (`currents:`), derleyici üst ağlara taşır, kart yazıcı IPC-2221
+(10 °C) genişliği desen sınıfından büyükse ağa özel sınıf açar. Rota dar yapılır, sonra izler yer olan her yerde hedefe genişletilir;
+pad boynu dışında dar kalan parça raporlanır. BM1: buck SW 1 A → 0.35 mm (önceden yanlışlıkla 0.2), +3V3 99 mm 0.5'e genişledi.
+Kalan M3: kritik ağ kalitesi (buck döngüsü, USB çifti uzunluk/aralık), LCSC eşleme + CPL açı tablosu; JLCPCB'ye gerçek yükleme testi (kullanıcı).
 
 ## M4 — Ürün
 KiCad IPC API ile canlı çalışma (açık editörde değişiklik), masaüstü sohbet paneli + hızlı eylemler

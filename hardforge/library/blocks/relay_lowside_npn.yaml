@@ -2,6 +2,7 @@ name: relay_lowside_npn
 title: NPN düşük taraf röle sürücü
 description: GPIO → baz direnci → MMBT3904 → röle bobini; bobine ters paralel flyback diyot.
 params:
+  i_contact: {default: 1, doc: "kontak akımı (A) — kart izlerini belirler"}
   r_base: {default: 1k}
 ports:
   CTRL: {type: signal}
@@ -24,6 +25,12 @@ nets:
   COM: [K.COM]
   NO: [K.NO]
   NC: [K.NC]
+currents:                 # A, en kötü sürekli akım → iz genişliği (IPC-2221, M3.4)
+  VCOIL: 0.1
+  COIL_LO: 0.1
+  COM: "{i_contact}"
+  NO: "{i_contact}"
+  NC: "{i_contact}"
 placement:
   - {rule: near, part: DF, to: K.A1, max_mm: 6}
   - {rule: near, part: Q, to: K.A2, max_mm: 10}

@@ -17,6 +17,7 @@ from hardforge.core import yamlio
 from pydantic import BaseModel, Field
 
 from hardforge.circuit.library import BlockDef, Library, PartDef, default_library
+from hardforge.calc.units import parse_value
 from hardforge.core.model import Board, Component, Net, PinRef, PinType
 from hardforge.eda.mcu_db import find_mcu
 
@@ -85,6 +86,7 @@ class CompiledDesign:
     pin_assignments: dict[str, str] = field(default_factory=dict)   # "mcu.@I2C1_SCL" -> "PB6"
     no_connects: list[str] = field(default_factory=list)            # "U3.3" pins to flag as NC
     calcs: dict[str, list[dict]] = field(default_factory=dict)      # instance -> calculator runs
+    net_currents: dict[str, float] = field(default_factory=dict)    # net -> worst-case current (A)
 
     @property
     def ok(self) -> bool:
@@ -120,6 +122,18 @@ def _render(text: str, params: dict[str, Any]) -> str:
     return _TPL.sub(sub, text)
 
 
+def _amps(s: str) -> float:
+    """A current: a value with units ("500mA") or plain arithmetic on rendered parameters
+    ("1*3.3/(6*0.85)"; each number may carry an SI suffix)."""
+    if not re.search(r"[*/()]|(?<=[\w.])(?<![eE])[+-]", s):
+        return parse_value(s)
+    toks = re.split(r"([+\-*/()])", s.replace(" ", ""))
+    expr = "".join(x if x in "+-*/()" else repr(parse_value(x)) for x in toks if x)
+    if not re.fullmatch(r"[\d.e+\-*/()]+", expr):
+        raise ValueError(s)
+    return float(eval(expr, {"__builtins__": {}}, {}))   # digits and operators only (checked above)
+
+
 def _truthy(s: str) -> bool:
     return s.strip().lower() not in ("", "0", "false", "no", "off", "none")
 
@@ -137,6 +151,7 @@ class Compiler:
         nets: dict[str, list[PinRef]] = {}
         # per instance: port -> list of PinRef (where the port lands inside the block)
         port_pins: dict[str, dict[str, list[PinRef]]] = {}
+        pin_current: dict[str, float] = {}                 # "U1.3" -> A (block `currents:`)
         port_internal_net: dict[str, dict[str, str]] = {}
         exposed: dict[str, dict[str, PinRef]] = {}
         mcu_part: dict[str, PartDef] = {}
@@ -197,6 +212,19 @@ class Compiler:
                     nets.setdefault(gname, []).extend(pins)
                     if nname in blk.keep_exposed:
                         port_internal_net[inst_id][nname] = gname
+
+            for raw_name, amps in blk.currents.items():
+                nname = _render(raw_name, params)
+                try:
+                    i_a = _amps(_render(str(amps), params))
+                except (ValueError, TypeError):
+                    issues.append(CompileIssue("error", f"{path}.currents.{nname}", f"not a current: {amps!r}"))
+                    continue
+                pins = port_pins[inst_id].get(nname) or nets.get(f"/{inst_id}/{nname}") or []
+                if not pins:
+                    issues.append(CompileIssue("warning", f"{path}.currents.{nname}", "no such net in the block"))
+                for pr in pins:
+                    pin_current[pr.key] = max(pin_current.get(pr.key, 0.0), i_a)
 
             # exposed pins (e.g. MCU GPIOs) become ports
             exposed[inst_id] = {}
@@ -296,6 +324,9 @@ class Compiler:
             if pins:
                 uniq = list({p.key: p for p in pins}.values())
                 board.nets[name] = Net(name=name, nodes=uniq)
+                amps = max((pin_current.get(p.key, 0.0) for p in uniq), default=0.0)
+                if amps > 0:
+                    out.net_currents[name] = amps
         if strict and not out.ok:
             raise CompileError(issues)
         return out

@@ -92,10 +92,10 @@ def test_bad_param_choice(design):
 
 def test_unknown_param_and_port(design):
     def f(d):
-        d.blocks["ldo"].params["iout"] = "1A"
+        d.blocks["ldo"].params["vdrop"] = "1V"
         d.connections["X"] = ["led.PWM"]
     paths = [p for p, _ in errors(mutate(design, f))]
-    assert paths == ["blocks.ldo.params.iout", "connections.X[0]"]
+    assert paths == ["blocks.ldo.params.vdrop", "connections.X[0]"]
 
 
 def test_required_port_unbound(design):

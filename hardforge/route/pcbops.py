@@ -12,6 +12,8 @@ ops:
   ripup    in, out, nets, points, radius, keep             remove unlocked copper near failures
   clean    in, out                                        remove dangling track ends
   lock     in, out                                        mark every track/via locked (fixed for the next pass)
+  widen    in, out, widths, clearance, edge, keepouts      widen tracks of high-current nets where they
+                                                         clear other copper (necks at fine pads stay)
 Prints one JSON line with the result.
 """
 from __future__ import annotations
@@ -80,10 +82,12 @@ def _split_class(dsn: str, nets: list[str], name: str) -> str:
     return text
 
 
-def _neckdown(dsn: str, b, min_width: float, clearance: float = 0.2) -> dict:
+def _neckdown(dsn: str, b, min_width: float, clearance: float = 0.2, route_width: float | None = None) -> dict:
     """A trace must reach the centre of every pad of its net without touching the neighbour
     pads. Per class, cap the trace width at 2 * (gap - clearance), where gap is the distance
-    from a pad's centre to the nearest other-net pad edge of the same footprint."""
+    from a pad's centre to the nearest other-net pad edge of the same footprint.
+    Current classes (HF_I*) are routed at `route_width` and widened after routing (op widen):
+    a wide class makes Freerouting give up on neighbouring nets."""
     minor: dict[str, float] = {}
     for fp in b.GetFootprints():
         pads = [p for p in fp.Pads() if p.GetDrillSizeX() == 0]
@@ -107,6 +111,8 @@ def _neckdown(dsn: str, b, min_width: float, clearance: float = 0.2) -> dict:
         head = blk[:re.search(r"\n\s*\((circuit|rule)", blk).start()]
         nets = [n.strip('"') for n in re.findall(r'"[^"]*"|[^\s()]+', head)[2:]]
         cap = min([minor.get(n, 99.0) for n in nets] or [99.0])
+        if route_width and re.match(r"\(class HF_I", blk):
+            cap = min(cap, route_width)
         w = re.search(r"\(width ([\d.]+)\)", blk)
         if not w:
             return blk
@@ -139,7 +145,7 @@ def prepare(a):
         _split_class(a["dsn"], [a["pour_net"]], "HF_POUR")
     if a.get("critical"):
         _split_class(a["dsn"], a["critical"], "HF_CRIT")
-    necked = _neckdown(a["dsn"], b, float(a.get("min_width", 0.15)))
+    necked = _neckdown(a["dsn"], b, float(a.get("min_width", 0.15)), route_width=a.get("route_width"))
     classes = re.findall(r"\(class (\S+)", open(a["dsn"]).read())
     return {"ok": bool(ok), "classes": classes, "necked": necked}
 
@@ -160,13 +166,13 @@ def do_import(a):
 def clean(a):
     """One cleaning round in its own process (see _clean_dangling); saves only on a change."""
     b = pcbnew.LoadBoard(a["in"])
-    n = _clean_dangling(b, a.get("keep_net"))
+    n, uuids = _clean_dangling(b, a.get("keep_net"), a.get("only"))
     if n > 0:
         b.Save(a["out"])
-    return {"ok": n >= 0, "dangling_removed": n}
+    return {"ok": n >= 0, "dangling_removed": n, "candidates": uuids}
 
 
-def _clean_dangling(b, keep_net: str | None = None) -> int:
+def _clean_dangling(b, keep_net: str | None = None, only: list | None = None) -> tuple[int, list[str]]:
     """One round of removing track segments with a dangling end (left by rip-up and
     Freerouting). Returns the number removed, or -1 when that would open a connection (the
     board must then not be saved). One round per process: pcbnew's SWIG proxies corrupt after
@@ -176,10 +182,13 @@ def _clean_dangling(b, keep_net: str | None = None) -> int:
     base = conn.GetUnconnectedCount(True)
     cands = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_TRACE_T and conn.TestTrackEndpointDangling(t, False)]
     cands += _dangling_vias(b, {str(t.m_Uuid.AsString()) for t in cands}, keep_net)
+    if only is not None:                        # retry a subset after a round that opened a connection
+        cands = [t for t in cands if str(t.m_Uuid.AsString()) in set(only)]
+    uuids = [str(t.m_Uuid.AsString()) for t in cands]
     for t in cands:
         b.Remove(t)
     b.BuildConnectivity()
-    return -1 if b.GetConnectivity().GetUnconnectedCount(True) > base else len(cands)
+    return (-1 if b.GetConnectivity().GetUnconnectedCount(True) > base else len(cands)), uuids
 
 
 def _dangling_vias(b, removed: set, keep_net: str | None = None) -> list:
@@ -511,7 +520,73 @@ def ripup(a):
     return {"ok": True, "removed": removed, "nets": sorted(touched)}
 
 
-OPS = {"clean": clean, "ripup": ripup, "prepare": prepare, "import": do_import, "pour": pour, "lock": lock}
+def widen(a):
+    """Routing runs high-current nets at their neck width (the DSN class width is capped by the
+    finest pad pitch they meet). Here every segment of such a net is widened to the width its
+    current needs, or as far towards it as other-net copper, keep-outs and the board edge allow.
+    Segments next to fine-pitch pads stay narrow: those are short necks. Reports, per net, the
+    total and longest length still narrower than needed."""
+    b = pcbnew.LoadBoard(a["in"])
+    clearance = float(a.get("clearance", 0.2))
+    edge = float(a.get("edge", 0.3))
+    rects = [tuple(r) for r in (a.get("keepouts") or [])]
+    bb = b.GetBoardEdgesBoundingBox()
+    bx0, by0, bx1, by1 = (pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom()))
+    others = [p for p in b.GetPads()] + [t for t in b.GetTracks()]
+    report, changed = {}, 0
+    for name, wt in sorted(a["widths"].items()):
+        target, need = (wt["target"], wt["need"]) if isinstance(wt, dict) else (wt, wt)
+        net = b.FindNet(name)
+        if net is None:
+            continue
+        code = net.GetNetCode()
+        segs = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_TRACE_T and t.GetNetCode() == code]
+        narrow, longest, total = 0.0, 0.0, 0.0
+        for s in segs:
+            w0 = pcbnew.ToMM(s.GetWidth())
+            length = pcbnew.ToMM(s.GetLength())
+            total += length
+            w = w0
+            if w0 + 1e-6 < target:
+                layer = s.GetLayer()
+                cands = [o for o in others if o.GetNetCode() != code and o.IsOnLayer(layer)]
+                w = target
+                while w > w0 + 1e-6:
+                    s.SetWidth(MM(w))
+                    if _fits(s, layer, cands, clearance, (bx0, by0, bx1, by1), edge, rects):
+                        break
+                    w = round(w - 0.05, 3)
+                if w <= w0 + 1e-6:
+                    s.SetWidth(MM(w0))
+                    w = w0
+                else:
+                    changed += 1
+                if w + 1e-6 < need:
+                    narrow += length
+                    longest = max(longest, length)
+        report[name] = {"target_mm": target, "need_mm": need, "length_mm": round(total, 2), "narrow_mm": round(narrow, 2),
+                        "longest_narrow_mm": round(longest, 2)}
+    if changed:
+        if any(not z.GetIsRuleArea() for z in b.Zones()):
+            _fill(b)                            # a pour already on the board follows the wider copper
+        b.Save(a["out"])
+    return {"ok": True, "widened": changed, "nets": report}
+
+
+def _fits(s, layer, cands, clearance, box, edge, rects) -> bool:
+    x0, y0, x1, y1 = box
+    hw = pcbnew.ToMM(s.GetWidth()) / 2
+    for pt in (s.GetStart(), s.GetEnd()):
+        x, y = pcbnew.ToMM(pt.x), pcbnew.ToMM(pt.y)
+        if not (x0 + edge + hw <= x <= x1 - edge - hw and y0 + edge + hw <= y <= y1 - edge - hw):
+            return False
+        if _in_rects(x, y, rects, hw + clearance):
+            return False
+    shape = s.GetEffectiveShape(layer)
+    return not any(shape.Collide(o.GetEffectiveShape(layer), MM(clearance)) for o in cands)
+
+
+OPS = {"widen": widen, "clean": clean, "ripup": ripup, "prepare": prepare, "import": do_import, "pour": pour, "lock": lock}
 
 if __name__ == "__main__":
     print(json.dumps(OPS[sys.argv[1]](json.loads(sys.argv[2]))), flush=True)
