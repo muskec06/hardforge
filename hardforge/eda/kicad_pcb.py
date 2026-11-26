@@ -385,6 +385,58 @@ class PcbWriter:
         self.hidden_refs = sorted(r for r, v in out.items() if v is None)
         return out
 
+    SILK_EDGE = 0.1          # silkscreen kept this far inside the board outline
+
+    def _clip_silk(self, item: list, p: Placed) -> list[list]:
+        """Silkscreen of a footprint that overhangs the board edge (connectors, RF modules) is cut
+        at the outline instead of being plotted off-board (KiCad: silk_edge_clearance): lines and
+        rectangle sides are clipped, other shapes are dropped when any point leaves the board."""
+        from hardforge.place.engine import rot_pt
+        W, H = self.size
+        m = self.SILK_EDGE
+        box = (m, m, W - m, H - m)
+        r = int(p.rot)
+
+        def to_board(x, y):
+            dx, dy = rot_pt(x, y, r)
+            return p.x + dx, p.y + dy
+
+        def to_local(bx, by):
+            return rot_pt(bx - p.x, by - p.y, (360 - r) % 360)
+
+        def inside(x, y):
+            return box[0] - 1e-6 <= x <= box[2] + 1e-6 and box[1] - 1e-6 <= y <= box[3] + 1e-6
+
+        tag = str(item[0])
+        if tag in ("fp_line", "fp_rect"):
+            s, e = S.child(item, "start"), S.child(item, "end")
+            x0, y0, x1, y1 = float(s[1]), float(s[2]), float(e[1]), float(e[2])
+            segs = [(x0, y0, x1, y1)] if tag == "fp_line" else \
+                [(x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)]
+            if all(inside(*to_board(a, b)) and inside(*to_board(c, d)) for a, b, c, d in segs):
+                return [item]                    # on the board: untouched (no library mismatch)
+            out = []
+            for a, b, c, d in segs:
+                pa, pb = to_board(a, b), to_board(c, d)
+                cl = _clip_segment(pa, pb, box)
+                if cl is None:
+                    continue
+                (la, lb), (lc, ld) = to_local(*cl[0]), to_local(*cl[1])
+                keep = [c2 for c2 in item[1:] if isinstance(c2, list) and str(c2[0]) in ("stroke", "layer")]
+                out.append([Sym("fp_line"), [Sym("start"), _f(la), _f(lb)], [Sym("end"), _f(lc), _f(ld)], *keep])
+            return out
+        pts = []
+
+        def walk(n):
+            for c in n:
+                if isinstance(c, list) and c:
+                    if str(c[0]) in ("xy", "start", "end", "mid", "center") and len(c) >= 3:
+                        pts.append(to_board(float(c[1]), float(c[2])))
+                    else:
+                        walk(c)
+        walk(item)
+        return [item] if all(inside(*q) for q in pts) else []
+
     @staticmethod
     def _zone_to_board(node, p: Placed) -> None:
         """Footprint zones (e.g. an RF module's antenna keep-out) are stored in board
@@ -431,6 +483,13 @@ class PcbWriter:
                     at[3:] = [_f((ang + p.rot) % 360)]
             if tag == "zone":
                 self._zone_to_board(item, p)
+            if tag in ("fp_line", "fp_rect", "fp_poly", "fp_arc", "fp_circle") and \
+                    S.value(item, "layer") in ("F.SilkS", "B.SilkS"):
+                for piece in self._clip_silk(item, p):
+                    if S.child(piece, "uuid") is None:
+                        piece.append([Sym("uuid"), _uid("fpitem", p.ref, tag, str(len(body)))])
+                    body.append(piece)
+                continue
             if tag == "pad":
                 self._adapt_pad(p.ref, item)
                 net = self.pin_net.get((p.ref, str(item[1])))
@@ -605,6 +664,28 @@ class PcbWriter:
         return PcbResult(path, pro, self.size, len(self.placed), len(self.net_ids), self.fits,
                          self.courtyard_area / (w * h), self.warnings, self.adaptations, self._placement_report(),
                          currents=self.current_classes())
+
+
+def _clip_segment(a, b, box):
+    """Liang–Barsky: the part of segment a→b inside box (x0, y0, x1, y1), or None."""
+    (x0, y0), (x1, y1) = a, b
+    dx, dy = x1 - x0, y1 - y0
+    t0, t1 = 0.0, 1.0
+    for pv, qv in ((-dx, x0 - box[0]), (dx, box[2] - x0), (-dy, y0 - box[1]), (dy, box[3] - y0)):
+        if abs(pv) < 1e-12:
+            if qv < 0:
+                return None
+            continue
+        t = qv / pv
+        if pv < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return None
+    if (t1 - t0) * math.hypot(dx, dy) < 0.05:          # a sliver is not worth plotting
+        return None
+    return (x0 + t0 * dx, y0 + t0 * dy), (x0 + t1 * dx, y0 + t1 * dy)
 
 
 def _ref_key(ref: str):

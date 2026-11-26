@@ -81,6 +81,9 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   @FUNC listesi), hf_check_design, hf_submit_design (derlenmezse araç hatası, yazılmaz), hf_propose_block (doğrulanır,
   <out>/proposed_blocks/ altına onaya). Testler sahte istemciyle (tests/test_architect.py). Gerçek API ile henüz denenmedi:
   oturumda kimlik bilgisi yok (ANTHROPIC_API_KEY ya da `ant auth login`).
+- Silk: kart kenarından taşan footprint'lerin (konnektör, RF modül) silk çizgileri/dikdörtgen kenarları kenardan 0.1 mm içeride
+  kırpılır (PcbWriter._clip_silk, Liang–Barsky), dışarıda kalan poligon/yay düşer. BM1 DRC: silk_edge_clearance 6 → 0,
+  lib_footprint_mismatch 1 → 3 (J1, J2 silk'i kütüphaneden farklı; beklenen).
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC eşleme (JLC montajı), CPL açı düzeltme tablosu (M3 kalanı);
   2) aday seçiminde RUDY (ucuz sıkışıklık); 3) kalan kural tipleri (diff pair uzunluk/aralık,
   kristal, termal, yükseklik); 4) M1.5 Mimar'ı gerçek API ile dene + istem ayarı (değerlendirme seti); 5) ECO kalitesi (kenar değişikliğinde yerel başarı).

@@ -28,3 +28,14 @@ def test_drill_hits_and_tools(tmp_path):
                  "T2\nX20.0Y-6.0G85X21.0Y-6.0\nM30\n")
     hits, tools = fx._drill_hits([f])
     assert hits == 3 and tools == [0.3, 1.0]                  # the slot (X..G85X..) counts once
+
+
+def test_silk_segment_clipped_at_board_edge():
+    import pytest
+    from hardforge.eda.kicad_pcb import _clip_segment
+    box = (0.1, 0.1, 49.9, 34.9)
+    a, b = _clip_segment((-3.0, 10.0), (5.0, 10.0), box)          # crosses the left edge
+    assert a == pytest.approx((0.1, 10.0)) and b == pytest.approx((5.0, 10.0))
+    assert _clip_segment((-3.0, 10.0), (-1.0, 12.0), box) is None  # fully off the board
+    assert _clip_segment((1.0, 1.0), (2.0, 2.0), box) == ((1.0, 1.0), (2.0, 2.0))
+    assert _clip_segment((-1.0, 0.0), (0.12, 0.0), box) is None    # misses the box
