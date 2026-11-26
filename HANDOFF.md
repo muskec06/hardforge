@@ -75,6 +75,12 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   önce ~115k) ve yer bulunamayan parça sonraki turlarda aranmaz. 44×31 tek tohum: legalise 256 s → 30 s. BM1 50×35 8 tohum
   54 → 48 s, HPWL 324 → 307, inceleme 26/26; 48×34 (sınır) 66 s'de failed. 3 mm'den sonra seyreltmek (1 s) şişirilmiş
   ESP32'nin dar boşluğunu kaçırıp onarım turunu bozuyordu (test_flow).
+- M1.5 agent/architect.py (`hardforge architect "<istek>" -o x.design.yaml [--pcb [--route]]`, ekstra `pip install .[ai]`):
+  Claude Messages API, manuel araç döngüsü (claude-opus-5-5, adaptive thinking, effort high, strict araçlar, server-side
+  fallbacks "default", sistem istemi önbellekli, geçmiş yalnız eklenir). Araçlar: hf_list_blocks, hf_block_info (MCU pinleri +
+  @FUNC listesi), hf_check_design, hf_submit_design (derlenmezse araç hatası, yazılmaz), hf_propose_block (doğrulanır,
+  <out>/proposed_blocks/ altına onaya). Testler sahte istemciyle (tests/test_architect.py). Gerçek API ile henüz denenmedi:
+  oturumda kimlik bilgisi yok (ANTHROPIC_API_KEY ya da `ant auth login`).
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC eşleme (JLC montajı), CPL açı düzeltme tablosu (M3 kalanı);
   2) aday seçiminde RUDY (ucuz sıkışıklık); 3) kalan kural tipleri (diff pair uzunluk/aralık,
-  kristal, termal, yükseklik); 4) M1.5 AI Mimar döngüsü (Anthropic API, place_tools ile); 5) ECO kalitesi (kenar değişikliğinde yerel başarı).
+  kristal, termal, yükseklik); 4) M1.5 Mimar'ı gerçek API ile dene + istem ayarı (değerlendirme seti); 5) ECO kalitesi (kenar değişikliğinde yerel başarı).

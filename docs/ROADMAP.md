@@ -44,7 +44,7 @@ yerleşimi zayıf (bkz. `docs/benchmarks/BM1_esp32s3_can.md`). **Farkımız yerl
 | M1.2 ✅ | `.kicad_sch` yazıcı: blok bazlı bölgeler, net etiketleri, güç sembolleri, no-connect bayrakları, notlar (ör. OBD2 pin notu); geri okuma eşlik testi |
 | M1.3 ✅ | BM1 blokları: ESP32-S3 modül + BOOT/EN, CP2104 + otomatik programlama (2× MMBT3904), USB-C + CC 5.1k + ESD, LMR36510 buck (FB hesaplı), giriş koruma (sigorta + Schottky + TVS), SN65HVD230 + jumper'lı 120 Ω + NUP2105L, klemens, LED |
 | M1.4 ✅ | Hesaplayıcılar (`hardforge/calc`): buck FB/indüktör/aşama kontrolü, LED direnci, iz genişliği (IPC-2221; IPC-2152 düzeltmeleri katman yığını gelince, M2). Bloklarda `calc:` + `auto` parametre |
-| M1.5 | AI Mimar (Anthropic API, araç çağrıları): prompt → tasarım IR → derleme/kontrol hatası → onarım döngüsü; eksik blok için datasheet'ten blok önerisi (onaya düşer) |
+| M1.5 🟡 | AI Mimar (Anthropic API, araç çağrıları): prompt → tasarım IR → derleme/kontrol hatası → onarım döngüsü; eksik blok için datasheet'ten blok önerisi (onaya düşer). **Kod + sahte istemci testleri hazır** (`hardforge architect`); gerçek API denemesi ve istem değerlendirmesi bekliyor |
 | M1.6 | BOM: MPN + LCSC/JLC kodu + stok (Vector'ün eksiği) |
 | M1.7 | MCP sunucusu + CLI: `design`, `compile`, `schematic`, `check`, `bom` |
 | ✔ | **BM1 şema karşılaştırması** (BM1 tablosundaki tüm alt sistemler) |

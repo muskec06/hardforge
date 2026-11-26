@@ -335,6 +335,31 @@ def cmd_fab(args) -> int:
     return {"ok": 0, "needs_attention": 0}.get(rep["status"], 1)
 
 
+def cmd_architect(args) -> int:
+    from hardforge.agent.architect import Architect
+    req = args.request if args.request != "-" else sys.stdin.read()
+    out = Path(args.out)
+    log = (lambda turn, tool, err: print(f"  tur {turn}: {tool}{' ✘' if err else ''}", file=sys.stderr)) \
+        if not args.json else None
+    try:
+        res = Architect(out, model=args.model, effort=args.effort, log=log).run(req)
+    except Exception as e:                     # missing SDK / credentials
+        print(f"hata: {type(e).__name__}: {e}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(vars(res), ensure_ascii=False, indent=1))
+    else:
+        print(f"{'✔' if res.status == 'ok' else '✘'} mimar: {res.status} — {res.turns} tur, {res.checks} kontrol"
+              + (f", tasarım {res.design_path}" if res.design_path else "") + (f" — {res.error}" if res.error else ""))
+        for pr in res.proposals:
+            print(f"  ▲ blok önerisi (onay bekliyor): {pr}")
+        if res.summary:
+            print(res.summary)
+    if res.status == "ok" and args.pcb:
+        return main(["pcb", res.design_path, *(["--route"] if args.route else [])])
+    return 0 if res.status == "ok" else 1
+
+
 def cmd_libcheck(args) -> int:
     from hardforge.circuit.library import default_library
     from hardforge.eda.kicad_lib import footprint_dir, symbol_dir, validate_library
@@ -471,6 +496,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=lambda a: __import__("hardforge.agent.mcp_server", fromlist=["serve"]).serve())
     p = sub.add_parser("route-install", help="Freerouting 1.9.0'ı indir (~5 MB, Java 17+ gerekir)")
     p.set_defaults(fn=lambda a: __import__("hardforge.route.freeroute", fromlist=["install"]).install())
+    p = sub.add_parser("architect", help="doğal dil isteği → tasarım YAML (AI Mimar, Claude API; derleme/onarım döngüsü)")
+    p.add_argument("request", help="istek metni ('-' = stdin)")
+    p.add_argument("-o", "--out", required=True, help="yazılacak *.design.yaml")
+    p.add_argument("--model", default="claude-opus-5-5")
+    p.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"])
+    p.add_argument("--pcb", action="store_true", help="tasarım hazırsa şema + kart da üret")
+    p.add_argument("--route", action="store_true", help="--pcb ile: rotala ve üretim çıktısı çıkar")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_architect)
     p = sub.add_parser("fab", help="rotalı karttan Gerber+delik (zip), JLCPCB BOM ve CPL + kabul kontrolü")
     p.add_argument("pcb", help="*.routed.kicad_pcb")
     p.add_argument("-o", "--out", help="çıktı klasörü (varsayılan: kartın yanında fab/)")

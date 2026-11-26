@@ -1,0 +1,74 @@
+"""M1.5 AI Architect loop with a scripted client (no API key needed)."""
+from types import SimpleNamespace as NS
+
+import yaml
+
+from hardforge.agent.architect import TOOLS, Architect
+
+GOOD = open("examples/bm1_esp32s3_can/design/bm1.design.yaml").read()
+BAD = GOOD.replace("block: buck_lmr36510", "block: buck_lmr9999")
+
+
+def _resp(content, stop="tool_use"):
+    return NS(content=content, stop_reason=stop,
+              usage=NS(input_tokens=10, output_tokens=5, cache_read_input_tokens=0))
+
+
+def _call(i, tool, **inp):
+    return NS(type="tool_use", id=f"t{i}", name=tool, input=inp)
+
+
+class Scripted:
+    """Replays responses; records each request so the test can see the tool results."""
+    def __init__(self, responses):
+        self.responses, self.requests = list(responses), []
+        self.beta = NS(messages=NS(create=self.create))
+
+    def create(self, **kw):
+        self.requests.append({**kw, "messages": list(kw["messages"])})   # snapshot: the loop appends
+        return self.responses.pop(0)
+
+
+def test_loop_checks_repairs_and_gates_submission(tmp_path):
+    first = _resp([_call(1, "hf_list_blocks"), _call(2, "hf_block_info", name="buck_lmr36510")])
+    first_content = first.content
+    client = Scripted([
+        first,
+        _resp([_call(3, "hf_submit_design", yaml=BAD)]),            # refused: does not compile
+        _resp([_call(4, "hf_check_design", yaml=GOOD)]),
+        _resp([_call(5, "hf_submit_design", yaml=GOOD)]),
+        _resp([NS(type="text", text="BM1: buck 3.3 V 1 A; assumed 12 V battery.")], stop="end_turn"),
+    ])
+    out = tmp_path / "x.design.yaml"
+    res = Architect(out, client=client).run("ESP32-S3 CAN adapter for a car")
+    assert res.status == "ok" and res.design_path == str(out) and res.turns == 5 and res.checks == 3
+    assert yaml.safe_load(out.read_text())["name"] == "bm1_esp32s3_can"
+    assert "assumed 12 V" in res.summary
+    # the refused submission came back as a tool error naming the unknown block
+    refused = client.requests[2]["messages"][-1]["content"][0]
+    assert refused["is_error"] and "buck_lmr9999" in refused["content"]
+    # request shape: tools strict, adaptive thinking, server-side fallbacks, cached system prompt
+    kw = client.requests[0]
+    assert kw["model"] == "claude-opus-5-5" and kw["thinking"] == {"type": "adaptive"}
+    assert kw["fallbacks"] == "default" and kw["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert all(t["strict"] and not t["input_schema"]["additionalProperties"] for t in TOOLS)
+    # history is append-only: the assistant turn goes back unchanged (thinking blocks included)
+    assert client.requests[1]["messages"][1]["content"] is first_content
+
+
+def test_finishing_without_a_valid_design_fails(tmp_path):
+    client = Scripted([_resp([NS(type="text", text="done")], stop="end_turn")])
+    res = Architect(tmp_path / "x.design.yaml", client=client).run("anything")
+    assert res.status == "failed" and "without submitting" in res.error and not (tmp_path / "x.design.yaml").exists()
+
+
+def test_refusal_and_block_proposal(tmp_path):
+    blk = "name: hx711_loadcell\ntitle: HX711\nports: {VDD: power_in, GND: ground}\nparts: {}\n"
+    client = Scripted([
+        _resp([_call(1, "hf_propose_block", yaml=blk, why="no load-cell ADC block")]),
+        _resp([], stop="refusal"),
+    ])
+    a = Architect(tmp_path / "x.design.yaml", client=client)
+    res = a.run("scale")
+    assert res.status == "failed" and "declined" in res.error
+    assert res.proposals and (tmp_path / "proposed_blocks" / "hx711_loadcell.yaml").exists()
