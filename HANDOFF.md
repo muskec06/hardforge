@@ -117,6 +117,8 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   Termostat: açık 3 → 0, DRC hata 0, 69 s; BM1 testleri geçiyor. Kurtarma da rip turları gibi önce sökülen ağları rotalayıp
   kilitler. BM1'de D3.2 (USB ESD) adacığı 2 koşuda kurtarılamadı ([1,0]→[1,0], geri alındı). Freerouting koşudan koşuya
   değişken: aynı kodla termostat bir koşuda 3 açık, diğerinde 0; BM1 oturum başı kodla da 1 açık (USB_DP) verdi.
+  4 varyant (+passes 30/rip_radius 3.5) denendi: BM1 0 açık/172 s, termostat 1 açık/135 s (2 varyantta ~70–100 s) → geri
+  alındı (kazanç belirsiz, süre 1.7×). Değişkenliği ölçmek için çok koşulu bir ölçüm betiği gerekir.
 - M1.5 değerlendirme seti: evals/architect_cases.yaml (5 vaka: termostat, 12V CAN düğümü, HSE kristal, kütüphane dışı
   BME280 → blok önerisi beklenir, 4 montaj deliği) + agent/evals.py (derlenir mi, beklenen/yasak bloklar, parametre
   [birimli sayısal eşitlik, blok varsayılanı dahil], adet, ağ sayısı, öneri). `hardforge architect-eval [--only id]`.
