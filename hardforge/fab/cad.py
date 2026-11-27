@@ -33,6 +33,36 @@ def _can_render() -> bool:
     return bool(os.environ.get("DISPLAY")) or shutil.which("xvfb-run") is not None
 
 
+def tint_glb(path: Path, rgb=(0.13, 0.13, 0.14)) -> int:
+    """KiCad's GLB leaves 3D-model bodies without a material (web viewers draw them white). Give those
+    primitives a matte dark plastic; returns how many were tinted."""
+    import json
+    import struct
+    data = Path(path).read_bytes()
+    if data[:4] != b"glTF":
+        return 0
+    jlen = struct.unpack("<I", data[12:16])[0]
+    doc = json.loads(data[20:20 + jlen])
+    rest = data[20 + jlen:]
+    mats = doc.setdefault("materials", [])
+    idx = len(mats)
+    mats.append({"name": "hf_body", "pbrMetallicRoughness": {"baseColorFactor": [*rgb, 1.0], "metallicFactor": 0.0,
+                                                             "roughnessFactor": 0.7}, "doubleSided": True})
+    n = 0
+    for m in doc.get("meshes", []):
+        for prim in m.get("primitives", []):
+            if "material" not in prim:
+                prim["material"] = idx
+                n += 1
+    if not n:
+        return 0
+    js = json.dumps(doc, separators=(",", ":")).encode()
+    js += b" " * ((4 - len(js) % 4) % 4)                 # chunks are 4-byte aligned (JSON pads with spaces)
+    body = struct.pack("<I", len(js)) + b"JSON" + js + rest
+    Path(path).write_bytes(b"glTF" + struct.pack("<II", 2, 12 + len(body)) + body)
+    return n
+
+
 def package(pcb: Path, sch: Path, out_dir: Path, name: str | None = None, renders: bool = True) -> dict:
     """Write <out_dir>/<name>-cad/ and <out_dir>/<name>-cad.zip from a routed board and its schematic."""
     pcb, sch, out_dir = Path(pcb), Path(sch), Path(out_dir)
@@ -79,6 +109,11 @@ def package(pcb: Path, sch: Path, out_dir: Path, name: str | None = None, render
     glb = dirs["3d"] / f"{name}.glb"
     run("glb", glb, "pcb", "export", "glb", "--subst-models", "--include-tracks", "--include-pads",
         "--include-zones", "--include-silkscreen", "--include-soldermask", "--force", "-o", str(glb), str(board))
+    if glb.exists():
+        try:
+            tint_glb(glb)
+        except Exception as e:                       # cosmetic: the file is still valid without it
+            warnings.append({"type": "GLB_TINT", "detail": str(e)})
     if renders and _can_render():
         for side, rot in RENDER_VIEWS.items():
             png = dirs["3d"] / f"{name}-{side}.png"

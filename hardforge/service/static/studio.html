@@ -20,6 +20,7 @@
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:13.5px/1.5 var(--sans);display:grid;grid-template-rows:48px 1fr;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--ink);text-decoration:none}a > button{color:var(--ink)}
 button{background:var(--panel2);border:1px solid var(--rule);padding:6px 11px;border-radius:4px;cursor:pointer}
 button:hover{border-color:var(--muted)}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
@@ -59,6 +60,7 @@ aside,section{min-height:0}
 #chatin{min-height:64px;resize:vertical}
 
 .center{display:grid;grid-template-rows:minmax(0,1.35fr) minmax(0,1fr);min-height:0}
+.center.pcbmode{grid-template-rows:minmax(0,1fr)}.center.pcbmode > .pane:nth-child(2){display:none}
 .pane{position:relative;min-height:0;border-bottom:1px solid var(--rule)}
 .pane .bar{position:absolute;top:8px;left:10px;right:10px;display:flex;gap:6px;align-items:center;z-index:2;pointer-events:none}
 .pane .bar > *{pointer-events:auto}
@@ -96,8 +98,8 @@ td{padding:3px 0;vertical-align:top} td:last-child{text-align:right;font-family:
 #pcb{position:absolute;inset:40px 0 0 0;display:flex;flex-direction:column;background:var(--bg)}
 .pcbbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--rule)}
 .pcbbody{flex:1;min-height:0;overflow:auto;padding:12px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-content:start}
-.pcbbody .empty{grid-column:1/-1}
-.pcbbody figure{margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.pcbbody .empty{grid-column:1/-1;position:static;inset:auto;display:block;padding:40px 20px;text-align:center}
+.pcbbody figure{align-self:start;margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
 .pcbbody figure img{width:100%;display:block;background:#fff}
 .pcbbody figcaption{font:500 11px var(--mono);color:var(--muted);padding:6px 8px}
 .pcbbody model-viewer{width:100%;height:340px;background:radial-gradient(circle at 50% 40%,#22302a,#0f1512)}
@@ -455,6 +457,7 @@ function setTab(t) {
   S.tab = t;
   $("tabsch").classList.toggle("on", t === "sch"); $("tabpcb").classList.toggle("on", t === "pcb");
   $("pcb").hidden = t !== "pcb"; $("fit").hidden = t !== "sch";
+  document.querySelector(".center").classList.toggle("pcbmode", t === "pcb");
   if (t === "pcb" && S.view) loadBoard(S.view);
 }
 $("tabsch").onclick = () => setTab("sch");
@@ -492,12 +495,12 @@ function renderBoard(view, b) {
     ["Üretim", fab.status ? `<span class="${fab.status === "ok" ? "ok" : "warn"}">${esc(fab.status)}</span>${fab.outline_mm ? ` · ${fab.outline_mm.map(x => Math.round(x)).join("×")} mm` : ""}` : "—"],
   ];
   const sug = (sm.suggestions || []).slice(0, 4).map(x => `<div class="muted" style="font-size:12px">→ ${esc(typeof x === "string" ? x : x.message || JSON.stringify(x))}</div>`).join("");
-  const dl = b.files.filter(x => /\.(zip|kicad_pcb|step|glb)$/.test(x.path) && !/route_work/.test(x.path))
-    .map(x => `<a href="${fileUrl(b.job, x.path)}"><button>${esc(x.path.split("/").pop())}</button></a>`).join("");
+  const dl = b.files.filter(x => /^(fab\/)?[^/]+\.zip$/.test(x.path) || /^[^/]+\.routed\.kicad_pcb$/.test(x.path))
+    .map(x => `<a href="${fileUrl(b.job, x.path)}"><button>${/-cad\.zip$/.test(x.path) ? "CAD paketi (KiCad, STEP, GLB, PDF, ODB++, IPC-2581)" : /fab.*\.zip$/.test(x.path) ? "Üretim (Gerber, delik, BOM, CPL)" : /\.kicad_pcb$/.test(x.path) ? "Rotalı kart (.kicad_pcb)" : esc(x.path.split("/").pop())} · ${(x.bytes / 1048576).toFixed(1)} MB</button></a>`).join("");
   $("pcbbody").innerHTML =
     (pcbImg ? `<figure><img src="${fileUrl(b.job, pcbImg.path)}" alt="Kart görünümü"><figcaption>${esc(pcbImg.path)}</figcaption></figure>` : "") +
     `<div style="display:grid;gap:12px;align-content:start">` +
-    (glb ? `<figure><model-viewer src="${fileUrl(b.job, glb.path)}" camera-controls auto-rotate shadow-intensity="0.7" exposure="1.1" alt="Kartın 3D modeli"></model-viewer><figcaption>3D (GLB)</figcaption></figure>`
+    (glb ? `<figure><model-viewer src="${fileUrl(b.job, glb.path)}" camera-controls camera-orbit="25deg 55deg auto" auto-rotate shadow-intensity="0.7" exposure="1.1" alt="Kartın 3D modeli"></model-viewer><figcaption>3D (GLB)</figcaption></figure>`
          : top ? `<figure><img src="${fileUrl(b.job, top.path)}" alt="Üstten görünüm"><figcaption>üstten</figcaption></figure>` : "") +
     `<figure><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${sug}${dl ? `<div class="dl">${dl}</div>` : ""}</figure></div>` +
     (plImg && plImg !== pcbImg ? `<figure style="grid-column:1/-1"><img src="${fileUrl(b.job, plImg.path)}" alt="Yerleşim"><figcaption>yerleşim ve kurallar</figcaption></figure>` : "") +

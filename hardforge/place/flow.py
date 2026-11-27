@@ -227,6 +227,12 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
         report["route_repairs"] = route_repairs
         rt = routing
         if rt.get("pcb") and Path(rt["pcb"]).exists():
+            try:                                # routed copper view (both layers) for the result page
+                report["routed_svg"] = str(kicad_cli.export_pcb_svg(
+                    Path(rt["pcb"]), out_dir / f"{design.name}.routed.svg",
+                    layers="B.Cu,F.Cu,F.SilkS,Edge.Cuts"))
+            except Exception:
+                pass
             from hardforge.route import emc
             grounds = [n["name"] for n in sp["nets"] if n.get("kind") == "ground"]
             report["emc"] = emc.check(Path(rt["pcb"]), emc.critical_nets(sp, cd),

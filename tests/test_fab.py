@@ -64,3 +64,25 @@ def test_lcsc_map_fills_bom(tmp_path):
     by = {r["Designator"]: r["LCSC Part #"] for r in fx.bom(fps, tmp_path / "b.csv", lc)}
     assert by == {"R1": "C100001", "U1": "C100002", "C1": ""}
     assert fx.load_lcsc(tmp_path / "none.csv") == {}
+
+
+def test_tint_glb_gives_bodies_a_material(tmp_path):
+    import json
+    import struct
+    from hardforge.fab.cad import tint_glb
+    doc = {"asset": {"version": "2.0"}, "materials": [{"name": "pad"}],
+           "meshes": [{"primitives": [{"attributes": {}, "material": 0}, {"attributes": {}}]}]}
+    js = json.dumps(doc).encode()
+    js += b" " * ((4 - len(js) % 4) % 4)
+    binc = b"\0" * 8
+    body = struct.pack("<I", len(js)) + b"JSON" + js + struct.pack("<I", len(binc)) + b"BIN\0" + binc
+    p = tmp_path / "x.glb"
+    p.write_bytes(b"glTF" + struct.pack("<II", 2, 12 + len(body)) + body)
+    assert tint_glb(p) == 1
+    data = p.read_bytes()
+    jlen = struct.unpack("<I", data[12:16])[0]
+    out = json.loads(data[20:20 + jlen])
+    assert struct.unpack("<I", data[8:12])[0] == len(data) and jlen % 4 == 0
+    assert [pr.get("material") for pr in out["meshes"][0]["primitives"]] == [0, 1]
+    assert data[20 + jlen + 4:20 + jlen + 8] == b"BIN\0"
+    assert tint_glb(p) == 0
