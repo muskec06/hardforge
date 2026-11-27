@@ -44,7 +44,7 @@ yerleşimi zayıf (bkz. `docs/benchmarks/BM1_esp32s3_can.md`). **Farkımız yerl
 | M1.2 ✅ | `.kicad_sch` yazıcı: blok bazlı bölgeler, net etiketleri, güç sembolleri, no-connect bayrakları, notlar (ör. OBD2 pin notu); geri okuma eşlik testi |
 | M1.3 ✅ | BM1 blokları: ESP32-S3 modül + BOOT/EN, CP2104 + otomatik programlama (2× MMBT3904), USB-C + CC 5.1k + ESD, LMR36510 buck (FB hesaplı), giriş koruma (sigorta + Schottky + TVS), SN65HVD230 + jumper'lı 120 Ω + NUP2105L, klemens, LED |
 | M1.4 ✅ | Hesaplayıcılar (`hardforge/calc`): buck FB/indüktör/aşama kontrolü, LED direnci, iz genişliği (IPC-2221; IPC-2152 düzeltmeleri katman yığını gelince, M2). Bloklarda `calc:` + `auto` parametre |
-| M1.5 🟡 | AI Mimar (Anthropic API, araç çağrıları): prompt → tasarım IR → derleme/kontrol hatası → onarım döngüsü; eksik blok için datasheet'ten blok önerisi (onaya düşer). **Kod + sahte istemci testleri hazır** (`hardforge architect`); gerçek API denemesi ve istem değerlendirmesi bekliyor |
+| M1.5 🟡 | AI Mimar (Anthropic API, araç çağrıları): prompt → tasarım IR → derleme/kontrol hatası → onarım döngüsü; eksik blok için datasheet'ten blok önerisi (onaya düşer). **Kod + sahte istemci testleri + değerlendirme seti hazır** (`hardforge architect`, `architect-eval`); gerçek API koşusu bekliyor |
 | M1.6 | BOM: MPN + LCSC/JLC kodu + stok (Vector'ün eksiği) |
 | M1.7 | MCP sunucusu + CLI: `design`, `compile`, `schematic`, `check`, `bom` |
 | ✔ | **BM1 şema karşılaştırması** (BM1 tablosundaki tüm alt sistemler) |
@@ -84,7 +84,8 @@ diferansiyel önce, kilitli) seçenek; BM1'de sonucu kötüleştirdi, varsayıla
 **M3.2 ✅ Üretim çıktıları** (`hardforge/fab/export.py`, `hardforge fab`): rota temizse otomatik Gerber (9 katman, protel uzantı)
 + Excellon (PTH/NPTH) zip, JLCPCB BOM (değer+footprint+MPN gruplu) ve CPL. Kabul kontrolü üretilen dosyaları bağımsız okur
 (zorunlu katmanlar, Edge.Cuts ölçüsü, delik vuruşu = karttaki delik, min delik, BOM↔CPL, DRC/eşlik). BM1: 50×35, 107/107 delik.
-Montaj için LCSC numarası ve JLC açı düzeltmeleri henüz yok (uyarı olarak raporlanır).
+JLC açı düzeltme tablosu (fab/rotation.py) ve LCSC eşleme mekanizması (parça alanı + `<tasarım>.lcsc.csv`, eksikler
+`-lcsc-todo.csv`'ye) var; kütüphanede doğrulanmış LCSC numarası henüz yok.
 **M3.3 ✅ Yerleşim↔rota döngüsü** (`flow.run(route_rounds=1)`, `--route-rounds`): rota açık bağlantı/bakır hatası bırakırsa
 o ağın pad'ine sahip parçalar yalnız sorunlu kenardan şişirilir, kart yeniden yerleştirilip rotalanır; yalnız rota iyileşir ve
 inceleme kötüleşmezse tutulur. Kuralsız BM1 50×35: 3 açık → 0, inceleme 26/26.
@@ -93,7 +94,10 @@ inceleme kötüleşmezse tutulur. Kuralsız BM1 50×35: 3 açık → 0, inceleme
 pad boynu dışında dar kalan parça raporlanır. BM1: buck SW 1 A → 0.35 mm (önceden yanlışlıkla 0.2), +3V3 99 mm 0.5'e genişledi.
 **M3.5 ✅ Diferansiyel çift kalitesi** (`route/quality.py`): rotadan sonra çift uzunluk farkı ve via sayısı ölçülür; sınır aşılırsa
 çift koridoru sökülüp çift önce rotalanır. USB FS/LS varsayılan 20 mm, HS 3.8 mm (`max_skew_mm`). Menderes (uzunluk eşleme) yok.
-Kalan M3: buck döngüsü rota kalitesi, HS çift için menderes, LCSC eşleme + CPL açı tablosu; JLCPCB'ye gerçek yükleme testi (kullanıcı).
+**M3.6 ✅ Termal bakır**: `heat` kuralının copper_mm2'si (LDO) için tab ağında F.Cu zone; dolu alan raporlanır, rota bozulursa geri
+alınır. Yerleşimde `thermal` kuralı (ısıya duyarlı parça her ısı kaynağından ≥ dmin), RUDY ile tohum seçimi, kristal bloğu.
+Kalan M3: buck döngüsü rota kalitesi, HS çift için menderes, LQFP GND adacıkları, doğrulanmış LCSC verisi; JLCPCB'ye gerçek
+yükleme testi (kullanıcı).
 
 ## M4 — Ürün
 KiCad IPC API ile canlı çalışma (açık editörde değişiklik), masaüstü sohbet paneli + hızlı eylemler
