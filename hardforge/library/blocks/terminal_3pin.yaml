@@ -1,5 +1,5 @@
 name: terminal_3pin
-title: 3 pinli vidalı klemens (yük / şebeke tarafı)
+title: 3 pinli vidalı klemens (şebeke / röle kontağı, 3 mm açıklık)
 description: Röle COM/NO/NC çıkışları gibi yüksek akım/gerilim bağlantıları için. Kart kenarına yerleştirilir.
 ports:
   P1: {type: passive}

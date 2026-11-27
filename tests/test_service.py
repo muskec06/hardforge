@@ -121,3 +121,24 @@ def test_request_without_credentials_is_refused(tmp_path, monkeypatch):
     c = TestClient(create_app(tmp_path, auth=False, start_worker=False, warm=False))
     r = c.post("/api/jobs", json={"request": "bir kart"})
     assert r.status_code == 503 and "API" in r.json()["error"]
+
+
+def test_studio_board_job_linked_to_a_version(tmp_path):
+    app = create_app(tmp_path, runner=fake_runner, warm=False)
+    c = TestClient(app)
+    c.post("/api/register", json={"email": "b@b.co", "password": "longenough"})
+    c.post("/api/login", json={"email": "b@b.co", "password": "longenough"})
+    did = c.post("/api/designs", json={"name": "t", "design_yaml": GOOD}).json()["id"]
+    assert c.post(f"/api/designs/{did}/versions/1/board", json={"route": True}).status_code == 402    # free plan
+    r = c.post(f"/api/designs/{did}/versions/1/board", json={"route": False})
+    assert r.status_code == 201 and r.json()["n"] == 1
+    _wait(c, r.json()["job"])
+    boards = c.get(f"/api/designs/{did}/boards").json()["boards"]
+    assert boards[0]["status"] == "done" and boards[0]["route"] is False
+    assert [f["path"] for f in boards[0]["files"]] == ["fab/x-bom.csv"]
+    assert c.post(f"/api/designs/{did}/versions/9/board", json={}).status_code == 404
+    other = TestClient(app)
+    other.post("/api/register", json={"email": "z@z.co", "password": "longenough"})
+    other.post("/api/login", json={"email": "z@z.co", "password": "longenough"})
+    assert other.get(f"/api/designs/{did}/boards").status_code == 404
+    assert other.get(f"/api/jobs/{boards[0]['job']}").status_code == 404

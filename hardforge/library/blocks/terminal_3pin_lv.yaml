@@ -1,0 +1,17 @@
+name: terminal_3pin_lv
+title: 3 pinli saha klemensi (≤ 50 V, 3.5 mm)
+description: >
+  Düşük gerilim saha bağlantıları için: 24 V giriş/çıkış, RS-485 A/B/GND, CAN H/L/GND. 3.5 mm
+  adımlı, kart kenarına yerleştirilir. Şebeke ve röle kontakları için terminal_3pin kullanın.
+ports:
+  P1: {type: passive}
+  P2: {type: passive}
+  P3: {type: passive}
+parts:
+  J: {part: Screw_Terminal_01x03_3.5}
+nets:
+  P1: [J.Pin_1]
+  P2: [J.Pin_2]
+  P3: [J.Pin_3]
+placement:
+  - {rule: edge, part: J, prefer: any}

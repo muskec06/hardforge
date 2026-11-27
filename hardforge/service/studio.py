@@ -30,6 +30,9 @@ CREATE TABLE IF NOT EXISTS versions (
   design_id TEXT NOT NULL REFERENCES designs(id), n INTEGER NOT NULL, yaml TEXT NOT NULL,
   source TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created REAL NOT NULL, summary TEXT NOT NULL,
   PRIMARY KEY (design_id, n));
+CREATE TABLE IF NOT EXISTS boards (
+  design_id TEXT NOT NULL REFERENCES designs(id), n INTEGER NOT NULL, job_id TEXT NOT NULL PRIMARY KEY,
+  created REAL NOT NULL);
 """
 
 
@@ -266,6 +269,17 @@ class Studio:
                 "summary": json.loads(r["summary"])}
 
     # ---- fast lane
+    def add_board(self, did: str, n: int, job_id: str) -> None:
+        with self.lock:
+            self.db.execute("INSERT INTO boards (design_id, n, job_id, created) VALUES (?, ?, ?, ?)",
+                            (did, n, job_id, time.time()))
+            self.db.commit()
+
+    def boards(self, did: str) -> list[dict]:
+        rows = self.db.execute("SELECT n, job_id, created FROM boards WHERE design_id = ? ORDER BY created DESC",
+                               (did,)).fetchall()
+        return [{"n": r[0], "job": r[1], "created": r[2]} for r in rows]
+
     def preview(self, text: str) -> Path:
         """Schematic SVG for this YAML (cached by content)."""
         h = hashlib.sha256(text.encode()).hexdigest()[:24]

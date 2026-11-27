@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <script src="/static/vendor/cytoscape-3.30.2.min.js"></script>
 <script src="/static/vendor/svg-pan-zoom-3.6.1.min.js"></script>
+<script type="module" src="/static/vendor/model-viewer-3.5.0.min.js"></script>
 <style>
 :root{
   --bg:#0f1512; --panel:#151d19; --panel2:#1b2520; --rule:#28352e; --ink:#e3ebe6; --muted:#8fa197;
@@ -88,6 +89,20 @@ td{padding:3px 0;vertical-align:top} td:last-child{text-align:right;font-family:
 .dialog h2{margin:0;font-size:18px}
 #yamlbox{position:fixed;inset:60px 10% 40px;background:var(--panel);border:1px solid var(--rule);border-radius:8px;z-index:9;display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:14px}
 #yamltext{width:100%;height:100%;font:12.5px/1.5 var(--mono);resize:none}
+
+.tabs{display:flex;gap:2px}.tabs button{background:none;border:1px solid transparent;padding:3px 10px;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tabs button.on{color:var(--ink);border-color:var(--rule);background:var(--panel2)}
+#pcb{position:absolute;inset:40px 0 0 0;display:flex;flex-direction:column;background:var(--bg)}
+.pcbbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--rule)}
+.pcbbody{flex:1;min-height:0;overflow:auto;padding:12px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-content:start}
+.pcbbody .empty{grid-column:1/-1}
+.pcbbody figure{margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.pcbbody figure img{width:100%;display:block;background:#fff}
+.pcbbody figcaption{font:500 11px var(--mono);color:var(--muted);padding:6px 8px}
+.pcbbody model-viewer{width:100%;height:340px;background:radial-gradient(circle at 50% 40%,#22302a,#0f1512)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px;padding:8px}
+.facts dt{color:var(--muted)}.facts dd{margin:0}
+.dl{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
 </style>
 </head>
 <body>
@@ -121,10 +136,15 @@ td{padding:3px 0;vertical-align:top} td:last-child{text-align:right;font-family:
 
   <section class="center">
     <div class="pane">
-      <div class="bar"><span class="title">Şema</span><span class="sp" style="flex:1"></span>
-        <button id="fit" title="Sığdır">⤢</button></div>
+      <div class="bar"><span class="tabs"><button id="tabsch" class="on">Şema</button><button id="tabpcb">Kart</button></span>
+        <span class="sp" style="flex:1"></span><button id="fit" title="Sığdır">⤢</button></div>
       <div id="sch"><div class="empty" id="schempty">Bir tasarım açın ya da örnekten başlayın.</div></div>
       <div id="schload"></div>
+      <div id="pcb" hidden>
+        <div class="pcbbar"><button class="primary" id="mkboard">Kart üret: yerleşim + rota</button>
+          <button id="mkplace">Yalnız yerleşim</button><span id="pcbstat" class="mono muted"></span></div>
+        <div id="pcbbody" class="pcbbody"><div class="empty">Bu sürüm için kart yok. Yerleşim ve rota bir kaç dakika sürer; sonuç burada görünür.</div></div>
+      </div>
     </div>
     <div class="pane">
       <div class="bar"><span class="title">Blok grafiği</span><span class="sp" style="flex:1"></span>
@@ -178,7 +198,7 @@ td{padding:3px 0;vertical-align:top} td:last-child{text-align:right;font-family:
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const S = {design: null, view: null, blocks: [], cy: null, pz: null, architect: false, selected: null};
+const S = {tab: "sch", design: null, view: null, blocks: [], cy: null, pz: null, architect: false, selected: null};
 
 async function api(path, opts = {}) {
   const o = {...opts, headers: {...(opts.body ? {"Content-Type": "application/json"} : {}), ...(opts.headers || {})}};
@@ -261,6 +281,7 @@ function show(view) {
   S.view = view;
   $("vpill").hidden = false; $("vpill").textContent = `v${view.n} · ${view.source === "architect" ? "AI" : view.source === "graph_edit" ? "grafik" : "YAML"}`;
   loadSchematic(view); drawGraph(view); renderSummary(view.summary); renderVersions(); loadReview(view);
+  if (S.tab === "pcb") loadBoard(view);
   const base = `/api/designs/${S.design}/versions/${view.n}/export/`;
   $("downloads").innerHTML = `<a href="${base}kicad"><button>KiCad</button></a><a href="${base}pdf"><button>PDF</button></a><a href="${base}bom"><button>BOM</button></a>`;
 }
@@ -427,6 +448,71 @@ async function sayDiff(n, from) {
     say(`<b>v${d.from} → v${d.to}</b>` + diffHtml(d), "sys");
   } catch {}
 }
+
+/* ---------- board (placement + routing job of the shown version) */
+function setTab(t) {
+  S.tab = t;
+  $("tabsch").classList.toggle("on", t === "sch"); $("tabpcb").classList.toggle("on", t === "pcb");
+  $("pcb").hidden = t !== "pcb"; $("fit").hidden = t !== "sch";
+  if (t === "pcb" && S.view) loadBoard(S.view);
+}
+$("tabsch").onclick = () => setTab("sch");
+$("tabpcb").onclick = () => setTab("pcb");
+const fileUrl = (job, p) => `/api/jobs/${job}/files/${p.split("/").map(encodeURIComponent).join("/")}`;
+async function loadBoard(view) {
+  clearTimeout(S.boardTimer);
+  let list;
+  try { list = (await api(`/api/designs/${S.design}/boards`)).boards; } catch { return; }
+  if (S.view !== view) return;
+  const b = list.find(x => x.n === view.n);
+  renderBoard(view, b);
+  if (b && (b.status === "queued" || b.status === "running")) S.boardTimer = setTimeout(() => S.tab === "pcb" && S.view === view && loadBoard(view), 3000);
+}
+function renderBoard(view, b) {
+  const busy = b && (b.status === "queued" || b.status === "running");
+  $("mkboard").disabled = $("mkplace").disabled = !!busy;
+  if (!b) { $("pcbstat").textContent = ""; $("pcbbody").innerHTML = `<div class="empty">v${view.n} için kart yok. Yerleşim ve rota birkaç dakika sürer; sonuç burada görünür.</div>`; return; }
+  const secs = Math.round(((b.finished || Date.now() / 1000) - (b.started || b.created)));
+  if (busy) {
+    $("pcbstat").textContent = b.status === "queued" ? "kuyrukta…" : `çalışıyor · ${secs} s`;
+    $("pcbbody").innerHTML = `<div class="empty">${b.status === "queued" ? "Kuyrukta bekliyor." : "Yerleşim motoru parçaları yerleştiriyor, ardından rota ve üretim kontrolleri…"}<br><span class="muted">${b.route ? "yerleşim + rota + üretim + CAD" : "yalnız yerleşim"}</span></div>`;
+    return;
+  }
+  const sm = b.summary || {}, rt = sm.routing || {}, fab = sm.fab || {}, emc = sm.emc, m = sm.metrics || {};
+  const f = (re) => b.files.find(x => re.test(x.path));
+  const pcbImg = f(/\.routed\.svg$/) || f(/\.pcb\.svg$/), plImg = f(/\.placement\.svg$/), top = f(/-top\.png$/), glb = f(/\.glb$/);
+  const st = sm.status || b.status;
+  $("pcbstat").innerHTML = `<span class="${st === "ok" ? "ok" : st === "open" || st === "warnings" ? "warn" : "bad"}">${esc(st)}</span> · ${secs} s`;
+  const facts = [
+    ["İnceleme", m.review ? `${m.review} kural` : "—"],
+    ["Yerleşim", m.fits === false ? `<span class="bad">sığmadı</span>` : `doluluk %${Math.round((m.courtyard_utilisation || 0) * 100)}`],
+    ["Rota", rt.skipped ? `<span class="warn">atlandı — ${esc(rt.skipped)}</span>` : rt.ok ? `<span class="ok">tamam</span>` : rt.unconnected !== undefined ? `<span class="warn">${rt.unconnected} açık bağlantı</span>` : "—"],
+    ["EMC", emc ? `${emc.passed}/${emc.total}` : "—"],
+    ["Üretim", fab.status ? `<span class="${fab.status === "ok" ? "ok" : "warn"}">${esc(fab.status)}</span>${fab.outline_mm ? ` · ${fab.outline_mm.map(x => Math.round(x)).join("×")} mm` : ""}` : "—"],
+  ];
+  const sug = (sm.suggestions || []).slice(0, 4).map(x => `<div class="muted" style="font-size:12px">→ ${esc(typeof x === "string" ? x : x.message || JSON.stringify(x))}</div>`).join("");
+  const dl = b.files.filter(x => /\.(zip|kicad_pcb|step|glb)$/.test(x.path) && !/route_work/.test(x.path))
+    .map(x => `<a href="${fileUrl(b.job, x.path)}"><button>${esc(x.path.split("/").pop())}</button></a>`).join("");
+  $("pcbbody").innerHTML =
+    (pcbImg ? `<figure><img src="${fileUrl(b.job, pcbImg.path)}" alt="Kart görünümü"><figcaption>${esc(pcbImg.path)}</figcaption></figure>` : "") +
+    `<div style="display:grid;gap:12px;align-content:start">` +
+    (glb ? `<figure><model-viewer src="${fileUrl(b.job, glb.path)}" camera-controls auto-rotate shadow-intensity="0.7" exposure="1.1" alt="Kartın 3D modeli"></model-viewer><figcaption>3D (GLB)</figcaption></figure>`
+         : top ? `<figure><img src="${fileUrl(b.job, top.path)}" alt="Üstten görünüm"><figcaption>üstten</figcaption></figure>` : "") +
+    `<figure><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${sug}${dl ? `<div class="dl">${dl}</div>` : ""}</figure></div>` +
+    (plImg && plImg !== pcbImg ? `<figure style="grid-column:1/-1"><img src="${fileUrl(b.job, plImg.path)}" alt="Yerleşim"><figcaption>yerleşim ve kurallar</figcaption></figure>` : "") +
+    (b.error ? `<div class="bad" style="grid-column:1/-1">${esc(b.error)}</div>` : "");
+}
+async function startBoard(route) {
+  if (!S.view) return;
+  $("mkboard").disabled = $("mkplace").disabled = true;
+  try {
+    await api(`/api/designs/${S.design}/versions/${S.view.n}/board`, {method: "POST", body: {route}});
+    say(`v${S.view.n} için kart işi başlatıldı (${route ? "yerleşim + rota" : "yalnız yerleşim"}).`, "sys");
+  } catch (e) { say(errText(e), "sys"); }
+  loadBoard(S.view);
+}
+$("mkboard").onclick = () => startBoard(true);
+$("mkplace").onclick = () => startBoard(false);
 
 /* ---------- review */
 function renderSummary(s) {

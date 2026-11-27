@@ -3,7 +3,7 @@ title: RP2040 minimum sistem (16 MB QSPI flash, 12 MHz kristal, USB, BOOTSEL)
 description: >
   Raspberry Pi "Hardware design with RP2040" minimum devresi. Her IOVDD pinine 100 nF, 3V3'te
   10 µF. Dahili 1.1 V çekirdek regülatörü: VREG_VIN 1 µF, VREG_VOUT → DVDD, 1 µF + her DVDD'ye
-  100 nF. W25Q128JVS QSPI flash (VCC 100 nF). 12 MHz kristal, 15 pF yükler, XOUT'ta 1k seri.
+  100 nF. W25Q128JVS QSPI flash (VCC 100 nF). Pasifler 0402 (QFN-56 0.4 mm etrafında 2 mm içinde dekuplaj için). 12 MHz kristal, 15 pF yükler, XOUT'ta 1k seri.
   USB D+/D− 27 Ω seri. BOOTSEL butonu flash CS'yi 1k ile GND'ye çeker (USB önyükleyici); RUN
   10k pull-up + reset butonu. TESTEN GND. Tüm GPIO'lar ve SWD port olarak açılır.
 params:
@@ -18,28 +18,28 @@ expose: U
 parts:
   U: {part: RP2040}
   FLASH: {part: W25Q128JVS}
-  C_FL: {part: C, value: 100nF}
-  C_IO1: {part: C, value: 100nF}
-  C_IO2: {part: C, value: 100nF}
-  C_IO3: {part: C, value: 100nF}
-  C_IO4: {part: C, value: 100nF}
-  C_IO5: {part: C, value: 100nF}
-  C_IO6: {part: C, value: 100nF}
+  C_FL: {part: C_0402, value: 100nF}
+  C_IO1: {part: C_0402, value: 100nF}
+  C_IO2: {part: C_0402, value: 100nF}
+  C_IO3: {part: C_0402, value: 100nF}
+  C_IO4: {part: C_0402, value: 100nF}
+  C_IO5: {part: C_0402, value: 100nF}
+  C_IO6: {part: C_0402, value: 100nF}
   C_BULK: {part: C_0805, value: 10uF}
-  C_ADC: {part: C, value: 100nF}
-  C_USB: {part: C, value: 100nF}
-  C_VIN: {part: C, value: 1uF}
-  C_VOUT: {part: C, value: 1uF}
-  C_DV1: {part: C, value: 100nF}
-  C_DV2: {part: C, value: 100nF}
+  C_ADC: {part: C_0402, value: 100nF}
+  C_USB: {part: C_0402, value: 100nF}
+  C_VIN: {part: C_0402, value: 1uF}
+  C_VOUT: {part: C_0402, value: 1uF}
+  C_DV1: {part: C_0402, value: 100nF}
+  C_DV2: {part: C_0402, value: 100nF}
   Y: {part: Crystal_3225, value: 12MHz}
-  C_X1: {part: C, value: "{cload}"}
-  C_X2: {part: C, value: "{cload}"}
-  R_XO: {part: R, value: 1k}
-  R_DP: {part: R, value: "27"}
-  R_DM: {part: R, value: "27"}
-  R_RUN: {part: R, value: 10k}
-  R_BOOT: {part: R, value: 1k, when: "{buttons}"}
+  C_X1: {part: C_0402, value: "{cload}"}
+  C_X2: {part: C_0402, value: "{cload}"}
+  R_XO: {part: R_0402, value: 1k}
+  R_DP: {part: R_0402, value: "27"}
+  R_DM: {part: R_0402, value: "27"}
+  R_RUN: {part: R_0402, value: 10k}
+  R_BOOT: {part: R_0402, value: 1k, when: "{buttons}"}
   SW_BOOT: {part: SW_Push_TL3342, when: "{buttons}"}
   SW_RST: {part: SW_Push_TL3342, when: "{buttons}"}
 nets:

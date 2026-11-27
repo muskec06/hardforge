@@ -13,9 +13,9 @@ blocks:
   di1:   {block: opto_input_pc817, ports: {VCC: +3V3, GND: GND, IN_COM: GND_ISO}}
   usb:   {block: usb_c_device, ports: {VBUS: VBUS, GND: GND}}
   uart:  {block: usb_uart_ch340c, ports: {VBUS: VBUS, GND: GND}}
-  tb1:   {block: terminal_3pin, ports: {P3: GND}}
-  tb2:   {block: terminal_3pin, ports: {P3: GND}}
-  tb3:   {block: terminal_3pin, ports: {P1: VLOAD}}
+  tb1:   {block: terminal_3pin_lv, ports: {P3: GND}}
+  tb2:   {block: terminal_3pin_lv, ports: {P3: GND}}
+  tb3:   {block: terminal_3pin_lv, ports: {P1: VLOAD}}
 connections:
   SCL: [mcu.@I2C1_SCL, ee.SCL, env.SCL, ina.SCL]
   SDA: [mcu.@I2C1_SDA, ee.SDA, env.SDA, ina.SDA]

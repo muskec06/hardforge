@@ -11,15 +11,15 @@ blocks:
   mcu:     {block: stm32g431_min,         ports: {VDD: +3V3, GND: GND}}
   can:     {block: canfd_tcan332,         ports: {VCC: +3V3, GND: GND}}
   rs485:   {block: rs485_thvd1450,        ports: {VCC: +3V3, GND: GND}}
-  bus:     {block: terminal_3pin,         ports: {P3: GND}}
-  canbus:  {block: terminal_3pin,         ports: {P3: GND}}
+  bus:     {block: terminal_3pin_lv, ports: {P3: GND}}
+  canbus:  {block: terminal_3pin_lv, ports: {P3: GND}}
   di1:     {block: opto_input_pc817,      ports: {VCC: +3V3, GND: GND, IN_COM: DI_COM}}
   di2:     {block: opto_input_pc817,      ports: {VCC: +3V3, GND: GND, IN_COM: DI_COM}}
-  di_term: {block: terminal_3pin,         ports: {P3: DI_COM}}
+  di_term: {block: terminal_3pin_lv, ports: {P3: DI_COM}}
   imon:    {block: ina219_monitor,        params: {i_max: 2, pullups: true}, ports: {VS: +3V3, GND: GND, LOAD_IN: +24V, LOAD_OUT: VOUT_24V}}
   do1:     {block: mosfet_lowside,        params: {i_load: 1}, ports: {VLOAD: VOUT_24V, GND: GND}}
   do2:     {block: mosfet_lowside,        params: {i_load: 1}, ports: {VLOAD: VOUT_24V, GND: GND}}
-  do_term: {block: terminal_3pin,         ports: {P3: VOUT_24V}}
+  do_term: {block: terminal_3pin_lv, ports: {P3: VOUT_24V}}
   eeprom:  {block: eeprom_24lc02,         ports: {VCC: +3V3, GND: GND}}
   env:     {block: bme280_i2c,            params: {pullups: false}, ports: {VDD: +3V3, GND: GND}}
   led_run: {block: status_led,            ports: {GND: GND}}

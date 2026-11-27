@@ -425,3 +425,24 @@ SMAJ33A:
   mpn: SMAJ33A
   description: 33V tek yönlü TVS, 400W (24 V endüstriyel giriş)
   pins: ["1 A1 passive", "2 A2 passive"]
+
+C_0402:
+  symbol: Device:C
+  footprint: Capacitor_SMD:C_0402_1005Metric
+  prefix: C
+  description: 0402 kondansatör (ince aralıklı QFN dekuplajı)
+  pins: ["1 ~ passive", "2 ~ passive"]
+
+R_0402:
+  symbol: Device:R
+  footprint: Resistor_SMD:R_0402_1005Metric
+  prefix: R
+  description: 0402 direnç
+  pins: ["1 ~ passive", "2 ~ passive"]
+
+Screw_Terminal_01x03_3.5:
+  symbol: Connector:Screw_Terminal_01x03
+  footprint: "TerminalBlock_Phoenix:TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal"
+  prefix: J
+  description: 3 pin vidalı klemens, 3.5 mm (düşük gerilim saha bağlantısı)
+  pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive"]

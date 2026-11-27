@@ -268,18 +268,25 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
                                      and all(isinstance(v, (int, float)) and 5 <= v <= 500 for v in size)):
             return JSONResponse({"error": "size must be [w, h] in mm (5–500)"}, status_code=400)
         route = bool(body.get("route", True))
-        jid = uuid.uuid4().hex[:16]
-        if accounts is not None:
-            import yaml
-            try:
-                name = req.strip()[:60] if req else str((yaml.safe_load(text) or {}).get("name", ""))[:80]
-                accounts.reserve_job(u, jid, name, route)
-            except AuthError as e:
-                return JSONResponse({"error": str(e)}, status_code=e.status)
-        job = store.create(text, {"route": route, "size": size, **({"request": req} if req else {})}, jid=jid)
-        worker.submit(job["id"])
+        import yaml
+        name = req.strip()[:60] if req else str((yaml.safe_load(text) or {}).get("name", ""))[:80]
+        job, bad = enqueue(u, text, {"route": route, "size": size, **({"request": req} if req else {})}, name)
+        if bad:
+            return bad
         return JSONResponse({"id": job["id"], "status": job["status"],
                              "parts": rep.get("parts"), "nets": rep.get("nets")}, status_code=201)
+
+    def enqueue(u, text: str, opts: dict, name: str):
+        """Quota check (plan: monthly jobs, routing allowed) → job on disk → worker queue."""
+        jid = uuid.uuid4().hex[:16]
+        if accounts is not None:
+            try:
+                accounts.reserve_job(u, jid, name, bool(opts.get("route")))
+            except AuthError as e:
+                return None, JSONResponse({"error": str(e)}, status_code=e.status)
+        job = store.create(text, opts, jid=jid)
+        worker.submit(job["id"])
+        return job, None
 
     async def get(request: Request):
         jid = request.path_params["jid"]
@@ -523,6 +530,40 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         d = await run_in_threadpool(studio_diff, a["yaml"], b["yaml"])
         return JSONResponse({"from": m, "to": n, **d}, headers={"Cache-Control": "private, max-age=86400"})
 
+    def board_view(b: dict) -> dict:
+        job = store.read(b["job"]) or {"status": "missing"}
+        files = _files(store.dir(b["job"]) / "out") if job.get("status") in ("done", "failed") else []
+        summ = job.get("summary") or {}
+        return {"n": b["n"], "job": b["job"], "created": b["created"], "status": job.get("status"),
+                "started": job.get("started"), "finished": job.get("finished"), "error": job.get("error"),
+                "route": (job.get("options") or {}).get("route"), "summary": summ, "files": files}
+
+    async def board_start(request: Request):
+        """Place (and route) one version of a design: a board job linked to that version."""
+        u, did, e = design_of(request)
+        if e:
+            return e
+        n = int(request.path_params["n"])
+        v = studio.version(did, n)
+        if v is None:
+            return JSONResponse({"error": "no such version"}, status_code=404)
+        b, bad = await body_of(request)
+        if bad:
+            return bad
+        route = bool(b.get("route", True))
+        job, bad = enqueue(u, v["yaml"], {"route": route, "size": None, "design": did, "version": n},
+                           f"{did} v{n}")
+        if bad:
+            return bad
+        studio.add_board(did, n, job["id"])
+        return JSONResponse(board_view({"n": n, "job": job["id"], "created": job["created"]}), status_code=201)
+
+    async def boards_list(request: Request):
+        u, did, e = design_of(request)
+        if e:
+            return e
+        return JSONResponse({"boards": [board_view(b) for b in studio.boards(did)]})
+
     app = Starlette(middleware=[Middleware(GZipMiddleware, minimum_size=1024)], routes=[
         Route("/", index),
         Route("/api/health", health),
@@ -542,6 +583,8 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         Route("/api/designs/{did}/versions/{n:int}/schematic.svg", schematic_svg),
         Route("/api/designs/{did}/versions/{n:int}/review", version_review),
         Route("/api/designs/{did}/versions/{n:int}/diff", version_diff),
+        Route("/api/designs/{did}/versions/{n:int}/board", board_start, methods=["POST"]),
+        Route("/api/designs/{did}/boards", boards_list),
         Route("/api/designs/{did}/edit", design_edit, methods=["POST"]),
         Route("/api/designs/{did}/chat", design_chat, methods=["POST"]),
         Route("/api/jobs", create, methods=["POST"]),

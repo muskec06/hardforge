@@ -14,17 +14,17 @@ ports:
 expose: U
 parts:
   U: {part: STM32G431CBUx}
-  C_VDD1: {part: C, value: 100nF}
-  C_VDD2: {part: C, value: 100nF}
-  C_VDD3: {part: C, value: 100nF}
+  C_VDD1: {part: C_0402, value: 100nF}
+  C_VDD2: {part: C_0402, value: 100nF}
+  C_VDD3: {part: C_0402, value: 100nF}
   C_BULK: {part: C_0805, value: 4.7uF}
-  C_VDDA: {part: C, value: 100nF}
-  C_VDDA_B: {part: C, value: 1uF}
-  C_NRST: {part: C, value: 100nF}
-  R_BOOT0: {part: R, value: 10k}
+  C_VDDA: {part: C_0402, value: 100nF}
+  C_VDDA_B: {part: C_0402, value: 1uF}
+  C_NRST: {part: C_0402, value: 100nF}
+  R_BOOT0: {part: R_0402, value: 10k}
   Y: {part: Crystal_3225, value: 8MHz, when: "{hse}"}
-  C_X1: {part: C, value: "{cload}", when: "{hse}"}
-  C_X2: {part: C, value: "{cload}", when: "{hse}"}
+  C_X1: {part: C_0402, value: "{cload}", when: "{hse}"}
+  C_X2: {part: C_0402, value: "{cload}", when: "{hse}"}
 nets:
   VDD: [U.VDD, U.VBAT, C_VDD1.1, C_VDD2.1, C_VDD3.1, C_BULK.1, U.VDDA, U.VREF+, C_VDDA.1, C_VDDA_B.1]
   GND: [U.VSS, C_VDD1.2, C_VDD2.2, C_VDD3.2, C_BULK.2, C_VDDA.2, C_VDDA_B.2, C_NRST.2, R_BOOT0.2,

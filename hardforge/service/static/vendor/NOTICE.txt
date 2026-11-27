@@ -1,3 +1,4 @@
 Third-party browser libraries bundled with HardForge Studio (unmodified minified builds):
 - Cytoscape.js 3.30.2 — MIT License — Copyright (c) 2016-2024, The Cytoscape Consortium — https://js.cytoscape.org
 - svg-pan-zoom 3.6.1 — BSD 2-Clause License — Copyright 2009-2010 Andrea Leofreddi, 2013-2023 svg-pan-zoom contributors — https://github.com/ariutta/svg-pan-zoom
+- model-viewer 3.5.0 — Apache License 2.0 — Copyright 2017 Google LLC (bundles three.js, MIT) — https://modelviewer.dev
