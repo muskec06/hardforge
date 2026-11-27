@@ -52,6 +52,7 @@ Güven sırası: blok > türetilmiş > kullanıcı > LLM. Bir kondansatör iki p
      `max_skew_mm: 3.8` ekle (varsayılan 20 mm full speed içindir).
      Isıya duyarlı parça (sıcaklık sensörü, kristal, elektrolitik) için `{type: thermal, part, dmin?}` kullan; motor onu
      her ısı kaynağından (regülatör, bobin, röle bobini) `dmin` (varsayılan 10) mm uzak tutar. Kaynakları sayma.
+     `routing.heat` regülatör tab'ına eklenen bakır alanını verir (got/need mm²); eksikse parçanın çevresini açmayı öner.
      Akım bilgisi blok parametrelerinden gelir (ör. `usb.i_vbus`, `buck.iout`); kullanıcı daha yüksek akım söylerse parametreyi değiştir.
      Motor önce kendisi bir yerleşim↔rota turu dener (`route_repairs`); bunu ayrıca isteme.
    - Rota temizse `fab` döner (Gerber zip, BOM, CPL; `files` içinde yolları). `fab.errors` boş değilse sipariş verme;

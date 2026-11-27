@@ -83,3 +83,18 @@ def test_bm1_routes_without_open_connections(tmp_path):
     assert ko
     box = ko[0].GetBoundingBox()
     assert not [t for t in b.GetTracks() if box.Contains(t.GetPosition())]
+
+
+def test_heat_zone_on_regulator_tab(tmp_path):
+    from hardforge.circuit.compiler import Compiler, Design
+    from hardforge.eda.kicad_pcb import load_fab, write_pcb
+    from hardforge.place.spec import build_spec
+    cd = Compiler().compile(Design.load("examples/thermostat/design/thermostat.design.yaml"))
+    heat = [r for r in build_spec(cd)["rules"] if r["type"] == "heat" and r.get("copper_mm2")]
+    assert [r["part"] for r in heat] == ["U1"]                         # AMS1117, 100 mm²
+    pcb = tmp_path / "t.kicad_pcb"
+    write_pcb(cd, pcb)
+    rep = freeroute._ops("heat", **{"in": str(pcb), "out": str(tmp_path / "h.kicad_pcb"),
+                                    "items": [{"ref": "U1", "mm2": 100}], "fab": load_fab("jlcpcb_2layer")})
+    h = rep["heat"][0]
+    assert h["net"] == "+3V3" and h["got_mm2"] > 50                  # the tab is VOUT
