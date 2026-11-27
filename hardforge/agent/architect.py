@@ -48,6 +48,12 @@ Rules:
   not appear in the design).
 - Never invent coordinates, angles or part positions: placement is done by the engine.
 - Put currents the user states into block parameters that take them (e.g. iout, i_vbus).
+- Choose parts by the electrical facts, and say why in the summary: field wiring up to 50 V uses
+  terminal_3pin_lv (terminal_3pin is a mains/relay-contact terminal with 3 mm high-voltage clearance);
+  inputs that can see 24 V industrial or automotive transients need a regulator rated well above the TVS
+  clamp (buck_lmr36510, 65 V) behind input_protection_auto with the matching tvs; a linear regulator
+  only where its calc stays cool (read the ldo.thermal result, prefer a buck otherwise).
+- Treat calc warnings as design findings: fix them with a parameter or part choice, or explain them.
 - When the message gives a current design and a change request, change only what the request needs,
   keep instance ids, net names and everything else as they are, and submit the whole updated design.
   The summary then lists exactly what changed.
