@@ -116,3 +116,21 @@ def test_thermal_expands_to_apart():
     f = P.merge_llm_rules(sp, [{"type": "thermal", "part": "temp.U", "dmin": 6}], cd)
     assert not [x for x in f if x.rule.startswith("llm")]
     assert sum(1 for r in sp["rules"] if r.get("id", "").startswith("llm1.")) == len(heat)
+
+
+def test_crystal_block_near_its_mcu_pin():
+    import yaml
+    from pathlib import Path
+    from hardforge.circuit.compiler import Design, compile_design
+    d = yaml.safe_load(Path("examples/thermostat/design/thermostat.design.yaml").read_text())
+    d["blocks"]["xtal"] = {"block": "crystal_hse", "ports": {"GND": "GND"}}
+    d["connections"].update({"HSE_IN": ["mcu.PD0", "xtal.XIN"], "HSE_OUT": ["mcu.PD1", "xtal.XOUT"]})
+    cd = compile_design(Design(**d))
+    assert cd.ok, [i.message for i in cd.issues if i.severity == "error"]
+    sp = P.build_spec(cd)
+    y = next(r for r, p in cd.parts.items() if p.instance == "xtal" and p.key == "Y")
+    u = next(r for r, p in cd.parts.items() if p.instance == "mcu" and p.key == "U")
+    near = next(r for r in sp["rules"] if r["type"] == "near" and r["part"] == y)
+    assert near["target"] == {"ref": u, "pin": "5"} and near["dmax"] == 4   # PD0-OSC_IN
+    assert any(r["type"] == "apart" and r["parts"][0] == y for r in sp["rules"])   # away from heat sources
+    assert not [f for f in P.validate(sp, cd) if f.severity == "error"]

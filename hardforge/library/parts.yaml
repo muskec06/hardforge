@@ -267,3 +267,10 @@ MountingHole_M3:
   prefix: H
   description: M3 montaj deliği (NPTH 3.2 mm, bakırsız)
   pins: []
+
+Crystal_3225:
+  symbol: Device:Crystal_GND24
+  footprint: Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm
+  prefix: Y
+  description: SMD crystal 3.2x2.5 mm, case pins 2/4 to ground
+  pins: ["1 1 passive", "2 G passive", "3 3 passive", "4 G passive"]

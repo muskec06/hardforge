@@ -1,0 +1,25 @@
+name: crystal_hse
+title: Harici kristal (HSE) + yük kondansatörleri
+description: >
+  3225 SMD kristal, iki yük kondansatörü GND'ye; gövde pinleri GND. XIN/XOUT MCU'nun OSC_IN/OSC_OUT
+  pinlerine bağlanır (STM32F103: PD0/PD1). Yük kapasitesi ≈ 2·(CL − C_stray), CL kristal datasheet'inden.
+params:
+  freq: 8MHz
+  cload: 20pF
+ports:
+  XIN: signal
+  XOUT: signal
+  GND: ground
+parts:
+  Y: {part: Crystal_3225, value: "{freq}"}
+  CL1: {part: C, value: "{cload}"}
+  CL2: {part: C, value: "{cload}"}
+nets:
+  XIN: [Y.1, CL1.1]
+  XOUT: [Y.3, CL2.1]
+  GND: [Y.2, Y.4, CL1.2, CL2.2]
+placement:
+  - {rule: near, part: Y, to: peer, max_mm: 4}       # kristal MCU osilatör pinlerine kısa iz
+  - {rule: near, part: CL1, to: Y.1, max_mm: 2}
+  - {rule: near, part: CL2, to: Y.3, max_mm: 2}
+  - {rule: thermal_isolate, part: Y, min_mm: 5}

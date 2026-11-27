@@ -150,6 +150,13 @@ def build_spec(compiled, size: Optional[tuple[float, float]] = None) -> dict:
                 cands = [r for r in edge_parts if compiled.parts.get(r) and compiled.parts[r].instance == to]
                 cands = cands or [r for r, p in compiled.parts.items() if p.instance == to]
                 target = {"ref": cands[0]} if cands else None
+            elif to == "peer":                     # the pin of another block on one of this part's signal nets
+                me = d.get("part")
+                inst = compiled.parts[me].instance if me in compiled.parts else None
+                mine = {n for (r, _), n in pin_net.items() if r == me and not is_ground(n)}
+                peers = sorted((r, p) for (r, p), n in pin_net.items() if n in mine and r in compiled.parts
+                               and compiled.parts[r].instance != inst)
+                target = {"ref": peers[0][0], "pin": peers[0][1]} if peers else None
             elif to == "connector":
                 mine = nets_of.get(d.get("part"), set())
                 cands = [r for r in edge_parts if r != d.get("part") and nets_of.get(r, set()) & mine]
