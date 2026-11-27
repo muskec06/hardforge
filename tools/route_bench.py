@@ -20,7 +20,12 @@ def main() -> None:
     ap.add_argument("-n", type=int, default=3)
     ap.add_argument("-o", "--out", required=True)
     ap.add_argument("--kw", default="{}", help="JSON kwargs for route_best")
+    ap.add_argument("--flow", action="store_true",
+                    help="run the whole flow each time (placement↔route rounds included), as a user would")
+    ap.add_argument("--route-rounds", type=int, default=None, help="--flow: placement↔route rounds")
     a = ap.parse_args()
+    if a.flow:
+        return _flow(a)
     from hardforge.circuit.compiler import Design, compile_design
     from hardforge.eda.kicad_pcb import load_fab
     from hardforge.place import flow
@@ -52,6 +57,24 @@ def main() -> None:
         print(json.dumps({"runs": len(ok), "open_mean": round(statistics.mean(r["open"] for r in ok), 2),
                           "clean": sum(r["open"] == 0 and r["errors"] == 0 for r in ok),
                           "seconds_mean": round(statistics.mean(r["seconds"] for r in ok), 1)}))
+
+
+def _flow(a) -> None:
+    from hardforge.place import flow
+    out = Path(a.out)
+    rows = []
+    for i in range(a.n):
+        kw = {"route_rounds": a.route_rounds} if a.route_rounds is not None else {}
+        rep = flow.run(Path(a.design), out_dir=out / f"run{i}", verify=False, route=True, cad=False, **kw)
+        rt = rep.get("routing") or {}
+        rows.append({"run": i, "open": rt.get("unconnected"), "errors": rt.get("errors"), "seconds": rt.get("seconds"),
+                     "repairs": [(x.get("kept"), x.get("before"), x.get("after")) for x in rep.get("route_repairs", [])],
+                     "status": rep.get("status")})
+        print(json.dumps(rows[-1]), flush=True)
+    ok = [r for r in rows if r["open"] is not None]
+    if ok:
+        print(json.dumps({"runs": len(ok), "open_mean": round(statistics.mean(r["open"] for r in ok), 2),
+                          "clean": sum(r["open"] == 0 and r["errors"] == 0 for r in ok)}))
 
 
 if __name__ == "__main__":
