@@ -32,6 +32,34 @@ yerleşimi zayıf (bkz. `docs/benchmarks/BM1_esp32s3_can.md`). **Farkımız yerl
 
 ---
 
+## Ürün yol haritası (Kasım 2026 kararları)
+
+Kararlar (kullanıcı): hedef **profesyonel donanım mühendisi**, ilk sürüm dar kapsamlı ama sistemin gücünü
+gösteren; düzenleme **sohbet + blok grafiği** (ince düzenleme KiCad projesi indirerek); kapsam **uçtan uca**,
+ilk aşama **şema**; kütüphane **çekirdek elle küratörlü + uzun kuyruk AI taslağı → insan onayı**; API anahtarı
+sonraki aşamada; proje **kapalı kaynak**; web ve sunucu **performanslı**; ilk sürümle **profesyonel kullanım videosu**.
+
+| Faz | İçerik | Kabul ölçütü |
+|---|---|---|
+| **A — Sağlamlaştırma** | CI (hızlı testler + Docker derleme), kapalı lisans, README; Mimar'ı gerçek API ile koş + istem ayarı (anahtar gelince) | Her commit'te yeşil CI; eval seti ≥ %80 |
+| **B — AI Şema Stüdyosu v1** | Web: sohbet + canlı şema önizleme + blok grafiği (düğüm = blok, kenar = ağ) + ERC/hesap raporu + varsayımlar + indirme (KiCad/PDF/BOM); değişiklik = önceki tasarım üzerinden onarım; tasarım sürümleri (geri al) | Önizleme < 1 s (sıcak sunucu), değişiklik başına ≤ 1 Mimar turu ortalaması hedefi, ERC temiz |
+| **C — Kütüphane ölçeği** | Datasheet → blok taslağı hattı (AI) → otomatik doğrulama (pin, ERC, hesap) → insan onayı; parça kataloğu (LCSC/JLC stok/fiyat); ilk dalga profesyonel çekirdek 20–30 blok (MCU ailesi, güç, arayüz, koruma, sensör) | 50+ onaylı blok; her blok için örnek tasarım + test |
+| **D — PCB hizmette** | Yerleşim onay ekranı, sohbetle ECO, derin rota (çok koşu, en iyisi), fab yönlendirme | BM seti temiz rota oranı ölçülür ve raporlanır |
+| **E — Ticari** | Ödeme, takım/paylaşım, kurumsal kurulum | — |
+
+Sıra: A → B (+ C ilk dalga paralel) → D → E. **Video**: B bittiğinde, gerçek Mimar koşusuyla (anahtar
+gerekli) sahnelenmiş senaryo; Playwright ile kayıt + altyazı, 2–3 dk (istek → şema → değişiklik → KiCad/3D).
+
+### Performans hedefleri ve ölçümler (B'nin mimarisi bunlara göre)
+Ölçüm (BM1, bu konteyner): derleme 0.1 s; şema yazımı soğuk 4.2 s / sıcak 0.11 s (KiCad kütüphane önbelleği);
+kicad-cli SVG 0.35 s; ERC 0.9–1.4 s; yerleşim ~50 s; rota 100–180 s (4 çekirdek).
+- **İki şerit**: *hızlı şerit* (derleme + şema + SVG; istek içinde, önceden ısıtılmış süreç havuzu, hedef < 1 s,
+  ERC arkadan) ve *ağır şerit* (yerleşim/rota/fab; kuyruk, iş başına 4 çekirdek, çekirdek sayısına göre işçi).
+- Isıtma: işçiler açılışta sembol/footprint kütüphanelerini yükler; tasarım içeriğine göre önbellek (aynı tasarım
+  tekrar çizilmez).
+- Mimar yanıtı akış (stream) ile gelir; araç çağrıları arayüzde canlı görünür. Önizleme her başarılı derlemede güncellenir.
+- Statik dosyalar ve çıktılar CDN/nesne deposundan, imzalı bağlantıyla; API yalnız JSON.
+
 ## M0 — Temel ✅
 - A: kart modeli, KiCad netlist içe aktarma, kural kontrolleri, pin haritası, CLI.
 - B1: devre IR, blok kütüphanesi (8 blok, 14 parça), derleyici, `@FUNC` pin atama, KiCad netlist dışa aktarma.

@@ -184,5 +184,8 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   taşındı (hardforge/library/examples/bm1.design.yaml; test depo örneğiyle eşitliği denetler).
 - CAD paketi artık rotalı kart olduğu sürece üretilir (açık kalsa da: KiCad'de elle tamamlamak için, cad.note); fab dosyaları
   yalnız temiz kartta.
+ÜRÜN KARARLARI (Kasım 2026, docs/ROADMAP.md "Ürün yol haritası"): profesyonel hedef, kapalı kaynak, AI Şema Stüdyosu
+(sohbet + blok grafiği) ilk aşama, sonra uçtan uca PCB; performans hedefi önizleme < 1 s; ilk sürümle kullanım videosu.
+Faz sırası A (CI/lisans/README/Mimar gerçek API) → B (Stüdyo v1) + C ilk dalga (20–30 blok) → D (PCB hizmette) → E.
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) konnektör/röle/buton height_mm verisi (datasheet'ten); diff pair bağlaşık rota; termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.
