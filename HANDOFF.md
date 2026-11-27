@@ -6,6 +6,7 @@ Kararlar: ROADMAP "Kesinleşen kararlar" tablosu (BM1 parçaları, MPN elle→M1
 Depo: github.com/muskec06/hardforge (private, main). Commit sonuna Co-Authored-By + Claude-Session satırları.
 Ortam (geçici konteyner, yeni oturumda tekrar kur):
   add-apt-repository -y ppa:kicad/kicad-9.0-releases && apt-get install -y --no-install-recommends kicad kicad-symbols kicad-footprints kicad-demos librsvg2-bin
+  apt-get install -y --no-install-recommends kicad-packages3d   (STEP/3D gövdeleri için; 280 MB indirme, 3.3 GB)
   cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/9.0/   (yoksa ERC lib_symbol_issues verir)
   Playwright: Node (`NODE_PATH=$(npm root -g) node x.js`).
 Durum: M1.1–M1.4, M2.1–M2.8 tamam (tam test ~10 dk; yavaşlar test_flow/test_place_engine). libcheck 29 parça 0 hata.
@@ -132,5 +133,10 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   paket ailesi JEDEC maksimumu tablosu; bilinmeyen = yüksek sayılır + HEIGHT_UNKNOWN uyarısı) → motor Rule("exclude", örtüşme
   alanı maliyeti) + inceleme HEIGHT. ESP32 3.1, SRN6045 4.5 mm girildi. Termostat 60×40, sağ yarı ≤2 mm: 21/21, J1–J3/K1
   bilinmeyen → dışarıda. frac için kart boyutu gerekir (region gibi).
+- CAD paketi (fab/cad.py, `hardforge cad <routed.pcb>`, rota temizse flow otomatik; `pcb --no-cad`): <ad>-cad.zip =
+  kicad/ (tek isimli proje: pro/sch/routed pcb/dru — DRC+eşlik temiz açılıyor), 3d/ (STEP --subst-models, GLB, üst/alt PNG
+  render [xvfb-run]), docs/ (şema PDF, kart PDF çok sayfa), exchange/ (ODB++, IPC-2581 [MPN alanı], netlist KiCad/OrCAD/SPICE).
+  Her çıktı ayrı denenir; başarısız olan EXPORT_FAILED uyarısı. 3D modeli olmayan footprint → MODEL_MISSING (BM1: J2 HRO
+  USB-C). BM1: 38 s, 3.9 MB.
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) konnektör/röle/buton height_mm verisi (datasheet'ten); diff pair bağlaşık rota; termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.

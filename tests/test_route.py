@@ -98,3 +98,23 @@ def test_heat_zone_on_regulator_tab(tmp_path):
                                     "items": [{"ref": "U1", "mm2": 100}], "fab": load_fab("jlcpcb_2layer")})
     h = rep["heat"][0]
     assert h["net"] == "+3V3" and h["got_mm2"] > 50                  # the tab is VOUT
+
+
+def test_cad_package(tmp_path):
+    """KiCad project + STEP/GLB + PDFs + ODB++/IPC-2581 + netlists in one zip (renders skipped: slow)."""
+    import zipfile
+    from hardforge.circuit.compiler import Compiler, Design
+    from hardforge.eda.kicad_pcb import write_pcb
+    from hardforge.eda.kicad_sch import write_schematic
+    from hardforge.fab.cad import package
+    cd = Compiler().compile(Design.load("examples/thermostat/design/thermostat.design.yaml"))
+    sch, pcb = tmp_path / "t.kicad_sch", tmp_path / "t.kicad_pcb"
+    write_schematic(cd, sch)
+    write_pcb(cd, pcb)
+    rep = package(pcb, sch, tmp_path / "out", "thermostat", renders=False)
+    assert rep["status"] != "partial", rep["warnings"]
+    for k in ("step", "glb", "schematic_pdf", "board_pdf", "odb", "ipc2581", "netlist_kicadsexpr"):
+        assert k in rep["files"], k
+    names = zipfile.ZipFile(rep["zip"]).namelist()
+    assert "thermostat-cad/kicad/thermostat.kicad_pro" in names
+    assert "thermostat-cad/docs/thermostat-board.pdf" in names

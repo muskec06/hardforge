@@ -30,14 +30,15 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
         placer: str = "engine", seeds: int = 8, iters: int = 120000, rules: Optional[list] = None,
         rules_source: str = "llm", verify: bool = True, route_check: bool = True,
         repair_rounds: int = REPAIR_ROUNDS, changed: Optional[list] = None, route: bool = False,
-        critical_first: bool = False, route_rounds: int = ROUTE_ROUNDS) -> dict:
+        critical_first: bool = False, route_rounds: int = ROUTE_ROUNDS, cad: bool = True) -> dict:
     """changed: incremental (ECO) mode — keep the board already written in out_dir and
     re-place only these parts (designators or block roles), the parts the new rules name,
     parts new to the design, and their neighbourhood.
     route: after a legal placement, route the board (Freerouting + GND pour, M3.1) into
     <name>.routed.kicad_pcb and report it under "routing". When routing leaves open connections
     or copper errors, the parts around them are inflated, the board is placed and routed again
-    (up to route_rounds times); a round is kept only if routing and the review do not get worse."""
+    (up to route_rounds times); a round is kept only if routing and the review do not get worse.
+    cad: with a clean route, also write <name>-cad.zip (KiCad project, STEP/GLB, PDFs, ODB++, IPC-2581)."""
     from hardforge.circuit.compiler import Design, compile_design
     from hardforge.eda import kicad_cli
     from hardforge.eda.kicad_pcb import load_fab, write_pcb
@@ -230,6 +231,9 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
             try:
                 report["fab"] = export(Path(rt["pcb"]), out_dir / "fab", fab_rules,
                                        lcsc=src.parent / f"{design.name}.lcsc.csv")
+                if cad:
+                    from hardforge.fab.cad import package
+                    report["cad"] = package(Path(rt["pcb"]), sch, out_dir, design.name)
             except RuntimeError as e:
                 report["fab"] = {"status": "failed", "errors": [{"type": "EXPORT", "detail": str(e)}]}
     kept = {x.get("id") for x in sp["rules"]}

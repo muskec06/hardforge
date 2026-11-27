@@ -217,7 +217,7 @@ def cmd_pcb(args) -> int:
                    route_check=not args.no_route_check, repair_rounds=0 if args.no_repair else flow.REPAIR_ROUNDS,
                    changed=None if args.eco is None else [x for x in args.eco.split(",") if x],
                    route=args.route, critical_first=args.critical_first,
-                   route_rounds=args.route_rounds)
+                   route_rounds=args.route_rounds, cad=not args.no_cad)
     rc = {"ok": 0, "needs_attention": 2}.get(rep["status"], 1)
     if args.json:
         print(json.dumps(rep, indent=2, ensure_ascii=False))
@@ -311,6 +311,8 @@ def cmd_pcb(args) -> int:
                   f"{'' if rr['kept'] else ' — geri alındı ' + str(rr.get('why') or rr['review_failed'])}")
     if rep.get("fab"):
         _print_fab(rep["fab"])
+    if rep.get("cad"):
+        _print_cad(rep["cad"])
     print(f"{icon} durum: {rep['status']}")
     for sg in rep["suggestions"]:
         print(f"  → {sg}")
@@ -330,6 +332,30 @@ def _print_fab(fb: dict) -> None:
         print(f"  ✘ {e}")
     for w in fb["warnings"]:
         print(f"  ▲ {w['type']}: {w.get('fix', '')} {w.get('refs', '')}".rstrip())
+
+
+def _print_cad(c: dict) -> None:
+    ic = {"ok": "✔", "ok_with_warnings": "✔"}.get(c["status"], "▲")
+    kinds = [k for k in ("step", "glb", "schematic_pdf", "board_pdf", "odb", "ipc2581") if k in c["files"]]
+    print(f"{ic} CAD    : {c['zip']} ({c['size_mb']} MB) — KiCad projesi + {', '.join(kinds)}")
+    for w in c["warnings"]:
+        print(f"  ▲ {w['type']}: {w.get('refs') or w.get('what', '')} {w.get('fix') or w.get('detail', '')}".rstrip())
+
+
+def cmd_cad(args) -> int:
+    import json as _json
+    from hardforge.fab.cad import package
+    pcb = Path(args.pcb)
+    sch = Path(args.sch) if args.sch else pcb.with_name(pcb.name.replace(".routed.kicad_pcb", ".kicad_pcb")).with_suffix(".kicad_sch")
+    if not sch.exists():
+        print(f"hata: şema bulunamadı: {sch} (--sch ile verin)", file=sys.stderr)
+        return 2
+    rep = package(pcb, sch, Path(args.out) if args.out else pcb.parent, renders=not args.no_render)
+    if args.json:
+        print(_json.dumps(rep, ensure_ascii=False, indent=1))
+    else:
+        _print_cad(rep)
+    return 0 if rep["status"] != "partial" else 1
 
 
 def cmd_fab(args) -> int:
@@ -504,6 +530,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="yerleşimden sonra gerçek rota (Freerouting + GND döküm) → <ad>.routed.kicad_pcb")
     p.add_argument("--route-rounds", type=int, default=1,
                    help="--route: açık bağlantı kalırsa çevresindeki parçaları şişirip yeniden yerleştir+rotala (tur)")
+    p.add_argument("--no-cad", action="store_true", help="--route: CAD paketini (STEP, PDF, ODB++…) üretme")
     p.add_argument("--critical-first", action="store_true",
                    help="--route: güç ağları ve diferansiyel çiftleri önce yönlendir ve kilitle")
     p.add_argument("--rules", help="ek yerleşim kuralları (JSON: {rules: [...]}); doğrulanır, geçersizler atılır")
@@ -543,6 +570,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--effort", default="high")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_architect_eval)
+    p = sub.add_parser("cad", help="rotalı karttan CAD paketi: KiCad projesi, STEP/GLB, PDF, ODB++, IPC-2581, netlist (zip)")
+    p.add_argument("pcb", help="*.routed.kicad_pcb")
+    p.add_argument("--sch", help="şema (varsayılan: kartın yanındaki <ad>.kicad_sch)")
+    p.add_argument("-o", "--out", help="çıktı klasörü (varsayılan: kartın yanı)")
+    p.add_argument("--no-render", action="store_true", help="3D PNG görüntüleri atla")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_cad)
     p = sub.add_parser("fab", help="rotalı karttan Gerber+delik (zip), JLCPCB BOM ve CPL + kabul kontrolü")
     p.add_argument("pcb", help="*.routed.kicad_pcb")
     p.add_argument("-o", "--out", help="çıktı klasörü (varsayılan: kartın yanında fab/)")
