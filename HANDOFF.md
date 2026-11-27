@@ -204,3 +204,22 @@ Faz sırası A (CI/lisans/README/Mimar gerçek API) → B (Stüdyo v1) + C ilk d
   (sıcak sunucu): örnekten açılış 0.3–1.1 s, şema 0.2–0.65 s, grafik düzenlemesi → yeni sürüm ~0.2 s.
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) konnektör/röle/buton height_mm verisi (datasheet'ten); diff pair bağlaşık rota; termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.
+OTURUM 27 Kasım (Faz B tamam, C ilk iki dalga, D başlangıcı):
+- Kütüphane 37 blok / 70 parça. Dalga 1: stm32g431_min (FDCAN PA11/12; PB8-BOOT0 çekili → FDCAN/I2C adayı değil; PG10=NRST),
+  rp2040_min (W25Q128 flash, 12 MHz, USB 27 Ω, BOOTSEL/RESET, 0402 pasifler), buck_ap6320x, ldo_ap2112k, rs485_thvd1450,
+  canfd_tcan332 (bölünmüş sonlandırma), eeprom_24lc02, bme280_i2c, ina219_monitor, mosfet_lowside, opto_input_pc817,
+  usb_uart_ch340c, terminal_3pin_lv (terminal_3pin şebeke klemensidir: 3 mm HV açıklık zorlar!). Dalga 2: esp32c3_module,
+  sht31_i2c, ads1115_adc, liion_charger_mcp73831, motor_drv8871, lis3dh_i2c (SA0 0 Ω), level_shift_txs0102.
+  mcu_db: STM32G431, RP2040 (GPIO26+ adları 'GPIO26/ADC0'), ESP32-C3. calc/power.py: ldo.thermal, shunt.design, opto.input,
+  mosfet.lowside, charger.prog, drv.ilim. Derleyici: `U.IOVDD` aynı adlı tüm pinleri bağlar.
+- Örnekler (paket içi, Stüdyo'da "örnekten başla"): gateway (24 V CAN FD/Modbus, STM32G431, 86 parça), rp2040_logger,
+  esp32c3_tracker. Kart: rp2040_logger 56×36 yerleşim 30/31, rota 1 açık (DRC 0), CAD paketi; gateway yeniden koşuyor.
+- Blok kapısı agent/blockcheck.py (`hardforge block-check`): katalog↔resmi sembol, şema, tek bloklu test tasarımında derleme,
+  IC beslemesinde dekuplaj, yerleşim kuralları, ERC (port ağlarında "sürülmüyor" dış blok işidir, sayılmaz). Tüm bloklar geçer.
+- Blok Ustası agent/blocksmith.py (`hardforge block-draft --datasheet x.pdf "..."`, anahtar gerekir): resmi sembol/footprint
+  arama araçları, kapıdan geçmeyen taslak gönderilemez, öneri <root>/library_proposals → `hardforge block-review --approve`
+  → <root>/library_approved (HF_LIBRARY_DIRS; hizmet kendi kökününkini otomatik yükler).
+- Stüdyo: sürüm farkı (/diff; sohbette ve Δ), bağlantı düzenleme (wire işlemi), ERC bulgu konumları, Mimar adımları canlı
+  (/chat?stream=1 NDJSON), Kart sekmesi (/versions/{n}/board → iş; PCB SVG, GLB 3D (model-viewer gömülü), bulgular, indirme).
+  İşçi havuzu HF_WORKERS; yeniden başlatmada kuyruk sürer. YAML 1.1 tuzağı (NO/NC → false) yamlio ile kapatıldı.
+- W5500 Ethernet bilerek eklenmedi (analog uç ağı datasheet'ten doğrulanmalı → Blok Ustası ile).
