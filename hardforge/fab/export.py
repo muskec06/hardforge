@@ -15,6 +15,7 @@ from pathlib import Path
 
 from hardforge.eda import kicad_cli
 from hardforge.eda import sexpr as S
+from hardforge.fab.rotation import jlc_rotation
 
 # KiCad layer → protel extension (kicad-cli default naming, JLCPCB's expected set for 2 layers)
 LAYERS = {"F.Cu": "gtl", "B.Cu": "gbl", "F.Paste": "gtp", "B.Paste": "gbp", "F.Silkscreen": "gto",
@@ -84,16 +85,18 @@ def gerbers(pcb: Path, out: Path) -> list[Path]:
 
 
 def cpl(pcb: Path, out: Path) -> list[dict]:
-    """JLCPCB pick-and-place: Designator, Mid X, Mid Y, Layer, Rotation (KiCad absolute coordinates)."""
+    """JLCPCB pick-and-place: Designator, Mid X, Mid Y, Layer, Rotation (KiCad absolute coordinates,
+    rotation corrected by the JLC table; rows carry `_verified` / `_footprint` for the check)."""
     raw = out.with_suffix(".kicad.csv")
     _run("pcb", "export", "pos", "-o", str(raw), "--format", "csv", "--units", "mm", "--side", "both", str(pcb))
     rows = []
     with raw.open() as f:
         for r in csv.DictReader(f):
+            side = "Top" if r["Side"].lower() == "top" else "Bottom"
+            rot, ok = jlc_rotation(r.get("Package", ""), float(r["Rot"]), side)
             rows.append({"Designator": r["Ref"], "Mid X": f"{float(r['PosX']):.4f}mm",
-                         "Mid Y": f"{float(r['PosY']):.4f}mm",
-                         "Layer": "Top" if r["Side"].lower() == "top" else "Bottom",
-                         "Rotation": f"{float(r['Rot']) % 360:g}"})
+                         "Mid Y": f"{float(r['PosY']):.4f}mm", "Layer": side, "Rotation": f"{rot:g}",
+                         "_verified": ok, "_footprint": r.get("Package", "")})
     raw.unlink()
     _write_csv(out, ["Designator", "Mid X", "Mid Y", "Layer", "Rotation"], rows)
     return rows
@@ -121,7 +124,7 @@ def _ref_key(ref: str):
 
 def _write_csv(path: Path, cols: list[str], rows: list[dict]) -> None:
     with path.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=cols)
+        w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
 
@@ -177,8 +180,11 @@ def export(pcb: Path, out_dir: Path, fab: dict | None = None, drc: bool = True) 
                      and not _ref_key(f["ref"])[0] in PASSIVE_PREFIX), key=_ref_key)
     if no_mpn:
         warnings.append({"type": "MPN_MISSING", "refs": no_mpn})
-    warnings.append({"type": "CPL_ROTATION_UNVERIFIED",
-                     "fix": "JLC bazı paketlerde KiCad açısından farklı döndürür; sipariş önizlemesinde kontrol et"})
+    unv = sorted((r["Designator"] for r in cpl_rows if not r["_verified"]), key=_ref_key)
+    if unv:
+        warnings.append({"type": "CPL_ROTATION_UNVERIFIED", "refs": unv,
+                         "footprints": sorted({r["_footprint"] for r in cpl_rows if not r["_verified"]}),
+                         "fix": "açı tablosunda yok ya da alt yüz: JLC yerleşim önizlemesinde kontrol et"})
 
     report = {"files": {"gerbers": str(zpath), "bom": str(out_dir / f"{name}-bom.csv"),
                         "cpl": str(out_dir / f"{name}-cpl.csv")},

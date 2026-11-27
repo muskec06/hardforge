@@ -39,3 +39,15 @@ def test_silk_segment_clipped_at_board_edge():
     assert _clip_segment((-3.0, 10.0), (-1.0, 12.0), box) is None  # fully off the board
     assert _clip_segment((1.0, 1.0), (2.0, 2.0), box) == ((1.0, 1.0), (2.0, 2.0))
     assert _clip_segment((-1.0, 0.0), (0.12, 0.0), box) is None    # misses the box
+
+
+def test_jlc_rotation_table():
+    from hardforge.fab.rotation import correction, jlc_rotation
+    assert correction("Package_TO_SOT_SMD:SOT-23") == 180
+    assert correction("SOT-23-6") == 180
+    assert correction("SOT-223-3_TabPin2") == 180
+    assert correction("SOIC-8_3.9x4.9mm_P1.27mm") == 270
+    assert correction("R_0603_1608Metric") == 0
+    assert correction("ESP32-S3-WROOM-1") is None
+    assert jlc_rotation("QFN-24-1EP_4x4mm_P0.5mm", 90, "Top") == (0, True)
+    assert jlc_rotation("SOT-23", 90, "Bottom") == (90, False)
