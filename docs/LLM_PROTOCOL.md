@@ -54,6 +54,8 @@ Güven sırası: blok > türetilmiş > kullanıcı > LLM. Bir kondansatör iki p
      her ısı kaynağından (regülatör, bobin, röle bobini) `dmin` (varsayılan 10) mm uzak tutar. Kaynakları sayma.
      Kapak/ekran/pil altı gibi alçak bölge için `{type: height, frac, max_mm}`; motor daha yüksek (ve yüksekliği bilinmeyen)
      parçaları o bölgeden uzak tutar. `HEIGHT_UNKNOWN` uyarısındaki parçaları kullanıcıya söyle.
+     `emc` rotalı kartın EMC kural kontrolüdür (dönüş yolu, ESD mesafesi, kenar dikişi, kenara yakın kritik iz); başarısız
+     olanları kullanıcıya düzeltme önerisiyle söyle, "EMC uyumlu" deme — bu bir sertifika değil.
      `routing.heat` regülatör tab'ına eklenen bakır alanını verir (got/need mm²); eksikse parçanın çevresini açmayı öner.
      Akım bilgisi blok parametrelerinden gelir (ör. `usb.i_vbus`, `buck.iout`); kullanıcı daha yüksek akım söylerse parametreyi değiştir.
      Motor önce kendisi bir yerleşim↔rota turu dener (`route_repairs`); bunu ayrıca isteme.

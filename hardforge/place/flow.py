@@ -226,6 +226,11 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
         report["routing"] = routing
         report["route_repairs"] = route_repairs
         rt = routing
+        if rt.get("pcb") and Path(rt["pcb"]).exists():
+            from hardforge.route import emc
+            grounds = [n["name"] for n in sp["nets"] if n.get("kind") == "ground"]
+            report["emc"] = emc.check(Path(rt["pcb"]), emc.critical_nets(sp, cd),
+                                      "GND" if "GND" in grounds or not grounds else grounds[0], ko)
         if rt.get("pcb") and not rt.get("unconnected") and not rt.get("errors"):
             from hardforge.fab.export import export
             try:
@@ -335,6 +340,23 @@ def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: 
                                 critical=critical_nets(cd, sp, fab_rules) if critical_first else None)
 
 
+def _emc_text(c: dict) -> str:
+    """One line for a failed EMC check, with the fix."""
+    t = c["code"]
+    if t == "RETURN_PATH":
+        return (f"{c['net']}: {c['no_plane_mm']} of {c['length_mm']} mm has no ground under it (longest "
+                f"{c['longest_gap_mm']} mm): route it over the pour or move the tracks that split the plane")
+    if t == "ESD_DISTANCE":
+        return (f"{c['pin']} ({c['net']}) is {c['distance_mm']} mm from its protector {c['protector']}: "
+                f"place the protector next to the connector pin")
+    if t == "EDGE_STITCH":
+        gaps = {w["side"]: w["gaps_over_mm"] for w in c["sides"] if w["gaps_over_mm"]}
+        return f"edge ground vias further apart than {c['limit_mm']} mm {gaps}: add stitching vias along the edge"
+    if t == "EDGE_SIGNAL":
+        return f"{c['net']} runs {c['edge_mm']} mm from the board edge: keep critical tracks ≥1 mm inside"
+    return str(c)
+
+
 def _status(rep: dict, dropped, drc_errors, parity) -> dict:
     sugg: list[str] = []
     viol = [c for c in rep["review"]["checks"] if not c["ok"]]
@@ -368,6 +390,9 @@ def _status(rep: dict, dropped, drc_errors, parity) -> dict:
     for d in skewed:
         sugg.append(f"differential pair {'/'.join(d['nets'])}: lengths {d['length_mm']} mm differ by {d['skew_mm']} mm "
                     f"(limit {d['max_skew_mm']}): place the connector and its transceiver in line, or add a meander by hand")
+    emc_bad = [c for c in (rep.get("emc") or {}).get("checks", []) if not c["ok"]]
+    for c in emc_bad[:3]:
+        sugg.append("EMC " + _emc_text(c))
     hr = (rt.get("heat") or {}) if rt else {}
     for h in hr.get("parts", []):
         if "got_mm2" in h and h["got_mm2"] < h["need_mm2"] * 0.9:
@@ -382,7 +407,7 @@ def _status(rep: dict, dropped, drc_errors, parity) -> dict:
             sugg.append(f"{w['type']}: {w['fix']}")
     if not rep["fits"] or (route and (route["failed"] or route["overflow_cells"])) or drc_errors or parity:
         status = "failed"
-    elif viol or dropped or route_open or narrow or skewed or fb.get("status") == "failed":
+    elif viol or dropped or route_open or narrow or skewed or emc_bad or fb.get("status") == "failed":
         status = "needs_attention"
     else:
         status = "ok"

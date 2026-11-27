@@ -158,9 +158,14 @@ def build_spec(compiled, size: Optional[tuple[float, float]] = None) -> dict:
                                and compiled.parts[r].instance != inst)
                 target = {"ref": peers[0][0], "pin": peers[0][1]} if peers else None
             elif to == "connector":
-                mine = nets_of.get(d.get("part"), set())
+                # the connector pin on one of this part's signal nets: an ESD part must sit by the pin
+                # its discharge arrives on, not just somewhere near a long terminal block
+                mine = {n for n in nets_of.get(d.get("part"), set()) if not is_ground(n)}
                 cands = [r for r in edge_parts if r != d.get("part") and nets_of.get(r, set()) & mine]
-                target = {"ref": cands[0]} if cands else None
+                target = None
+                if cands:
+                    pins = sorted(p for (r, p), n in pin_net.items() if r == cands[0] and n in mine)
+                    target = {"ref": cands[0], **({"pin": pins[0]} if pins else {})}
             if target is None:
                 add({"type": "near", "part": d.get("part"), "target": None, "source": src,
                      "why": f"unresolved target '{to}'"})

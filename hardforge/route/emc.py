@@ -1,0 +1,181 @@
+"""EMC design-rule checks on a routed, poured board (M3.7, v1).
+
+Rule-of-thumb checks that catch the layout mistakes behind most radiated-emission and ESD failures
+on small 2-layer boards. They are design guidance, not a compliance test: certification needs a lab.
+
+  RETURN_PATH   a critical signal (differential pairs, clocks, crystal, switch node) must have ground
+                copper on the other layer under it; reports the share and the longest stretch without
+  ESD_DISTANCE  every connector pin that has an ESD/TVS part on its net must reach that part's pad
+                within ESD_MM (straight line): a long stub radiates the discharge into the board
+  EDGE_STITCH   ground vias along the board edge no further apart than STITCH_MM
+  EDGE_SIGNAL   critical signals keep EDGE_MM from the board edge (fringing fields radiate at the edge)
+
+Run in a subprocess (pcbnew): `python -m hardforge.route.emc '<json args>'` → one JSON line.
+Arguments: {"pcb": path, "critical": [net names], "ground": "GND", "keepouts": [[x0,y0,x1,y1], ...]}.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import sys
+
+ESD_MM = 10.0
+STITCH_MM = 10.0
+EDGE_MM = 1.0
+EDGE_BAND_MM = 3.0
+GAP_MM = 1.0            # a stretch without reference plane longer than this fails RETURN_PATH
+PROTECTION = re.compile(r"USBLC6|NUP2105|SMAJ|SMBJ|SMCJ|PESD|TPD\d|ESD|PRTR5V|SP05|TVS", re.I)
+
+
+def _mm(v):
+    import pcbnew
+    return pcbnew.ToMM(v)
+
+
+def run(a: dict) -> dict:
+    import pcbnew
+    b = pcbnew.LoadBoard(a["pcb"])
+    pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+    gnd = b.FindNet(a.get("ground", "GND"))
+    gcode = gnd.GetNetCode() if gnd else -1
+    # compiler names ("buck/SW") and board names ("/buck_SW") differ: accept both spellings
+    crit = {v for n in a.get("critical", []) for v in (n.lstrip("/"), n.lstrip("/").replace("/", "_"))}
+    bb = b.GetBoardEdgesBoundingBox()
+    X0, Y0, X1, Y1 = (_mm(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom()))
+    keep = [tuple(r) for r in a.get("keepouts") or []]
+    gzones = [z for z in b.Zones() if z.GetNetCode() == gcode and not z.GetIsRuleArea()]
+    checks = []
+
+    def ground_under(x, y, layer) -> bool:
+        other = pcbnew.B_Cu if layer == pcbnew.F_Cu else pcbnew.F_Cu
+        pt = pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y))
+        return any(z.IsOnLayer(other) and z.GetFilledPolysList(other).Contains(pt) for z in gzones)
+
+    # RETURN_PATH
+    done = set()
+    for net in sorted(crit):
+        n = b.FindNet("/" + net) or b.FindNet(net)
+        if n is None or n.GetNetCode() in done:
+            continue
+        done.add(n.GetNetCode())
+        net = n.GetNetname().lstrip("/")
+        total = bare = longest = run_ = 0.0
+        for t in b.GetTracks():
+            if t.Type() != pcbnew.PCB_TRACE_T or t.GetNetCode() != n.GetNetCode():
+                continue
+            s, e, L = t.GetStart(), t.GetEnd(), _mm(t.GetLength())
+            k = max(1, int(L / 0.25))
+            for i in range(k):
+                f = (i + 0.5) / k
+                x, y = _mm(s.x) + f * (_mm(e.x) - _mm(s.x)), _mm(s.y) + f * (_mm(e.y) - _mm(s.y))
+                total += L / k
+                if ground_under(x, y, t.GetLayer()):
+                    run_ = 0.0
+                else:
+                    bare += L / k
+                    run_ += L / k
+                    longest = max(longest, run_)
+            run_ = 0.0
+        if total:
+            checks.append({"code": "RETURN_PATH", "net": net, "ok": longest <= GAP_MM,
+                           "length_mm": round(total, 1), "no_plane_mm": round(bare, 1),
+                           "longest_gap_mm": round(longest, 2)})
+
+    # ESD_DISTANCE
+    fps = list(b.GetFootprints())
+    prot = [f for f in fps if PROTECTION.search(f.GetValue() + " " + (f.GetFieldText("MPN") if f.HasFieldByName("MPN") else ""))]
+    prot_pads = {}
+    for f in prot:
+        for p in f.Pads():
+            if p.GetNetCode() > 0 and p.GetNetCode() != gcode:
+                prot_pads.setdefault(p.GetNetCode(), []).append((f.GetReference(), p.GetPosition()))
+    for f in fps:
+        if not re.match(r"(J|P|CN|X)\d", f.GetReference()):      # connectors (not JP solder jumpers)
+            continue
+        for p in f.Pads():
+            cands = prot_pads.get(p.GetNetCode())
+            if not cands:
+                continue
+            ref, pos = min(cands, key=lambda c: (c[1] - p.GetPosition()).EuclideanNorm())
+            d = _mm(int((pos - p.GetPosition()).EuclideanNorm()))
+            checks.append({"code": "ESD_DISTANCE", "pin": f"{f.GetReference()}.{p.GetNumber()}",
+                           "net": p.GetNetname().lstrip("/"), "protector": ref, "distance_mm": round(d, 1),
+                           "ok": d <= ESD_MM})
+
+    # EDGE_STITCH: walk the four edges, gaps between ground vias / through-hole ground pads in the band
+    holes = [(_mm(t.GetPosition().x), _mm(t.GetPosition().y)) for t in b.GetTracks()
+             if t.Type() == pcbnew.PCB_VIA_T and t.GetNetCode() == gcode]
+    holes += [(_mm(p.GetPosition().x), _mm(p.GetPosition().y)) for p in b.GetPads()
+              if p.GetNetCode() == gcode and p.GetDrillSizeX() > 0]
+
+    def kept_out(x, y):
+        return any(r[0] - 1 <= x <= r[2] + 1 and r[1] - 1 <= y <= r[3] + 1 for r in keep)
+
+    worst = []
+    for side, (lo, hi, pick, band) in {
+            "top": (X0, X1, lambda h: h[0], lambda h: h[1] - Y0 <= EDGE_BAND_MM),
+            "bottom": (X0, X1, lambda h: h[0], lambda h: Y1 - h[1] <= EDGE_BAND_MM),
+            "left": (Y0, Y1, lambda h: h[1], lambda h: h[0] - X0 <= EDGE_BAND_MM),
+            "right": (Y0, Y1, lambda h: h[1], lambda h: X1 - h[0] <= EDGE_BAND_MM)}.items():
+        pos = sorted(pick(h) for h in holes if band(h))
+        stops = [lo] + pos + [hi]
+        gaps = []
+        for u, v in zip(stops, stops[1:]):
+            mid = (u + v) / 2
+            pt = (mid, Y0 + 1) if side == "top" else (mid, Y1 - 1) if side == "bottom" else \
+                 (X0 + 1, mid) if side == "left" else (X1 - 1, mid)
+            if v - u > STITCH_MM and not kept_out(*pt):
+                gaps.append(round(v - u, 1))
+        worst.append({"side": side, "vias": len(pos), "gaps_over_mm": gaps})
+    checks.append({"code": "EDGE_STITCH", "ok": not any(w["gaps_over_mm"] for w in worst), "sides": worst,
+                   "limit_mm": STITCH_MM})
+
+    # EDGE_SIGNAL
+    for t in b.GetTracks():
+        if t.Type() != pcbnew.PCB_TRACE_T:
+            continue
+        net = t.GetNetname().lstrip("/")
+        if net not in crit:
+            continue
+        for pt in (t.GetStart(), t.GetEnd()):
+            x, y = _mm(pt.x), _mm(pt.y)
+            d = min(x - X0, X1 - x, y - Y0, Y1 - y)
+            if d < EDGE_MM:
+                checks.append({"code": "EDGE_SIGNAL", "net": net, "ok": False, "edge_mm": round(d, 2),
+                               "at": [round(x, 1), round(y, 1)]})
+                break
+    passed = sum(c["ok"] for c in checks)
+    return {"checks": checks, "passed": passed, "total": len(checks)}
+
+
+def check(pcb, critical: list[str], ground: str = "GND", keepouts=None) -> dict:
+    """Run the checks in a subprocess (pcbnew)."""
+    import os
+    import subprocess
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    env = dict(os.environ, PYTHONPATH=str(root) + os.pathsep + os.environ.get("PYTHONPATH", ""))
+    args = {"pcb": str(pcb), "critical": critical, "ground": ground, "keepouts": keepouts or []}
+    r = subprocess.run([sys.executable, "-m", "hardforge.route.emc", json.dumps(args)],
+                       capture_output=True, text=True, env=env, timeout=600)
+    line = next((ln for ln in reversed(r.stdout.splitlines()) if ln.startswith("{")), None)
+    if r.returncode or line is None:
+        return {"error": (r.stderr or r.stdout)[-500:], "checks": [], "passed": 0, "total": 0}
+    return json.loads(line)
+
+
+def critical_nets(sp: dict, compiled) -> list[str]:
+    """Nets whose return path matters: differential pairs, crystal / clock nets, switch nodes."""
+    out = {n for r in sp.get("rules", []) if r.get("type") == "diff_pair" for n in r.get("nets", [])}
+    out |= {r.get("net") for r in sp.get("rules", []) if r.get("type") == "noisy" and r.get("net")}
+    for n in compiled.board.nets:
+        if re.search(r"(^|[/_])(SW|XIN|XOUT|OSC|CLK|SCK|SCLK|XTAL)\b", n, re.I):
+            out.add(n)
+    return sorted(x.lstrip("/") for x in out if x)
+
+
+if __name__ == "__main__":
+    print(json.dumps(run(json.loads(sys.argv[1]))), flush=True)
+    import os
+    os._exit(0)

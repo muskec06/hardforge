@@ -138,5 +138,17 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   render [xvfb-run]), docs/ (şema PDF, kart PDF çok sayfa), exchange/ (ODB++, IPC-2581 [MPN alanı], netlist KiCad/OrCAD/SPICE).
   Her çıktı ayrı denenir; başarısız olan EXPORT_FAILED uyarısı. 3D modeli olmayan footprint → MODEL_MISSING (BM1: J2 HRO
   USB-C). BM1: 38 s, 3.9 MB.
+- M3.7 EMC v1 (route/emc.py, pcbnew alt süreç; flow rota sonrası report["emc"], başarısızlar öneri + needs_attention):
+  RETURN_PATH (kritik ağ: diff pair, noisy SW, XIN/CLK… — altında karşı katmanda GND dolgusu yok uzunluğu, en uzun boşluk >1 mm
+  → hata), ESD_DISTANCE (J/P/CN/X konnektör pini → aynı ağdaki koruyucu [USBLC6/NUP2105/SMAJ/PESD…] ≤10 mm), EDGE_STITCH
+  (kenar 3 mm bandında GND via aralığı ≤10 mm, anten keep-out hariç), EDGE_SIGNAL (kritik iz kenara <1 mm). Kural rehberidir,
+  sertifika değil. İlk BM1 bulguları: CAN ESD D4 J1 pinlerinden 19–23 mm (blok kuralı "≤6 mm konnektöre" gövdeye ölçüyordu →
+  `to: connector` artık paylaşılan ağdaki konnektör PİNİNİ hedefler), USB_DN 20/39 mm düzlemsiz, kenar dikişi seyrek.
+- Kenar çiti (EMC): pour op ilk turda kenardan (edge + via/2 + 0.2) mm içeride her 5 mm'de GND via dener (yakında via varsa
+  atlar, dökümün iki yüzde olduğu yerde). BM1: üst kenar boşluğu 43 → 0; kalan 10.4/10.6 mm boşluk klemens kenarında.
+- Rota güvenilirliği ölçümü (tools/route_bench.py, BM1 tek yerleşim, yerleşim↔rota turu yok): temel 0/5 temiz, ort. 1.8 açık,
+  182 s — açıklar hep U3 (CP2104 QFN) pin 23 DTR + ESP_EN, yani yerel sıkışma. rip_rounds 4: 1/3, 1.33, 203 s. İkinci dalga
+  (ESCALATION, açık kalırsa 2 varyant daha): 1/4, 1.25, 388 s → varsayılan kapalı (route_best(escalate=ESCALATION) ile açılır).
+  Termostat temel: 2/5 temiz, 0.6. Sonuç: kalan açıklar rota ayarıyla değil yerleşimle çözülür (yerleşim↔rota turu).
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) konnektör/röle/buton height_mm verisi (datasheet'ten); diff pair bağlaşık rota; termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.

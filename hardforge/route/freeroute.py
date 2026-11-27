@@ -295,7 +295,8 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
                                   "fab": fab, "targets": targets, "stitch": stitch})
             cur, stitch = dst, 0
             targets = _targets(_drc(cur), pour_net)
-            pour_rep.append({"vias": rep["pad_vias"] + rep["stitch_vias"], "stranded_left": len(targets)})
+            pour_rep.append({"vias": rep["pad_vias"] + rep["stitch_vias"] + rep.get("fence_vias", 0),
+                             "fence_vias": rep.get("fence_vias", 0), "stranded_left": len(targets)})
             if not targets:
                 break
         return cur, current, pour_rep
@@ -370,8 +371,14 @@ GND_RESCUE_ROUNDS = 2
 VARIANTS = ({"fanout": True}, {"fanout": False})
 
 
+# optional second wave (escalate=ESCALATION), run only when the first leaves open connections or
+# errors. Measured with tools/route_bench.py on BM1: first wave 0/5 clean (mean 1.8 open, 182 s);
+# with the second wave 1/4 clean (mean 1.25, 388 s). Off by default: twice the time for a small gain.
+ESCALATION = ({"fanout": True, "rip_rounds": 4}, {"fanout": False, "rip_rounds": 4, "rip_radius": 3.5})
+
+
 def route_best(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = None,
-               variants=VARIANTS, **kw) -> dict:
+               variants=VARIANTS, escalate=(), **kw) -> dict:
     """Freerouting's result depends a lot on the starting conditions: run the variants in
     parallel (each in its own work directory) and keep the one with the fewest open
     connections, then DRC errors, then vias."""
@@ -390,6 +397,12 @@ def route_best(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] 
     t0 = time.time()
     with ThreadPoolExecutor(max_workers=len(variants)) as ex:
         results = dict(ex.map(one, enumerate(variants)))
+    clean = any(r.get("unconnected") == 0 and r.get("errors") == 0 for r in results.values())
+    if escalate and not clean:
+        variants = tuple(variants) + tuple({k: v for k, v in e.items() if k not in kw or k == "fanout"}
+                                           for e in escalate)
+        with ThreadPoolExecutor(max_workers=len(escalate)) as ex:
+            results.update(ex.map(one, list(enumerate(variants))[len(results):]))
     done = {i: r for i, r in results.items() if "unconnected" in r}
     if not done:
         return {"ok": False, "error": "; ".join(r.get("error", "?") for r in results.values())}

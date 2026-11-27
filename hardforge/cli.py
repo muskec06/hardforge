@@ -309,6 +309,14 @@ def cmd_pcb(args) -> int:
             print(f"  {'✔' if rr['kept'] else '✘'} yerleşim↔rota turu {rr['round']}: şişirilen {', '.join(f'{k}:{v}' for k, v in rr['inflated'].items())} "
                   f"(+{rr['mm']} mm) → sorun {rr['before']} → {rr['after']}, inceleme {rr['review_after']}"
                   f"{'' if rr['kept'] else ' — geri alındı ' + str(rr.get('why') or rr['review_failed'])}")
+    if rep.get("emc"):
+        e = rep["emc"]
+        bad = [c for c in e["checks"] if not c["ok"]]
+        print(f"{'✔' if not bad else '▲'} EMC    : {e['passed']}/{e['total']} kontrol"
+              + (f" — {e['error']}" if e.get("error") else ""))
+        from hardforge.place.flow import _emc_text
+        for c in bad[:6]:
+            print(f"  ▲ {c['code']}: {_emc_text(c)}")
     if rep.get("fab"):
         _print_fab(rep["fab"])
     if rep.get("cad"):

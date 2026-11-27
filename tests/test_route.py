@@ -77,6 +77,14 @@ def test_bm1_routes_without_open_connections(tmp_path):
     assert {w["type"] for w in fb["warnings"]} >= {"LCSC_MISSING", "CPL_ROTATION_UNVERIFIED"}
     for f in fb["files"].values():
         assert (tmp_path / "fab" / Path(f).name).stat().st_size > 0
+    # M3.7 EMC checks ran on the routed board: return path of the USB pair, ESD distance at J2
+    em = rep["emc"]
+    assert not em.get("error") and em["total"] >= 8
+    codes = {c["code"] for c in em["checks"]}
+    assert {"RETURN_PATH", "ESD_DISTANCE", "EDGE_STITCH"} <= codes
+    usb_esd = [c for c in em["checks"] if c["code"] == "ESD_DISTANCE" and c["net"].startswith("USB_D")]
+    assert usb_esd and all(c["ok"] for c in usb_esd)                 # D3 sits at the USB connector
+    assert not [c for c in em["checks"] if c["code"] == "ESD_DISTANCE" and c["pin"].startswith("JP")]
     # the antenna keep-out holds no copper
     b = pcbnew.LoadBoard(str(tmp_path / "bm1_esp32s3_can.routed.kicad_pcb"))
     ko = [z for z in b.Zones() if z.GetZoneName() == "antenna_keepout"]
@@ -118,3 +126,23 @@ def test_cad_package(tmp_path):
     names = zipfile.ZipFile(rep["zip"]).namelist()
     assert "thermostat-cad/kicad/thermostat.kicad_pro" in names
     assert "thermostat-cad/docs/thermostat-board.pdf" in names
+
+
+def test_emc_checks_on_a_placed_board(tmp_path):
+    """ESD distance and edge stitching work on any board; return path needs tracks (route test)."""
+    from hardforge.circuit.compiler import Compiler, Design
+    from hardforge.eda.kicad_pcb import write_pcb
+    from hardforge.place.spec import build_spec
+    from hardforge.route import emc
+    cd = Compiler().compile(Design.load(BM1))
+    pcb = tmp_path / "b.kicad_pcb"
+    write_pcb(cd, pcb)
+    crit = emc.critical_nets(build_spec(cd, (50, 35)), cd)
+    assert {"USB_DP", "USB_DN", "CANH", "CANL"} <= set(crit) and any(n.endswith("SW") for n in crit)
+    r = emc.check(pcb, crit)
+    assert not r.get("error")
+    esd = [c for c in r["checks"] if c["code"] == "ESD_DISTANCE"]
+    assert {c["protector"] for c in esd} >= {"D3", "D4"}                  # USBLC6, NUP2105
+    assert all(c["pin"].startswith(("J1.", "J2.")) for c in esd)          # JP1 is a jumper, not a connector
+    st = next(c for c in r["checks"] if c["code"] == "EDGE_STITCH")
+    assert not st["ok"] and len(st["sides"]) == 4                         # no pour, no vias yet

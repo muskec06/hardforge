@@ -446,13 +446,34 @@ def pour(a):
             stitched += v is not None
             x += step
         y += step
+    # 3) edge fence (EMC): ground vias along the board edge every `fence` mm, so the two pours are
+    #    tied together where fringing fields leave the board (route/emc.py EDGE_STITCH checks ≤10 mm)
+    fence = float(a.get("fence", 5.0)) if step > 0 else 0.0
+    fenced = 0
+    if fence > 0:
+        ins = edge + via_d / 2 + 0.2
+        lines = [((bx0 + ins, by0 + ins), (bx1 - ins, by0 + ins)), ((bx0 + ins, by1 - ins), (bx1 - ins, by1 - ins)),
+                 ((bx0 + ins, by0 + ins), (bx0 + ins, by1 - ins)), ((bx1 - ins, by0 + ins), (bx1 - ins, by1 - ins))]
+        near = (0.0, 0.5, 1.0, 1.5, 2.0)
+        for (x0, y0), (x1, y1) in lines:
+            L = math.hypot(x1 - x0, y1 - y0)
+            n = max(1, int(L // fence))
+            for i in range(n + 1):
+                x, y = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n
+                have = any(t.Type() == pcbnew.PCB_VIA_T and t.GetNetCode() == net.GetNetCode() and
+                           math.hypot(pcbnew.ToMM(t.GetPosition().x) - x, pcbnew.ToMM(t.GetPosition().y) - y) < fence / 2
+                           for t in b.GetTracks())
+                if have or not _pour_here(b, net, x, y):
+                    continue
+                v, _ = try_via(x, y, rings=near)
+                fenced += v is not None
     _fill(b)
     conn = b.GetConnectivity()
     after = conn.GetUnconnectedCount(True)
     b.Save(a["out"])
     return {"ok": True, "unconnected_before": before, "unconnected_after": after,
             "pad_vias": len(vias_added), "pad_tracks": tracks_added, "island_vias": island_vias,
-            "stitch_vias": stitched}
+            "stitch_vias": stitched, "fence_vias": fenced}
 
 
 def stranded(a):

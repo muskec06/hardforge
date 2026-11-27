@@ -201,6 +201,9 @@ def _compact(rep: dict) -> dict:
            "auto_repairs": rep["auto_repairs"], "files": {"pcb": rep["pcb"], "preview": rep["preview"]}}
     if rep.get("eco"):
         out["eco"] = rep["eco"]
+    if rep.get("emc"):
+        out["emc"] = {"passed": rep["emc"]["passed"], "total": rep["emc"]["total"],
+                      "failed": [c for c in rep["emc"]["checks"] if not c["ok"]][:6]}
     if rep.get("cad"):
         out["cad"] = {"zip": rep["cad"]["zip"], "status": rep["cad"]["status"], "warnings": rep["cad"]["warnings"]}
     rt = rep.get("routing")
