@@ -327,7 +327,8 @@ def cmd_fab(args) -> int:
     from hardforge.eda.kicad_pcb import load_fab
     from hardforge.fab.export import export
     pcb = Path(args.pcb)
-    rep = export(pcb, Path(args.out) if args.out else pcb.parent / "fab", load_fab(args.fab), drc=not args.no_drc)
+    rep = export(pcb, Path(args.out) if args.out else pcb.parent / "fab", load_fab(args.fab), drc=not args.no_drc,
+                 lcsc=Path(args.lcsc) if args.lcsc else None)
     if args.json:
         print(_json.dumps(rep, ensure_ascii=False, indent=1))
     else:
@@ -510,6 +511,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--out", help="çıktı klasörü (varsayılan: kartın yanında fab/)")
     p.add_argument("--fab", default="jlcpcb_2layer", help="üretim profili")
     p.add_argument("--no-drc", action="store_true", help="DRC/eşlik kontrolünü atla")
+    p.add_argument("--lcsc", help="LCSC eşleme CSV'si (Comment, Footprint, LCSC Part #)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_fab)
     add("spice", _later("D"), "ngspice simülasyonu")

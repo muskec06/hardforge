@@ -92,5 +92,10 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
 - RUDY: Placer.rudy (1 mm ızgara, GND hariç, en yoğun %5 bin ortalaması) breakdown.rudy_peak; engine.pick maliyeti en iyiye
   %3 yakın tohumlar arasında RUDY'si düşük olanı seçer. BM1'de yalnız 1 tohum yasal+kuralsız çıktığı için seçim değişmedi
   (etki ölçülemedi).
-Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC eşleme (JLC montajı; dış veri gerekir);
-  2) kalan kural tipleri (diff pair aralık, kristal, yükseklik, termal bakır alanı); 4) M1.5 Mimar'ı gerçek API ile dene + istem ayarı (değerlendirme seti); 5) ECO kalitesi (kenar değişikliğinde yerel başarı).
+- LCSC: PartDef.lcsc (sabit parçalar) → bileşen alanı "LCSC" → PCB özelliği → BOM. Pasifler için tasarımın yanındaki
+  `<tasarım>.lcsc.csv` (BOM sütunları: Comment, Footprint, LCSC Part #; boş Footprint = her paket), `fab --lcsc`.
+  Numarası olmayan satırlar `<ad>-lcsc-todo.csv`'ye yazılır (doldur → .lcsc.csv). C-formatı dışı → LCSC_FORMAT hatası.
+  Kütüphanede henüz hiçbir LCSC numarası yok (uydurmamak için; doğrulanmış kaynakla doldurulmalı).
+- ECO kenar değişikliği yeniden ölçüldü: BM1 USB (J2) sola → ECO 12 s, 9 parça serbest, inceleme 27/27, tam yerleşime düşmedi.
+Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
+  2) kalan kural tipleri (diff pair aralık, kristal, yükseklik, termal bakır alanı); 3) M1.5 Mimar'ı gerçek API ile dene + istem ayarı (değerlendirme seti).

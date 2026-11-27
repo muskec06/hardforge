@@ -501,7 +501,7 @@ class PcbWriter:
         props = [b for b in body if str(b[0]) == "property"]
         rest = [b for b in body if str(b[0]) != "property"]
         extra = []
-        for k in ("MPN", "HF_Block"):
+        for k in ("MPN", "LCSC", "HF_Block"):
             v = self.board.components[p.ref].fields.get(k) if p.ref in self.board.components else None
             if v:
                 extra.append([Sym("property"), k, v, [Sym("at"), 0, 0, 0], [Sym("layer"), "F.Fab"],

@@ -228,7 +228,8 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
         if rt.get("pcb") and not rt.get("unconnected") and not rt.get("errors"):
             from hardforge.fab.export import export
             try:
-                report["fab"] = export(Path(rt["pcb"]), out_dir / "fab", fab_rules)
+                report["fab"] = export(Path(rt["pcb"]), out_dir / "fab", fab_rules,
+                                       lcsc=src.parent / f"{design.name}.lcsc.csv")
             except RuntimeError as e:
                 report["fab"] = {"status": "failed", "errors": [{"type": "EXPORT", "detail": str(e)}]}
     kept = {x.get("id") for x in sp["rules"]}

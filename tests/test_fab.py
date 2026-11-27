@@ -51,3 +51,16 @@ def test_jlc_rotation_table():
     assert correction("ESP32-S3-WROOM-1") is None
     assert jlc_rotation("QFN-24-1EP_4x4mm_P0.5mm", 90, "Top") == (0, True)
     assert jlc_rotation("SOT-23", 90, "Bottom") == (90, False)
+
+
+def test_lcsc_map_fills_bom(tmp_path):
+    # placeholder numbers: only the lookup is tested
+    m = tmp_path / "x.lcsc.csv"
+    m.write_text("Comment,Footprint,LCSC Part #,Designator\n10k,R_0603_1608Metric,C100001,R1\n"
+                 "LMR36510,,C100002,\n100n,C_0402_1005Metric,,C1\n")
+    lc = fx.load_lcsc(m)
+    assert lc == {("10k", "R_0603_1608Metric"): "C100001", ("LMR36510", ""): "C100002"}
+    fps = [_fp("R1", "10k", "R_0603_1608Metric"), _fp("U1", "buck", "SOIC-8", mpn="LMR36510"), _fp("C1", "100n", "C_0402_1005Metric")]
+    by = {r["Designator"]: r["LCSC Part #"] for r in fx.bom(fps, tmp_path / "b.csv", lc)}
+    assert by == {"R1": "C100001", "U1": "C100002", "C1": ""}
+    assert fx.load_lcsc(tmp_path / "none.csv") == {}

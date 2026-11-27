@@ -26,6 +26,7 @@ class PartDef(BaseModel):
     footprint: str
     prefix: str
     mpn: str = ""
+    lcsc: str = ""                    # JLCPCB/LCSC part number (C…) for fixed parts; passives via the design's map
     description: str = ""
     pins: list[PinDef]
 

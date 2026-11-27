@@ -186,7 +186,7 @@ class Compiler:
                 fp = use.footprint or pdef.footprint
                 board.components[ref] = Component(
                     ref=ref, value=value, footprint=fp, lib_part=pdef.lib_part, description=pdef.description,
-                    fields={k: v for k, v in {"MPN": pdef.mpn, "Symbol": pdef.symbol, "HF_Block": inst_id,
+                    fields={k: v for k, v in {"MPN": pdef.mpn, "LCSC": pdef.lcsc, "Symbol": pdef.symbol, "HF_Block": inst_id,
                                               "HF_Key": key}.items() if v})
                 out.parts[ref] = PartInstance(ref, inst_id, key, pkey, pdef.symbol, fp, value, uid)
                 local_refs[key] = (ref, pdef)

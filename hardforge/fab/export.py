@@ -102,12 +102,37 @@ def cpl(pcb: Path, out: Path) -> list[dict]:
     return rows
 
 
-def bom(fps: list[dict], out: Path) -> list[dict]:
-    """JLCPCB BOM: one line per (value, footprint, MPN, LCSC) group."""
+LCSC_RX = re.compile(r"^C\d{2,9}$")
+
+
+def load_lcsc(path: Path | None) -> dict[tuple[str, str], str]:
+    """LCSC map: CSV with Comment (value or MPN), Footprint, LCSC Part # — the BOM's own columns, so the
+    `<name>-lcsc-todo.csv` the export writes can be filled in and used as is. Empty LCSC cells are skipped.
+    Key (comment, footprint); an empty Footprint matches any footprint."""
+    if not path or not Path(path).exists():
+        return {}
+    out = {}
+    with Path(path).open(newline="") as f:
+        for r in csv.DictReader(f):
+            c, lc = (r.get("Comment") or "").strip(), (r.get("LCSC Part #") or r.get("LCSC") or "").strip()
+            if c and lc:
+                out[(c, (r.get("Footprint") or "").strip())] = lc
+    return out
+
+
+def _lookup(m: dict, comment: str, footprint: str) -> str:
+    return m.get((comment, footprint)) or m.get((comment, ""), "")
+
+
+def bom(fps: list[dict], out: Path, lcsc_map: dict | None = None) -> list[dict]:
+    """JLCPCB BOM: one line per (value, footprint, MPN, LCSC) group; LCSC from the board's field,
+    else from the design's LCSC map (by MPN, then value)."""
     groups: dict[tuple, list[str]] = defaultdict(list)
+    m = lcsc_map or {}
     for f in fps:
         if not f["skip_bom"] and f["ref"]:
-            groups[(f["value"], f["footprint"], f["mpn"], f["lcsc"])].append(f["ref"])
+            lc = f["lcsc"] or (f["mpn"] and _lookup(m, f["mpn"], f["footprint"])) or _lookup(m, f["value"], f["footprint"])
+            groups[(f["value"], f["footprint"], f["mpn"], lc)].append(f["ref"])
     rows = []
     for (val, fp, mpn, lcsc), refs in sorted(groups.items(), key=lambda kv: _ref_key(kv[1][0])):
         refs.sort(key=_ref_key)
@@ -129,8 +154,9 @@ def _write_csv(path: Path, cols: list[str], rows: list[dict]) -> None:
         w.writerows(rows)
 
 
-def export(pcb: Path, out_dir: Path, fab: dict | None = None, drc: bool = True) -> dict:
+def export(pcb: Path, out_dir: Path, fab: dict | None = None, drc: bool = True, lcsc: Path | None = None) -> dict:
     """Write <name>-gerbers.zip, <name>-bom.csv, <name>-cpl.csv into out_dir and check them.
+    lcsc: the design's LCSC map (load_lcsc); lines still without a number go to <name>-lcsc-todo.csv.
 
     Status: ok (orderable), needs_attention (orderable as bare PCB, assembly needs input), failed.
     """
@@ -145,7 +171,7 @@ def export(pcb: Path, out_dir: Path, fab: dict | None = None, drc: bool = True) 
                 z.write(f, f.name)
     fps = _footprints(pcb)
     cpl_rows = cpl(pcb, out_dir / f"{name}-cpl.csv")
-    bom_rows = bom(fps, out_dir / f"{name}-bom.csv")
+    bom_rows = bom(fps, out_dir / f"{name}-bom.csv", load_lcsc(lcsc))
 
     errors, warnings = [], []
     exts = {f.suffix.lower().lstrip(".") for f in files if f.stat().st_size > 0}
@@ -172,10 +198,18 @@ def export(pcb: Path, out_dir: Path, fab: dict | None = None, drc: bool = True) 
         errors.append({"type": "CPL_MISSING", "refs": sorted(pos_expected - placed, key=_ref_key)})
     if placed - in_bom:
         errors.append({"type": "BOM_MISSING", "refs": sorted(placed - in_bom, key=_ref_key)})
-    no_lcsc = [r["Designator"] for r in bom_rows if not r["LCSC Part #"]]
+    todo = out_dir / f"{name}-lcsc-todo.csv"
+    no_lcsc = [r for r in bom_rows if not r["LCSC Part #"]]
     if no_lcsc:
-        warnings.append({"type": "LCSC_MISSING", "lines": len(no_lcsc), "of": len(bom_rows),
-                         "fix": "JLC montajı için her BOM satırına LCSC numarası gerekir (M1.6 parça API'si)"})
+        _write_csv(todo, ["Comment", "Footprint", "LCSC Part #", "Designator"], no_lcsc)
+        warnings.append({"type": "LCSC_MISSING", "lines": len(no_lcsc), "of": len(bom_rows), "todo": str(todo),
+                         "fix": f"{todo.name} içindeki LCSC Part # sütununu doldurup tasarımın yanına "
+                                f"<tasarım>.lcsc.csv olarak koy (ya da --lcsc ile ver)"})
+    elif todo.exists():
+        todo.unlink()
+    bad_lc = [r["LCSC Part #"] for r in bom_rows if r["LCSC Part #"] and not LCSC_RX.match(r["LCSC Part #"])]
+    if bad_lc:
+        errors.append({"type": "LCSC_FORMAT", "values": bad_lc, "fix": "LCSC numarası C ile başlar, ör. C123456"})
     no_mpn = sorted((f["ref"] for f in fps if not f["mpn"] and not f["skip_bom"]
                      and not _ref_key(f["ref"])[0] in PASSIVE_PREFIX), key=_ref_key)
     if no_mpn:
