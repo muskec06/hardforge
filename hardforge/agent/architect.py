@@ -46,6 +46,9 @@ Rules:
   not appear in the design).
 - Never invent coordinates, angles or part positions: placement is done by the engine.
 - Put currents the user states into block parameters that take them (e.g. iout, i_vbus).
+- When the message gives a current design and a change request, change only what the request needs,
+  keep instance ids, net names and everything else as they are, and submit the whole updated design.
+  The summary then lists exactly what changed.
 - Example of a valid design:
 {example}
 """
@@ -184,10 +187,13 @@ class Architect:
             return f"{type(e).__name__}: {e}", True
 
     # ---------------- loop
-    def run(self, request: str) -> ArchitectResult:
+    def run(self, request: str, base: Optional[str] = None) -> ArchitectResult:
+        """base: the current design YAML (edit mode: the request is a change to it)."""
         system = [{"type": "text", "text": SYSTEM.replace("{example}", _example()),
                    "cache_control": {"type": "ephemeral"}}]
-        messages: list[dict] = [{"role": "user", "content": request}]
+        content = request if not base else (
+            "Current design:\n```yaml\n" + base.rstrip() + "\n```\n\nChange request: " + request)
+        messages: list[dict] = [{"role": "user", "content": content}]
         usage = {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0}
         resp = None
         for turn in range(1, self.max_turns + 1):

@@ -187,5 +187,13 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
 ÜRÜN KARARLARI (Kasım 2026, docs/ROADMAP.md "Ürün yol haritası"): profesyonel hedef, kapalı kaynak, AI Şema Stüdyosu
 (sohbet + blok grafiği) ilk aşama, sonra uçtan uca PCB; performans hedefi önizleme < 1 s; ilk sürümle kullanım videosu.
 Faz sırası A (CI/lisans/README/Mimar gerçek API) → B (Stüdyo v1) + C ilk dalga (20–30 blok) → D (PCB hizmette) → E.
+- Faz A: LICENSE (kapalı; KiCad/Freerouting ayrı süreç notu), README güncel, CI (.github/workflows/ci.yml: Docker `test`
+  hedefi; push'ta `-m "not slow"` ~1 dk yerel, gece tam paket; hizmet duman testi). Yavaş (>30 s) 6 test @pytest.mark.slow.
+- Faz B çekirdeği (service/studio.py, docs/STUDIO.md): sürümlü tasarımlar (SQLite studio.sqlite; sürümler değişmez, geri al =
+  eski sürümden yeni sürüm), YAML'dan türetilen blok grafiği, grafik işlemleri (add/remove_block, set_param, set_port,
+  connect/disconnect, rename_net; toplu, derlenmezse reddedilir), hızlı önizleme (içerik özetiyle önbellek; Studio.warm
+  katalogdaki 17 sembol kütüphanesi + 31 footprint'i açılışta yükler, 7 s → ilk önizleme 4.3 s yerine 0.38–0.48 s), inceleme
+  (ERC + hesaplar + pin atamaları + akımlar), Mimar düzenleme kipi (Architect.run(request, base=yaml)). API: /api/designs…
+  (bkz. STUDIO.md); /chat 503 anahtarsız. tests/test_studio.py.
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) konnektör/röle/buton height_mm verisi (datasheet'ten); diff pair bağlaşık rota; termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.

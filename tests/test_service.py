@@ -25,7 +25,7 @@ def _wait(c, jid):
 
 
 def test_job_lifecycle_and_files(tmp_path):
-    c = TestClient(create_app(tmp_path, runner=fake_runner, auth=False))
+    c = TestClient(create_app(tmp_path, runner=fake_runner, auth=False, warm=False))
     r = c.post("/api/jobs", json={"design_yaml": GOOD, "route": False})
     assert r.status_code == 201 and r.json()["parts"] > 10
     j = _wait(c, r.json()["id"])
@@ -40,7 +40,7 @@ def test_job_lifecycle_and_files(tmp_path):
 
 
 def test_rejects_bad_input(tmp_path):
-    c = TestClient(create_app(tmp_path, runner=fake_runner, start_worker=False, auth=False))
+    c = TestClient(create_app(tmp_path, runner=fake_runner, start_worker=False, auth=False, warm=False))
     r = c.post("/api/jobs", json={"design_yaml": GOOD.replace("block: ldo_ams1117", "block: ldo_nope")})
     assert r.status_code == 400 and "ldo_nope" in str(r.json()["errors"])
     assert c.post("/api/jobs", json={}).status_code == 400
@@ -51,14 +51,14 @@ def test_rejects_bad_input(tmp_path):
 def test_runner_crash_marks_job_failed(tmp_path):
     def boom(design, out, opts):
         raise RuntimeError("kicad-cli missing")
-    c = TestClient(create_app(tmp_path, runner=boom, auth=False))
+    c = TestClient(create_app(tmp_path, runner=boom, auth=False, warm=False))
     j = _wait(c, c.post("/api/jobs", json={"design_yaml": GOOD}).json()["id"])
     assert j["status"] == "failed" and "kicad-cli missing" in j["error"]
 
 
 def test_accounts_sessions_ownership_and_quota(tmp_path):
     from hardforge.service import accounts as A
-    app = create_app(tmp_path, runner=fake_runner)
+    app = create_app(tmp_path, runner=fake_runner, warm=False)
     c = TestClient(app)
     assert c.post("/api/jobs", json={"design_yaml": GOOD}).status_code == 401           # login first
     assert c.post("/api/register", json={"email": "a@b.co", "password": "short"}).status_code == 400
@@ -108,7 +108,7 @@ def test_natural_language_job_runs_the_architect(tmp_path, monkeypatch):
     monkeypatch.setattr(place_tools, "_compact", lambda rep: dict(rep))
     client = Scripted([_resp([_call(1, "hf_submit_design", yaml=BM1_YAML)]),
                        _resp([NS(type="text", text="BM1 tasarlandı")], stop="end_turn")])
-    c = TestClient(create_app(tmp_path, auth=False, architect_client=client))
+    c = TestClient(create_app(tmp_path, auth=False, architect_client=client, warm=False))
     assert c.get("/api/health").json()["architect"] is True
     j = _wait(c, c.post("/api/jobs", json={"request": "ESP32 CAN adaptörü", "route": False}).json()["id"])
     assert j["status"] == "done" and j["summary"]["architect"]["summary"] == "BM1 tasarlandı"
@@ -118,6 +118,6 @@ def test_natural_language_job_runs_the_architect(tmp_path, monkeypatch):
 def test_request_without_credentials_is_refused(tmp_path, monkeypatch):
     from hardforge.service import app as A
     monkeypatch.setattr(A, "architect_available", lambda: False)
-    c = TestClient(create_app(tmp_path, auth=False, start_worker=False))
+    c = TestClient(create_app(tmp_path, auth=False, start_worker=False, warm=False))
     r = c.post("/api/jobs", json={"request": "bir kart"})
     assert r.status_code == 503 and "API" in r.json()["error"]

@@ -32,6 +32,7 @@ from typing import Callable, Optional
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
+from starlette.concurrency import run_in_threadpool
 from starlette.routing import Route
 
 from hardforge.service.accounts import Accounts, AuthError
@@ -145,7 +146,7 @@ COOKIE = "hf_session"
 
 
 def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool = True,
-               auth: bool = True, architect_client=None) -> Starlette:
+               auth: bool = True, architect_client=None, warm: bool = True) -> Starlette:
     """auth: accounts, sessions and plan quotas (accounts.py); False for a single local user.
     architect_client: an Anthropic client for natural-language jobs (tests inject a scripted one);
     without it the server's own credentials are used, if any."""
@@ -295,6 +296,170 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
     async def index(request: Request):
         return FileResponse(Path(__file__).parent / "static" / "index.html")
 
+    # ------------------------------------------------------------ studio (docs/STUDIO.md)
+    from hardforge.service.studio import EditError, Studio, apply_ops, graph
+    studio = Studio(Path(root))
+
+    def err(e: EditError):
+        return JSONResponse({"error": str(e), "errors": e.errors}, status_code=e.status)
+
+    def design_of(request: Request):
+        """(user, design id, error response)."""
+        u, e = user_of(request)
+        if e:
+            return None, None, e
+        did = request.path_params["did"]
+        owner = studio.owner(did)
+        if owner is None or (accounts is not None and owner != u["id"]):
+            return None, None, JSONResponse({"error": "no such design"}, status_code=404)
+        return u, did, None
+
+    async def body_of(request: Request):
+        if accounts is not None and (bad := json_only(request)) is not None:
+            return None, bad
+        try:
+            b = await request.json()
+        except Exception:
+            return None, JSONResponse({"error": "body must be JSON"}, status_code=400)
+        return (b if isinstance(b, dict) else None), (None if isinstance(b, dict)
+                                                       else JSONResponse({"error": "body must be an object"}, status_code=400))
+
+    def version_view(did: str, v: dict) -> dict:
+        return {"design": did, "n": v["n"], "source": v["source"], "note": v["note"], "created": v["created"],
+                "yaml": v["yaml"], "summary": v["summary"], "graph": graph(v["yaml"]),
+                "schematic": f"/api/designs/{did}/versions/{v['n']}/schematic.svg"}
+
+    async def designs_list(request: Request):
+        u, e = user_of(request)
+        if e:
+            return e
+        if request.method == "GET":
+            return JSONResponse({"designs": studio.designs(u["id"])})
+        b, bad = await body_of(request)
+        if bad:
+            return bad
+        text = b.get("design_yaml")
+        try:
+            d = await run_in_threadpool(studio.create, u["id"], str(b.get("name") or "tasarım"),
+                                        text if isinstance(text, str) and text.strip() else None)
+        except EditError as ex:
+            return err(ex)
+        return JSONResponse(d, status_code=201)
+
+    async def design_get(request: Request):
+        u, did, e = design_of(request)
+        if e:
+            return e
+        v = studio.version(did)
+        return JSONResponse({"id": did, "versions": studio.versions(did),
+                             "latest": version_view(did, v) if v else None})
+
+    async def version_get(request: Request):
+        u, did, e = design_of(request)
+        if e:
+            return e
+        v = studio.version(did, int(request.path_params["n"]))
+        if v is None:
+            return JSONResponse({"error": "no such version"}, status_code=404)
+        return JSONResponse(version_view(did, v))
+
+    async def version_add(request: Request):
+        u, did, e = design_of(request)
+        if e:
+            return e
+        b, bad = await body_of(request)
+        if bad:
+            return bad
+        text = b.get("design_yaml")
+        if not isinstance(text, str) or not text.strip() or len(text.encode()) > MAX_DESIGN_BYTES:
+            return JSONResponse({"error": "design_yaml (string) is required"}, status_code=400)
+        try:
+            v = await run_in_threadpool(studio.add_version, did, text, "user_edit", str(b.get("note", "")))
+        except EditError as ex:
+            return err(ex)
+        return JSONResponse(version_view(did, studio.version(did, v["n"])), status_code=201)
+
+    async def design_edit(request: Request):
+        u, did, e = design_of(request)
+        if e:
+            return e
+        b, bad = await body_of(request)
+        if bad:
+            return bad
+        ops = b.get("ops")
+        if not isinstance(ops, list) or not ops or not all(isinstance(o, dict) for o in ops):
+            return JSONResponse({"error": "ops (list of objects) is required"}, status_code=400)
+        cur = studio.version(did)
+        if cur is None:
+            return JSONResponse({"error": "design has no version yet"}, status_code=409)
+        try:
+            text = apply_ops(cur["yaml"], ops)
+            v = await run_in_threadpool(studio.add_version, did, text, "graph_edit", str(b.get("note", "")))
+        except EditError as ex:
+            return err(ex)
+        return JSONResponse(version_view(did, studio.version(did, v["n"])), status_code=201)
+
+    async def design_chat(request: Request):
+        u, did, e = design_of(request)
+        if e:
+            return e
+        if not can_architect:
+            return JSONResponse({"error": "AI Mimar bu sunucuda yapılandırılmamış (API anahtarı yok)"}, status_code=503)
+        b, bad = await body_of(request)
+        if bad:
+            return bad
+        msg = b.get("message")
+        if not isinstance(msg, str) or not msg.strip() or len(msg) > MAX_REQUEST_CHARS:
+            return JSONResponse({"error": "message (string) is required"}, status_code=400)
+        cur = studio.version(did)
+
+        def run():
+            import tempfile
+            from hardforge.agent.architect import Architect
+            with tempfile.TemporaryDirectory() as td:
+                out = Path(td) / "design.yaml"
+                res = Architect(out, client=architect_client).run(msg, base=cur["yaml"] if cur else None)
+                text = out.read_text() if res.status == "ok" else None
+            info = {"status": res.status, "summary": res.summary, "turns": res.turns, "checks": res.checks,
+                    "proposals": res.proposals, "usage": res.usage, "error": res.error}
+            if text is None:
+                return info, None
+            return info, studio.add_version(did, text, "architect", msg[:300])
+        try:
+            info, v = await run_in_threadpool(run)
+        except EditError as ex:
+            return err(ex)
+        if v is None:
+            return JSONResponse({"architect": info}, status_code=422)
+        return JSONResponse({"architect": info, "version": version_view(did, studio.version(did, v["n"]))},
+                            status_code=201)
+
+    async def schematic_svg(request: Request):
+        u, did, e = design_of(request)
+        if e:
+            return e
+        v = studio.version(did, int(request.path_params["n"]))
+        if v is None:
+            return JSONResponse({"error": "no such version"}, status_code=404)
+        try:
+            svg = await run_in_threadpool(studio.preview, v["yaml"])
+        except EditError as ex:
+            return err(ex)
+        return FileResponse(svg, media_type="image/svg+xml", headers={"Cache-Control": "private, max-age=86400"})
+
+    async def version_review(request: Request):
+        u, did, e = design_of(request)
+        if e:
+            return e
+        v = studio.version(did, int(request.path_params["n"]))
+        if v is None:
+            return JSONResponse({"error": "no such version"}, status_code=404)
+        try:
+            rev = await run_in_threadpool(studio.review, v["yaml"])
+        except EditError as ex:
+            return err(ex)
+        return JSONResponse({**rev, "summary": v["summary"]})
+
     app = Starlette(routes=[
         Route("/", index),
         Route("/api/health", health),
@@ -302,11 +467,21 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         Route("/api/login", login, methods=["POST"]),
         Route("/api/logout", logout, methods=["POST"]),
         Route("/api/me", me),
+        Route("/api/designs", designs_list, methods=["GET", "POST"]),
+        Route("/api/designs/{did}", design_get),
+        Route("/api/designs/{did}/versions", version_add, methods=["POST"]),
+        Route("/api/designs/{did}/versions/{n:int}", version_get),
+        Route("/api/designs/{did}/versions/{n:int}/schematic.svg", schematic_svg),
+        Route("/api/designs/{did}/versions/{n:int}/review", version_review),
+        Route("/api/designs/{did}/edit", design_edit, methods=["POST"]),
+        Route("/api/designs/{did}/chat", design_chat, methods=["POST"]),
         Route("/api/jobs", create, methods=["POST"]),
         Route("/api/jobs/{jid}", get),
         Route("/api/jobs/{jid}/files/{path:path}", file),
     ])
-    app.state.store, app.state.worker, app.state.accounts = store, worker, accounts
+    app.state.store, app.state.worker, app.state.accounts, app.state.studio = store, worker, accounts, studio
     if start_worker:
         worker.start()
+    if warm:                                     # KiCad libraries into memory: first preview 4 s → 0.4 s
+        threading.Thread(target=studio.warm, daemon=True).start()
     return app
