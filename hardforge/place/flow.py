@@ -233,15 +233,20 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
                                       "GND" if "GND" in grounds or not grounds else grounds[0], ko,
                                       hv=getattr(r, "hv", None))
         if rt.get("pcb") and not rt.get("unconnected") and not rt.get("errors"):
+            # manufacturing files only for a clean board: an open connection must never reach a fab
             from hardforge.fab.export import export
             try:
                 report["fab"] = export(Path(rt["pcb"]), out_dir / "fab", fab_rules,
                                        lcsc=src.parent / f"{design.name}.lcsc.csv")
-                if cad:
-                    from hardforge.fab.cad import package
-                    report["cad"] = package(Path(rt["pcb"]), sch, out_dir, design.name)
             except RuntimeError as e:
                 report["fab"] = {"status": "failed", "errors": [{"type": "EXPORT", "detail": str(e)}]}
+        if cad and rt.get("pcb") and Path(rt["pcb"]).exists():
+            # the CAD package always: with an open connection left, the KiCad project is how the user
+            # finishes the board by hand
+            from hardforge.fab.cad import package
+            report["cad"] = package(Path(rt["pcb"]), sch, out_dir, design.name)
+            if rt.get("unconnected") or rt.get("errors"):
+                report["cad"]["note"] = "rota tamamlanmadı: KiCad projesinde kalan bağlantıyı elle tamamlayın"
     kept = {x.get("id") for x in sp["rules"]}
     dropped = [f for f in findings if f.rule and f.rule.startswith(("llm", "user")) and f.rule not in kept]
     report.update(_status(report, dropped, drc_errors, parity))
@@ -386,6 +391,9 @@ def _status(rep: dict, dropped, drc_errors, parity) -> dict:
         sugg.append(f"proposed rule {f.rule} dropped ({f.code}): {f.fix or f.message}")
     rt = rep.get("routing") or {}
     route_open = bool(rt) and not rt.get("skipped") and (rt.get("unconnected") or rt.get("errors"))
+    if rt and rt.get("router_failed"):
+        sugg.append(f"Freerouting did not run in stages {rt['router_failed']} (see route_work/*/work/*.log): "
+                    f"check Java (a full JRE with AWT, not -headless) and xvfb")
     if route_open:
         sugg.append(f"routing left {rt.get('unconnected')} connections open and {rt.get('errors')} DRC errors "
                     f"({rt.get('unconnected_nets')}): spread the parts there, enlarge the board or finish by hand")

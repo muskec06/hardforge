@@ -89,3 +89,9 @@ def test_eval_scores_a_scripted_run(tmp_path):
     assert all(r["ok"] for r in evals.check(thermo, cases["thermostat"]["expect"], []))
     r = {x["check"]: x["ok"] for x in evals.check(GOOD, cases["out_of_library"]["expect"], [])}
     assert r["block proposal"] is False and r["no block bme280_i2c"] is True
+
+
+def test_packaged_example_matches_the_repo_example():
+    """The system prompt's example ships inside the package; keep it equal to examples/."""
+    from hardforge.agent.architect import _example
+    assert _example() == open("examples/bm1_esp32s3_can/design/bm1.design.yaml").read() != ""

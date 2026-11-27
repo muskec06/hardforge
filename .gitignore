@@ -9,3 +9,5 @@ examples/*/design/out/
 fp-info-cache
 *.egg-info/
 evals/out/
+docker/ca/*.crt
+build/

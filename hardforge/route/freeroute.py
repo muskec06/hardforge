@@ -207,7 +207,8 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
         ignore = ignore_fn(info["classes"])
         fr = _freerouting(dsn, ses, ignore, mp, timeout, work / f"{name}.log")
         if not fr["ok"]:
-            stages.append({"stage": name, "ok": False, **fr})
+            tail = (work / f"{name}.log").read_text(errors="replace")[-400:] if (work / f"{name}.log").exists() else ""
+            stages.append({"stage": name, "ok": False, **fr, "log_tail": tail})
             return prep
         dst = stage_pcb(name)
         imp = _ops("import", **{"in": str(prep), "out": str(dst), "ses": str(ses),
@@ -359,6 +360,7 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
     errors = [v for v in d["violations"] if v["severity"] == "error"]
     return {"ok": not unc and not errors, "seconds": round(time.time() - t0, 1), "stages": stages,
             "fanout": {"vias": fo["fanout_vias"], "pads": fo["pads"]} if fanout else None,
+            "router_failed": [st["stage"] for st in stages if st.get("ok") is False],
             "pour": pour_rep, "gnd_rescue": rescue, "heat": heat_rep, "unconnected": len(unc),
             "unconnected_nets": dict(Counter(_net_of(p[0]) for p in unc)),
             "violations": dict(viol), "errors": len(errors), "pcb": str(pcb_out),

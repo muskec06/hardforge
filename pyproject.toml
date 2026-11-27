@@ -25,7 +25,10 @@ dev = ["pytest>=8", "httpx>=0.27"]
 hardforge = "hardforge.cli:main"
 
 [tool.setuptools.package-data]
+# data files the code reads at run time (a wheel without them has an empty block library)
 "hardforge.service" = ["static/*"]
+"hardforge.library" = ["*.yaml", "blocks/*.yaml", "fab/*.yaml", "examples/*.yaml"]
+"hardforge.agent" = ["*.json"]
 
 [tool.setuptools.packages.find]
 include = ["hardforge*"]

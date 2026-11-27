@@ -1,0 +1,28 @@
+# HardForge Docker imajı
+
+Tek imaj hem web hizmetini hem de işçiyi taşır: KiCad 9 (kicad-cli + pcbnew Python modülü),
+Freerouting 1.9 (Java 21), xvfb (3D görüntü), HardForge (`.[server,ai]`).
+
+```bash
+docker build -t hardforge .                          # 3D parça modelleriyle (+3.3 GB)
+docker build -t hardforge --build-arg WITH_3D=0 .    # modelsiz: STEP'te parça gövdesi olmaz
+docker run -d -p 8080:8080 -v hf-data:/data -e ANTHROPIC_API_KEY=... --name hardforge hardforge
+```
+
+- `/data`: işler (`jobs/`) ve hesap veritabanı (`accounts.sqlite`). Yedeklenecek tek yer.
+- `ANTHROPIC_API_KEY` verilmezse hizmet çalışır, ama doğal dil istekleri 503 döner (yalnız YAML).
+- Plan değiştirme (yönetici): `docker exec hardforge hardforge account kisi@ornek.com --root /data --plan pro`
+- Bir iş tüm çekirdekleri kullanır (yerleşim tohumları, rota varyantları); öneri en az 4 çekirdek, 4 GB RAM.
+- Kapsayıcı kök olmayan `hf` kullanıcısıyla çalışır. Önüne HTTPS sonlandıran bir ters vekil (Caddy/nginx)
+  koyun: oturum çerezi HTTPS'te `Secure` olur.
+
+## TLS araya giren vekil arkasında derleme
+
+Vekilin CA sertifikasını `docker/ca/<ad>.crt` olarak koyun (git'e girmez) ve:
+
+```bash
+docker build --network host --build-arg HTTPS_PROXY=$HTTPS_PROXY -t hardforge .
+```
+
+apt bu durumda depolara HTTPS ile, yalnız bu CA'ya güvenerek gider; pip ve Freerouting indirmesi de
+sistem CA demetini kullanır. Vekil ayarları imajın çalışma ortamında kalmaz.

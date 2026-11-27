@@ -173,5 +173,16 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   Doğal dil işi: POST /api/jobs {"request": "..."} → işçi önce Architect (design.yaml'ı yazar) sonra flow; özet "architect"
   (durum, tur, özet, öneriler, token). Sunucuda Anthropic kimliği yoksa 503 + sayfada istek kutusu kapalı ve gerekçeli.
   create_app(architect_client=...) testte sahte istemci.
+- Docker (Dockerfile, docker/README.md): ubuntu 24.04 + KiCad 9 PPA + openjdk-21-jre (TAM JRE: headless sürümde Freerouting
+  HeadlessException ile çöker, akış yalnız "37 açık" gösteriyordu → artık routing.router_failed + öneri) + xvfb + venv
+  (--system-site-packages, pcbnew için) + `.[server,ai]` + route-install; kök olmayan hf (UID 10001; 1000 ubuntu'da dolu);
+  /data hacmi; WITH_3D=1 varsayılan. Vekil arkasında: docker/ca/*.crt (git dışı) + --network host --build-arg HTTPS_PROXY;
+  apt yalnız o CA ile HTTPS. Docker Hub 429 verirse --build-arg BASE=mirror.gcr.io/library/ubuntu:24.04. Bu oturumda
+  WITH_3D=0 imaj (2.1 GB) derlendi; kapsayıcıda termostat işi: rota temiz, fab + CAD paketi, 200 s.
+- Docker'ın yakaladığı paketleme hatası: wheel blok kütüphanesi YAML'larını içermiyordu (kurulu paket kütüphanesiz) →
+  package-data (library/*.yaml, blocks, fab, examples; agent/*.json; service/static). Mimar'ın sistem istemi örneği pakete
+  taşındı (hardforge/library/examples/bm1.design.yaml; test depo örneğiyle eşitliği denetler).
+- CAD paketi artık rotalı kart olduğu sürece üretilir (açık kalsa da: KiCad'de elle tamamlamak için, cad.note); fab dosyaları
+  yalnız temiz kartta.
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) konnektör/röle/buton height_mm verisi (datasheet'ten); diff pair bağlaşık rota; termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.

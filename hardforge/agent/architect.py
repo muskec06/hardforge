@@ -52,7 +52,8 @@ Rules:
 
 
 def _example() -> str:
-    p = Path(__file__).resolve().parents[2] / "examples/bm1_esp32s3_can/design/bm1.design.yaml"
+    """The BM1 reference design, shipped inside the package (an installed copy has no examples/)."""
+    p = Path(__file__).resolve().parents[1] / "library" / "examples" / "bm1.design.yaml"
     return p.read_text() if p.exists() else ""
 
 

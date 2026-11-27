@@ -1,0 +1,6 @@
+.git
+**/__pycache__
+**/out
+service_data
+evals/out
+*.kicad_prl
