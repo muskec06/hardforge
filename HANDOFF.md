@@ -118,7 +118,10 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   kilitler. BM1'de D3.2 (USB ESD) adacığı 2 koşuda kurtarılamadı ([1,0]→[1,0], geri alındı). Freerouting koşudan koşuya
   değişken: aynı kodla termostat bir koşuda 3 açık, diğerinde 0; BM1 oturum başı kodla da 1 açık (USB_DP) verdi.
   4 varyant (+passes 30/rip_radius 3.5) denendi: BM1 0 açık/172 s, termostat 1 açık/135 s (2 varyantta ~70–100 s) → geri
-  alındı (kazanç belirsiz, süre 1.7×). Değişkenliği ölçmek için çok koşulu bir ölçüm betiği gerekir.
+  alındı (kazanç belirsiz, süre 1.7×).
+- tools/route_bench.py: tasarımı bir kez yerleştirir, aynı kartı N kez rotalar (yerleşim↔rota turu yok), açık/hata/süre ve
+  ortalama verir; --kw ile route_best argümanı. Termostat 3 koşu: 3/3 1 açık, ~75 s (U2 pin 35/36 + TMP102 çevresi sıkışık;
+  rip turları açığı +3V3 ↔ I2C1_SDA arasında taşıyor, puan düşmediği için tutulmuyor — doğru davranış).
 - M1.5 değerlendirme seti: evals/architect_cases.yaml (5 vaka: termostat, 12V CAN düğümü, HSE kristal, kütüphane dışı
   BME280 → blok önerisi beklenir, 4 montaj deliği) + agent/evals.py (derlenir mi, beklenen/yasak bloklar, parametre
   [birimli sayısal eşitlik, blok varsayılanı dahil], adet, ağ sayısı, öneri). `hardforge architect-eval [--only id]`.
