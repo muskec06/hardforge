@@ -48,7 +48,14 @@ GET  /api/designs/{id}/versions/{n}/schematic.svg                        → hı
 GET  /api/designs/{id}/versions/{n}/review                               → ERC, hesaplar, uyarılar
 GET  /api/designs/{id}/versions/{n}/export/{kicad|pdf|bom}               → indirme
 GET  /api/designs/{id}/versions/{n}/diff?from=m                          → fark (blok, parametre, ağ, parça)
+POST /api/designs/{id}/chat?stream=1      {message}                       → NDJSON: text/tool adımları, sonra done
+POST /api/designs/{id}/versions/{n}/board {route, deep}                   → kart işi (yerleşim, rota, EMC, fab, CAD)
+GET  /api/designs/{id}/boards                                            → işler: durum, özet, dosyalar
 ```
+
+Kart sekmesi: rotalı bakır görünümü (`<ad>.routed.svg`), GLB 3D (model-viewer, gövdeler renklendirilir), inceleme /
+rota / EMC / üretim özeti, öneriler, indirme (CAD paketi, üretim zip, rotalı kart). Açık bağlantı kalırsa "derin rota"
+(ikinci rip-up dalgası, ≈2× süre). Kütüphane düğmesi: doğrulanmış blokları kategoriyle listeler.
 
 Grafik işlemleri: `add_block {id, block, params?}`, `remove_block {id}`, `set_param {id, key, value}`,
 `connect {net, endpoint}`, `disconnect {net, endpoint}`, `rename_net {from, to}`,
