@@ -82,10 +82,15 @@ def _split_class(dsn: str, nets: list[str], name: str) -> str:
     return text
 
 
+NECK_MARGIN = 0.025
+
+
 def _neckdown(dsn: str, b, min_width: float, clearance: float = 0.2, route_width: float | None = None) -> dict:
     """A trace must reach the centre of every pad of its net without touching the neighbour
     pads. Per class, cap the trace width at 2 * (gap - clearance), where gap is the distance
     from a pad's centre to the nearest other-net pad edge of the same footprint.
+    A margin (NECK_MARGIN per side) keeps the cap off the exact clearance: at the limit itself
+    Freerouting gave up on a SOT-563 pad (0.25 mm track, 0.2 mm clearance).
     Current classes (HF_I*) are routed at `route_width` and widened after routing (op widen):
     a wide class makes Freerouting give up on neighbouring nets."""
     minor: dict[str, float] = {}
@@ -102,7 +107,7 @@ def _neckdown(dsn: str, b, min_width: float, clearance: float = 0.2, route_width
                 qc = q.GetPosition()
                 d = pcbnew.ToMM(int(math.hypot(qc.x - pc.x, qc.y - pc.y)))
                 gap = min(gap, d - pcbnew.ToMM(min(q.GetSizeX(), q.GetSizeY())) / 2)
-            cap = 2 * (gap - clearance)
+            cap = 2 * (gap - clearance - NECK_MARGIN)
             minor[p.GetNetname()] = min(minor.get(p.GetNetname(), 99.0), cap)
     text, out = open(dsn).read(), {}
 
