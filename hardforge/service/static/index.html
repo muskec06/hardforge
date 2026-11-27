@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HardForge</title>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+:root{--bg:#f3f5f1;--card:#fff;--ink:#18231d;--muted:#5b6a61;--rule:#d5ddd6;--accent:#b0622a;--ok:#1d7a46;--warn:#9a6400;--bad:#a3302a}
+@media (prefers-color-scheme:dark){:root{--bg:#111915;--card:#17221c;--ink:#e4ebe6;--muted:#9aaba1;--rule:#2c3b33;--accent:#e29a5f;--ok:#6fd398;--warn:#e7b65a;--bad:#f08a80;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 64px;display:grid;gap:20px}
+h1{margin:0;font-size:26px}
+.card{background:var(--card);border:1px solid var(--rule);padding:16px;display:grid;gap:12px;min-width:0}
+textarea{width:100%;min-height:260px;font:12.5px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:10px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+button{font:inherit;padding:8px 16px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.status{font-family:ui-monospace,Menlo,monospace}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.imgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.imgs img{width:100%;background:#fff;border:1px solid var(--rule)}
+model-viewer{width:100%;height:420px;background:var(--bg)}
+ul{margin:0;padding-left:18px}
+pre{margin:0;white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+<main>
+  <h1>HardForge</h1>
+  <section class="card">
+    <label for="yaml"><b>Tasarım (YAML)</b> — blok + bağlantı; koordinat yok</label>
+    <textarea id="yaml" spellcheck="false" placeholder="name: ornek&#10;blocks:&#10;  ..."></textarea>
+    <div class="row">
+      <label><input type="checkbox" id="route" checked> Rota + üretim + CAD paketi (birkaç dakika)</label>
+      <button id="go">Gönder</button>
+      <span id="msg" class="status"></span>
+    </div>
+  </section>
+  <section class="card" id="result" hidden>
+    <div class="row"><b>İş</b><span id="jid" class="status"></span><span id="st" class="status"></span></div>
+    <div id="summary"></div>
+    <model-viewer id="mv" hidden camera-controls auto-rotate shadow-intensity="0.6" alt="Kartın 3D modeli"></model-viewer>
+    <div class="imgs" id="imgs"></div>
+    <div><b>Dosyalar</b><ul id="files"></ul></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let timer = null;
+
+function esc(s){return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+$("go").onclick = async () => {
+  $("msg").textContent = ""; $("go").disabled = true;
+  try {
+    const r = await fetch("/api/jobs", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({design_yaml: $("yaml").value, route: $("route").checked})});
+    const j = await r.json();
+    if (!r.ok) {
+      $("msg").innerHTML = `<span class="bad">${esc(j.error)}</span>` +
+        (j.errors ? "<pre>" + esc(j.errors.map(e => e.path + ": " + e.message).join("\n")) + "</pre>" : "");
+      $("go").disabled = false; return;
+    }
+    $("result").hidden = false; $("jid").textContent = j.id;
+    $("msg").textContent = `${j.parts} parça, ${j.nets} ağ — kuyruğa alındı`;
+    poll(j.id);
+  } catch (e) { $("msg").textContent = "Sunucuya ulaşılamadı: " + e; $("go").disabled = false; }
+};
+
+async function poll(id) {
+  clearTimeout(timer);
+  const j = await (await fetch(`/api/jobs/${id}`)).json();
+  const cls = {done: "ok", failed: "bad", running: "warn", queued: "warn"}[j.status] || "";
+  $("st").innerHTML = `<span class="${cls}">${j.status}</span>`;
+  if (j.status === "queued" || j.status === "running") { timer = setTimeout(() => poll(id), 3000); return; }
+  $("go").disabled = false;
+  render(id, j);
+}
+
+function render(id, j) {
+  const s = j.summary || {};
+  const lines = [];
+  if (j.error) lines.push(`<span class="bad">${esc(j.error)}</span>`);
+  if (s.status) lines.push(`Durum: <b>${esc(s.status)}</b>`);
+  if (s.metrics) lines.push(`İnceleme ${esc(s.metrics.review)}, rotalanabilirlik ${esc(s.metrics.routable)}`);
+  if (s.routing) lines.push(`Rota: açık ${esc(s.routing.unconnected)}, DRC hata ${esc(s.routing.errors)}`);
+  if (s.emc) lines.push(`EMC: ${s.emc.passed}/${s.emc.total} kontrol`);
+  const sugg = (s.suggestions || []).map(x => `<li>${esc(x)}</li>`).join("");
+  $("summary").innerHTML = lines.join("<br>") + (sugg ? `<ul>${sugg}</ul>` : "");
+  const files = j.files || [];
+  const url = (p) => `/api/jobs/${id}/files/${p.split("/").map(encodeURIComponent).join("/")}`;
+  $("files").innerHTML = files.map(f => `<li><a href="${url(f.path)}">${esc(f.path)}</a> <span class="status">${(f.bytes/1024).toFixed(0)} kB</span></li>`).join("");
+  const show = files.filter(f => /(\.pcb\.svg|\.placement\.svg|-top\.png)$/.test(f.path));
+  $("imgs").innerHTML = show.map(f => `<img src="${url(f.path)}" alt="${esc(f.path)}">`).join("");
+  const glb = files.find(f => f.path.endsWith(".glb"));
+  $("mv").hidden = !glb; if (glb) $("mv").src = url(glb.path);
+}
+</script>
+</body>
+</html>

@@ -7,6 +7,7 @@ POST /api/jobs                      {"design_yaml": "...", "route": true, "size"
 GET  /api/jobs/{id}                 → status (queued | running | done | failed), summary, file list
 GET  /api/jobs/{id}/files/{path}    → one output file (only inside the job's output directory)
 GET  /api/health                    → {"ok": true, "queued": n}
+GET  /                              → minimal page: paste a design, follow the job, see 2D/3D, download
 
 Jobs live on disk (<root>/jobs/<id>/: job.json, design.yaml, out/) and run one at a time on a worker
 thread: a board job takes all cores (placement seeds, router variants). The contract — the job
@@ -158,7 +159,11 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
             return JSONResponse({"error": "no such file"}, status_code=404)
         return FileResponse(p, filename=p.name)
 
+    async def index(request: Request):
+        return FileResponse(Path(__file__).parent / "static" / "index.html")
+
     app = Starlette(routes=[
+        Route("/", index),
         Route("/api/health", health),
         Route("/api/jobs", create, methods=["POST"]),
         Route("/api/jobs/{jid}", get),

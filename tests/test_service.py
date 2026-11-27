@@ -36,6 +36,7 @@ def test_job_lifecycle_and_files(tmp_path):
     assert c.get(f"/api/jobs/{j['id']}/files/%2e%2e/design.yaml").status_code == 404
     assert c.get("/api/jobs/nope").status_code == 404
     assert c.get("/api/health").json()["ok"]
+    assert "HardForge" in c.get("/").text
 
 
 def test_rejects_bad_input(tmp_path):
