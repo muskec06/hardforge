@@ -26,6 +26,7 @@ class PartDef(BaseModel):
     footprint: str
     prefix: str
     mpn: str = ""
+    height_mm: Optional[float] = None  # seated height; else the package maximum (place/height.py)
     lcsc: str = ""                    # JLCPCB/LCSC part number (C…) for fixed parts; passives via the design's map
     description: str = ""
     pins: list[PinDef]

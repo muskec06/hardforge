@@ -219,6 +219,15 @@ def build_rules(compiled, geos: list[Geo], notes: list[str], spec: Optional[dict
                 continue
             rules.append(Rule("fixed", [idx[r["part"]]], label=f"{r['part']} at {r.get('corner')} +{r.get('inset')}mm",
                               source=src, extra={"corner": r.get("corner", "tl"), "inset": float(r.get("inset", 4.0))}))
+        elif t == "height":
+            from hardforge.place.spec import region_rect
+            rc = region_rect(r, spec.get("board", {}) or {})
+            ps = [idx[x] for x in r.get("parts", []) if x in idx]
+            if rc is None or not ps:
+                continue
+            rules.append(Rule("exclude", ps, label=f"≤{r['max_mm']:g} mm zone {[round(v, 1) for v in rc]}",
+                              weight=float(r.get("weight", 1.0)), source=src,
+                              extra={"rect": rc, "hard": bool(r.get("hard")), "max_mm": float(r["max_mm"])}))
         elif t == "region":
             from hardforge.place.spec import region_rect
             rc = region_rect(r, spec.get("board", {}) or {})
@@ -459,6 +468,9 @@ class Placer:
             return r.weight * self.W_NEAR * max(0.0, r.extra["dmin"] - d)
         if r.kind == "relative":
             return r.weight * self.W_NEAR * 0.5 * max(0.0, self.rel_err(r, s) - r.extra["tol"])
+        if r.kind == "exclude":
+            over = sum(_overlap(self.rect(i, s), r.extra["rect"]) for i in r.parts)
+            return (self.W_OUT * self.hard if r.extra["hard"] else r.weight * self.W_NEAR * 0.5) * over
         if r.kind == "region":
             over = sum(_beyond(self.rect(i, s), r.extra["rect"]) for i in r.parts)
             return (self.W_OUT * self.hard if r.extra["hard"] else r.weight * self.W_NEAR * 0.5) * over
@@ -972,6 +984,9 @@ class Placer:
                 e = self.rel_err(r, s)
                 out.append({"rule": "relative", "label": r.label, "error_mm": round(e, 2), "tol_mm": r.extra["tol"],
                             "ok": e <= r.extra["tol"] + 1e-6})
+            elif r.kind == "exclude":
+                inside = [self.g[i].ref for i in r.parts if _overlap(self.rect(i, s), r.extra["rect"]) > 1e-6]
+                out.append({"rule": "height", "label": r.label, "inside": inside, "ok": not inside})
             elif r.kind == "region":
                 over = max(_beyond(self.rect(i, s), r.extra["rect"]) for i in r.parts)
                 out.append({"rule": "region", "label": r.label, "outside_mm": round(over, 2),

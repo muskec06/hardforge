@@ -188,6 +188,16 @@ def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
             checks.append(Check("RELATIVE", e <= tol + 1e-6,
                                 f"{a} − {c} = ({ax - cx:.1f}, {ay - cy:.1f}) mm, hedef ({rr.get('dx', 0):g}, "
                                 f"{rr.get('dy', 0):g}) ± {tol:g}{tag}", [a, c]))
+        elif t == "height":
+            rc = region_rect(rr, {"w": X1 - X0, "h": Y1 - Y0})
+            if rc is None:
+                continue
+            rc = (rc[0] + X0, rc[1] + Y0, rc[2] + X0, rc[3] + Y0)
+            inside = [p for p in rr.get("parts", []) if p in fps and
+                      min(rc[2], box(p)[2]) - max(rc[0], box(p)[0]) > 0.05 and
+                      min(rc[3], box(p)[3]) - max(rc[1], box(p)[1]) > 0.05]
+            checks.append(Check("HEIGHT", not inside, f"≤{rr['max_mm']:g} mm bölgede yüksek parça yok" if not inside else
+                                f"≤{rr['max_mm']:g} mm bölgede yüksek parça: {', '.join(inside)}" + tag, inside))
         elif t == "region":
             rc = region_rect(rr, {"w": X1 - X0, "h": Y1 - Y0})
             if rc is None:
@@ -206,7 +216,7 @@ def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
 
     order = ["LAYER_BUDGET", "SINGLE_SIDE", "DECAP_PROXIMITY", "BUCK_HOT_LOOP", "NOISY_KEEPOUT", "UI_ACCESS",
              "EDGE_CONNECTOR", "ANTENNA_KEEPOUT", "NEAR",
-             "APART", "RELATIVE", "REGION"]
+             "APART", "RELATIVE", "REGION", "HEIGHT"]
     checks.sort(key=lambda c: order.index(c.code))
     summary = {}
     for c in checks:

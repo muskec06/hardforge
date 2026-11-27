@@ -59,7 +59,8 @@
                   "near",
                   "diff_pair",
                   "noisy",
-                  "thermal"
+                  "thermal",
+                  "height"
                 ]
               },
               "part": {
@@ -124,6 +125,10 @@
               "tol": {
                 "type": "number",
                 "description": "relative: tolerance, mm"
+              },
+              "max_mm": {
+                "type": "number",
+                "description": "height: tallest part allowed in the zone given by frac/rect (under a lid, display or battery), mm"
               },
               "nets": {
                 "type": "array",
@@ -188,7 +193,8 @@
                   "near",
                   "diff_pair",
                   "noisy",
-                  "thermal"
+                  "thermal",
+                  "height"
                 ]
               },
               "part": {
@@ -253,6 +259,10 @@
               "tol": {
                 "type": "number",
                 "description": "relative: tolerance, mm"
+              },
+              "max_mm": {
+                "type": "number",
+                "description": "height: tallest part allowed in the zone given by frac/rect (under a lid, display or battery), mm"
               },
               "nets": {
                 "type": "array",
@@ -320,7 +330,8 @@
                   "near",
                   "diff_pair",
                   "noisy",
-                  "thermal"
+                  "thermal",
+                  "height"
                 ]
               },
               "part": {
@@ -385,6 +396,10 @@
               "tol": {
                 "type": "number",
                 "description": "relative: tolerance, mm"
+              },
+              "max_mm": {
+                "type": "number",
+                "description": "height: tallest part allowed in the zone given by frac/rect (under a lid, display or battery), mm"
               },
               "nets": {
                 "type": "array",

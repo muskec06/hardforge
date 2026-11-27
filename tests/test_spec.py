@@ -134,3 +134,29 @@ def test_crystal_block_near_its_mcu_pin():
     assert near["target"] == {"ref": u, "pin": "5"} and near["dmax"] == 4   # PD0-OSC_IN
     assert any(r["type"] == "apart" and r["parts"][0] == y for r in sp["rules"])   # away from heat sources
     assert not [f for f in P.validate(sp, cd) if f.severity == "error"]
+
+
+def test_height_zone_keeps_tall_and_unknown_parts_out():
+    from pathlib import Path
+    from hardforge.circuit.compiler import Design, compile_design
+    from hardforge.place.height import height, tall_parts
+    cd = compile_design(Design.load(Path("examples/bm1_esp32s3_can/design/bm1.design.yaml")))
+    tall, unknown = tall_parts(cd, 2.0)
+    esp = next(r for r, p in cd.parts.items() if p.part.startswith("ESP32"))
+    assert esp in tall and esp not in unknown                         # 3.1 mm from the library
+    assert not any(r.startswith(("R", "C")) for r in tall)            # chip passives are low
+    assert all(r.startswith(("J", "SW", "K")) for r in unknown)       # connectors, switches: no data
+    assert height(NS_PART, "Package_TO_SOT_SMD:SOT-23") == 1.45
+    sp = P.build_spec(cd, (50, 35))
+    f = P.merge_llm_rules(sp, [{"type": "height", "frac": [0, 0.5, 1, 1], "max_mm": 2}], cd)
+    r = next(x for x in sp["rules"] if x.get("id") == "llm1")
+    assert set(r["parts"]) == set(tall) and any(x.code == "HEIGHT_UNKNOWN" for x in f)
+    f = P.merge_llm_rules(sp, [{"type": "height", "frac": [0, 0.5, 1, 1], "max_mm": 0}], cd)
+    assert any(x.code == "HEIGHT_RANGE" for x in f)
+
+
+class _NoHeight:
+    height_mm = None
+
+
+NS_PART = _NoHeight()

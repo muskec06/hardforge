@@ -128,5 +128,9 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   Referans tasarımlar kendi vakalarını geçiyor; gerçek API ile koşulmadı (anahtar yok).
 - Çift bağlaşıklığı: quality.coupling = A izinin B'ye ≤0.6 mm (merkez-merkez, aynı katman) giden uzunluk payı;
   diff_pairs girdilerinde `coupled` (CLI "yan yana %"). Yalnız ölçüm (Freerouting çift rotalamıyor).
+- Yükseklik kuralı: LLM niyeti `{type: height, frac|rect, max_mm}` → spec'te place/height.tall_parts (PartDef.height_mm, yoksa
+  paket ailesi JEDEC maksimumu tablosu; bilinmeyen = yüksek sayılır + HEIGHT_UNKNOWN uyarısı) → motor Rule("exclude", örtüşme
+  alanı maliyeti) + inceleme HEIGHT. ESP32 3.1, SRN6045 4.5 mm girildi. Termostat 60×40, sağ yarı ≤2 mm: 21/21, J1–J3/K1
+  bilinmeyen → dışarıda. frac için kart boyutu gerekir (region gibi).
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
-  2) kalan kural tipleri (yükseklik; diff pair bağlaşık rota); termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.
+  2) konnektör/röle/buton height_mm verisi (datasheet'ten); diff pair bağlaşık rota; termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.

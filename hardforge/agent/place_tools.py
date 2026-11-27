@@ -13,7 +13,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Optional
 
-INTENT_TYPES = ("edge", "region", "apart", "relative", "near", "diff_pair", "noisy", "thermal")
+INTENT_TYPES = ("edge", "region", "apart", "relative", "near", "diff_pair", "noisy", "thermal", "height")
 
 _RULE_SCHEMA = {
     "type": "object",
@@ -33,6 +33,8 @@ _RULE_SCHEMA = {
         "dmax": {"type": "number", "description": "near: maximum pad-to-pin distance, mm"},
         "dx": {"type": "number"}, "dy": {"type": "number"},
         "tol": {"type": "number", "description": "relative: tolerance, mm"},
+        "max_mm": {"type": "number", "description": "height: tallest part allowed in the zone given by frac/rect "
+                                                    "(under a lid, display or battery), mm"},
         "nets": {"type": "array", "items": {"type": "string"}, "description": "diff_pair nets"},
         "max_skew_mm": {"type": "number", "description": "diff_pair: allowed length difference (USB 2.0 high speed 3.8; "
                                                          "default 20 for USB full speed, no limit otherwise)"},
@@ -175,6 +177,8 @@ def _summary(r: dict) -> str:
         return f"{r['part']} at ({r.get('dx', 0)}, {r.get('dy', 0)}) mm from {r['target']['ref']}"
     if t == "region":
         return f"{'/'.join(r['parts'])} in {r.get('frac') or r.get('rect')}{' (hard)' if r.get('hard') else ''}"
+    if t == "height":
+        return f"parts ≤ {r.get('max_mm')} mm in {r.get('frac') or r.get('rect')}"
     if t == "thermal":
         return f"{r.get('part')} ≥ {r.get('dmin', 10)} mm from heat sources"
     if t == "diff_pair":

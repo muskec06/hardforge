@@ -27,7 +27,7 @@ from hardforge.core.model import PinType
 
 SPEC_VERSION = 1
 RULE_TYPES = {"near", "hot_loop", "noisy", "edge", "ui", "diff_pair", "keepout", "fixed",
-              "apart", "relative", "region", "heat", "thermal"}
+              "apart", "relative", "region", "heat", "thermal", "height"}
 # placement is the engine's job: an AI-proposed rule may not carry coordinates or angles
 COORD_KEYS = ("x", "y", "at", "pos", "rot", "rots", "angle")
 TRUSTED_COORDS = ("user", "mechanical", "block:")   # block: library-authored (mounting holes in corners)
@@ -404,6 +404,20 @@ def validate(spec: dict, compiled, strict_sources=("block:", "derived")) -> list
                     "dx/dy are centre-to-centre mm, within the board size")
             elif not num(r.get("tol", 2.0), 0.5, 50):
                 bad(r, "TOL_RANGE", f"tol {r.get('tol')!r} outside 0.5–50 mm")
+        elif t == "height":                       # low zone: parts taller than max_mm stay out of it
+            rc = region_rect(r, board)
+            if rc is None:
+                bad(r, "REGION_RECT", "height needs rect [x0,y0,x1,y1] mm or frac [0..1] with a board size",
+                    '"frac": [0, 0, 1, 0.5] is the top half')
+            elif not num(r.get("max_mm"), 0.1, 50):
+                bad(r, "HEIGHT_RANGE", f"max_mm {r.get('max_mm')!r} outside 0.1–50 mm", "max_mm in mm, e.g. 3")
+            else:
+                from hardforge.place.height import tall_parts
+                r["parts"], unknown = tall_parts(compiled, float(r["max_mm"]))
+                if unknown:
+                    out.append(Finding("warning", "HEIGHT_UNKNOWN", r.get("id", ""),
+                                       f"height unknown, kept out of the zone: {', '.join(sorted(unknown))}",
+                                       "give these parts height_mm in the library if they are low enough"))
         elif t == "region":
             rc = region_rect(r, board)
             if rc is None:
