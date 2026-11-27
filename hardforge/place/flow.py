@@ -325,7 +325,9 @@ def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: 
     pairs = [{**r, "max_skew_mm": r.get("max_skew_mm", next((v for k, v in SKEW_MM.items()
                                                              if k in r["nets"][0].upper()), None))}
              for r in sp["rules"] if r["type"] == "diff_pair" and len(r.get("nets", [])) == 2]
-    return freeroute.route_best(pcb, out, fab_rules, ko, pour_net=pour, widths=widths, pairs=pairs,
+    heat = [{"ref": r["part"], "mm2": float(r["copper_mm2"])} for r in sp["rules"]
+            if r["type"] == "heat" and r.get("copper_mm2") and not r.get("_invalid")]
+    return freeroute.route_best(pcb, out, fab_rules, ko, pour_net=pour, widths=widths, pairs=pairs, heat=heat,
                                 critical=critical_nets(cd, sp, fab_rules) if critical_first else None)
 
 
@@ -362,6 +364,12 @@ def _status(rep: dict, dropped, drc_errors, parity) -> dict:
     for d in skewed:
         sugg.append(f"differential pair {'/'.join(d['nets'])}: lengths {d['length_mm']} mm differ by {d['skew_mm']} mm "
                     f"(limit {d['max_skew_mm']}): place the connector and its transceiver in line, or add a meander by hand")
+    hr = (rt.get("heat") or {}) if rt else {}
+    for h in hr.get("parts", []):
+        if "got_mm2" in h and h["got_mm2"] < h["need_mm2"] * 0.9:
+            sugg.append(f"{h['ref']}: thermal copper {h['got_mm2']}/{h['need_mm2']} mm² on {h['net']}"
+                        f"{'' if hr.get('kept') else ' (not added: ' + str(hr.get('why')) + ')'}: give the part room "
+                        f"or add copper + vias on the other layer")
     fb = rep.get("fab") or {}
     for e in fb.get("errors", []):
         sugg.append(f"manufacturing check {e['type']}: {e}")

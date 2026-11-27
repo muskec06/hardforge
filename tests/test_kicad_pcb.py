@@ -43,6 +43,8 @@ def test_bm1_placement_is_legal_and_deterministic(tmp_path):
     assert a.footprints == len(cd.parts) and a.fits
     assert (tmp_path / "a" / "x.kicad_pcb").read_text() == (tmp_path / "b" / "x.kicad_pcb").read_text()
     assert any("thermal via" in x for x in a.adaptations)          # ESP32 0.2 mm vias -> 0.3 mm
+    dru = (tmp_path / "a" / "x.kicad_dru").read_text()            # own pads at the fab minimum
+    assert "A.Parent == B.Parent" in dru and "(min 0.15mm)" in dru
     w = PcbWriter(cd)
     w.place()
     u2 = w.placed[next(r for r, p in cd.parts.items() if p.part.startswith("ESP32"))]

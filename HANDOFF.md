@@ -97,5 +97,13 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   Numarası olmayan satırlar `<ad>-lcsc-todo.csv`'ye yazılır (doldur → .lcsc.csv). C-formatı dışı → LCSC_FORMAT hatası.
   Kütüphanede henüz hiçbir LCSC numarası yok (uydurmamak için; doğrulanmış kaynakla doldurulmalı).
 - ECO kenar değişikliği yeniden ölçüldü: BM1 USB (J2) sola → ECO 12 s, 9 parça serbest, inceleme 27/27, tam yerleşime düşmedi.
+- Kristal: blok crystal_hse (Crystal_3225 Device:Crystal_GND24 + CL1/CL2 "{cload}", XIN/XOUT/GND portları). Yeni near
+  hedefi `to: peer` = parçanın sinyal ağındaki başka bloğun pini (kristal → STM32 PD0, pin 5, ≤4 mm). Kristal
+  thermal_isolate 5 mm. Termostat+kristal: inceleme 25/25, rota kontrolü 44/44.
+- .kicad_dru: kart yazıcısı `<ad>.kicad_dru` yazar — aynı footprint'in pad'leri arası fab minimumu (0.15) ("A.Parent ==
+  B.Parent"); freeroute kopyalarına _copy_pro ile taşınır. Termostat (TMP102 SOT-563) clearance 4 → 0, durum failed → ok.
+- M3.6 termal bakır: spec `heat` kuralının copper_mm2'si (LDO: 100) → rota sonunda pcbops `heat`: parçanın en büyük pad'inin
+  (tab) ağında, pad merkezli kare F.Cu zone (kenar √A·1.4, öncelik 10, ada temizleme), dolu alan ölçülür. Açık/hata artarsa
+  geri alınır (routing.heat.kept=false, why). <%90 ise öneri. Termostat: U1 +3V3 164.7/100 mm², tutuldu.
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
-  2) kalan kural tipleri (diff pair aralık, kristal, yükseklik, termal bakır alanı); 3) M1.5 Mimar'ı gerçek API ile dene + istem ayarı (değerlendirme seti).
+  2) kalan kural tipleri (diff pair aralık, yükseklik); termostat rotasında 1 açık +3V3 kalıyor; 3) M1.5 Mimar'ı gerçek API ile dene + istem ayarı (değerlendirme seti).

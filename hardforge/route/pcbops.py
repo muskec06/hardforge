@@ -586,7 +586,51 @@ def _fits(s, layer, cands, clearance, box, edge, rects) -> bool:
     return not any(shape.Collide(o.GetEffectiveShape(layer), MM(clearance)) for o in cands)
 
 
-OPS = {"widen": widen, "clean": clean, "ripup": ripup, "prepare": prepare, "import": do_import, "pour": pour, "lock": lock}
+def heat(a):
+    """Thermal copper (M3.6): for each {ref, mm2}, a top-layer zone on the net of the part's largest
+    pad (the tab of a SOT-223 regulator), square, centred on that pad, above the ground pour in
+    priority so it takes that area. Only fill connected to the pad is kept (islands removed).
+    Reports the filled area per part; the caller keeps the board only if routing stays clean."""
+    import math
+    b = pcbnew.LoadBoard(a["in"])
+    fab = a.get("fab") or {}
+    clearance = float(fab.get("netclasses", {}).get("Default", {}).get("clearance", 0.2))
+    edge = float(fab.get("rules", {}).get("min_copper_edge_clearance", 0.3)) + 0.25
+    bb = b.GetBoardEdgesBoundingBox()
+    bx0, by0, bx1, by1 = (pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom()))
+    fps = {f.GetReference(): f for f in b.GetFootprints()}
+    out, zones = [], []
+    for it in a.get("items", []):
+        fp = fps.get(it["ref"])
+        if fp is None or not list(fp.Pads()):
+            out.append({"ref": it["ref"], "error": "no such footprint"})
+            continue
+        pad = max(fp.Pads(), key=lambda p: p.GetSizeX() * p.GetSizeY())
+        net = pad.GetNet()
+        side = math.sqrt(float(it["mm2"])) * 1.4        # room for the cut-outs around other copper
+        px, py = pcbnew.ToMM(pad.GetPosition().x), pcbnew.ToMM(pad.GetPosition().y)
+        x0, y0 = max(bx0 + edge, px - side / 2), max(by0 + edge, py - side / 2)
+        x1, y1 = min(bx1 - edge, px + side / 2), min(by1 - edge, py + side / 2)
+        layer = pcbnew.B_Cu if fp.IsFlipped() else pcbnew.F_Cu
+        z = pcbnew.ZONE(b)
+        z.SetLayer(layer); z.SetNet(net)
+        _rect_outline(z.Outline(), x0, y0, x1, y1)
+        z.SetLocalClearance(MM(clearance)); z.SetMinThickness(MM(0.2))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+        z.SetAssignedPriority(10)
+        z.SetZoneName(f"heat_{it['ref']}")
+        b.Add(z)
+        zones.append((it, z, net.GetNetname()))
+    _fill(b)
+    for it, z, nn in zones:
+        got = z.CalculateFilledArea() / 1e12            # nm² → mm²
+        out.append({"ref": it["ref"], "net": nn.lstrip("/"), "need_mm2": float(it["mm2"]), "got_mm2": round(got, 1)})
+    b.Save(a["out"])
+    return {"ok": True, "heat": out}
+
+
+OPS = {"heat": heat, "widen": widen, "clean": clean, "ripup": ripup, "prepare": prepare, "import": do_import, "pour": pour, "lock": lock}
 
 if __name__ == "__main__":
     print(json.dumps(OPS[sys.argv[1]](json.loads(sys.argv[2]))), flush=True)

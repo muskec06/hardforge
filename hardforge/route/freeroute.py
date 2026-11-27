@@ -36,6 +36,14 @@ DEFAULT_JAR = Path.home() / ".cache" / "hardforge" / "freerouting-1.9.0.jar"
 JAR_URL = "https://github.com/freerouting/freerouting/releases/download/v1.9.0/freerouting-1.9.0.jar"
 
 
+
+def _copy_pro(pro: Path, pcb: Path) -> None:
+    """Project file and custom DRC rules (.kicad_dru) next to a board copy."""
+    shutil.copy(pro, pcb.with_suffix(".kicad_pro"))
+    dru = pro.with_suffix(".kicad_dru")
+    if dru.exists():
+        shutil.copy(dru, pcb.with_suffix(".kicad_dru"))
+
 def jar() -> Optional[Path]:
     p = Path(os.environ.get(JAR_ENV) or DEFAULT_JAR)
     return p if p.exists() else None
@@ -166,7 +174,7 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
           critical: Optional[list[str]] = None, pour_net: str = "GND", passes: int = 20,
           timeout: int = 240, pour_rounds: int = 3, rip_rounds: int = 2, rip_radius: float = 2.5,
           work: Optional[Path] = None, fanout: bool = True, widths: Optional[dict] = None,
-          pairs: Optional[list[dict]] = None) -> dict:
+          pairs: Optional[list[dict]] = None, heat: Optional[list[dict]] = None) -> dict:
     if not available():
         return {"ok": False, "error": f"Freerouting not available (java + {DEFAULT_JAR} or ${JAR_ENV}); "
                                       f"download: {JAR_URL}"}
@@ -182,11 +190,11 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
     def stage_pcb(name):
         p = work / f"{name}.kicad_pcb"
         if pro.exists():
-            shutil.copy(pro, p.with_suffix(".kicad_pro"))
+            _copy_pro(pro, p)
         return p
 
     if pro.exists():
-        shutil.copy(pro, cur.with_suffix(".kicad_pro"))
+        _copy_pro(pro, cur)
 
     def autoroute(name, src, ignore_fn, mp, crit=None):
         dsn, ses = work / f"{name}.dsn", work / f"{name}.ses"
@@ -295,17 +303,29 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
             break
 
     _clean(cur, pour_net)                      # stubs and one-layer vias a rip round left behind
+    heat_rep = None
+    if heat:                                   # thermal copper on regulator tabs; kept only if nothing breaks
+        def score(d):
+            return len(_unconnected(d)), sum(v["severity"] == "error" for v in d["violations"])
+        d0 = _drc(cur)
+        dst = stage_pcb("heat")
+        hr = _ops("heat", **{"in": str(cur), "out": str(dst), "items": heat, "fab": fab})
+        s0, s1 = score(d0), score(_drc(dst))
+        keep = s1[0] <= s0[0] and s1[1] <= s0[1]
+        if keep:
+            cur = dst
+        heat_rep = {"kept": keep, "parts": hr["heat"], **({} if keep else {"why": f"open/errors {s0} → {s1}"})}
     pcb_out.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(cur, pcb_out)
     if pro.exists():
-        shutil.copy(pro, pcb_out.with_suffix(".kicad_pro"))
+        _copy_pro(pro, pcb_out)
     d = _drc(pcb_out)
     unc = _unconnected(d)
     viol = Counter(v["type"] for v in d["violations"])
     errors = [v for v in d["violations"] if v["severity"] == "error"]
     return {"ok": not unc and not errors, "seconds": round(time.time() - t0, 1), "stages": stages,
             "fanout": {"vias": fo["fanout_vias"], "pads": fo["pads"]} if fanout else None,
-            "pour": pour_rep, "unconnected": len(unc),
+            "pour": pour_rep, "heat": heat_rep, "unconnected": len(unc),
             "unconnected_nets": dict(Counter(_net_of(p[0]) for p in unc)),
             "violations": dict(viol), "errors": len(errors), "pcb": str(pcb_out),
             "current": current and current.get("nets"),
@@ -345,7 +365,7 @@ def route_best(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] 
     shutil.copy(rep["pcb"], pcb_out)
     pro = Path(rep["pcb"]).with_suffix(".kicad_pro")
     if pro.exists():
-        shutil.copy(pro, pcb_out.with_suffix(".kicad_pro"))
+        _copy_pro(pro, pcb_out)
     rep.update({"pcb": str(pcb_out), "variant": variants[best], "seconds": round(time.time() - t0, 1),
                 "variants": [{**variants[i], "unconnected": r.get("unconnected"), "errors": r.get("errors"),
                               "seconds": r.get("seconds"), **({"error": r["error"]} if "error" in r else {})}

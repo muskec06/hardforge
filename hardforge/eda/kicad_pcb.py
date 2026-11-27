@@ -647,6 +647,17 @@ class PcbWriter:
             "text_variables": {},
         }
 
+    def dru(self) -> str:
+        """Custom DRC rules. Pads of one footprint may sit at the fab's minimum clearance: a 0.5 mm
+        pitch package (SOT-563, QFN) has 0.15 mm between its own pads, below the netclass clearance
+        that tracks and other parts keep."""
+        mn = self.fab["rules"].get("min_clearance")
+        if not mn:
+            return "(version 1)\n"
+        return ("(version 1)\n"
+                f'(rule "hf_footprint_pads"\n  (constraint clearance (min {mn:g}mm))\n'
+                "  (condition \"A.Type == 'Pad' && B.Type == 'Pad' && A.Parent == B.Parent\"))\n")
+
     def netclass_of(self, net: str) -> str:
         for name, nc in self.fab["netclasses"].items():
             if any(fnmatch.fnmatchcase(net, p) for p in nc.get("patterns", [])):
@@ -660,6 +671,7 @@ class PcbWriter:
         path.write_text(S.dumps(tree) + "\n", encoding="utf-8")
         pro = path.with_suffix(".kicad_pro")
         pro.write_text(json.dumps(self.project(), indent=2), encoding="utf-8")
+        path.with_suffix(".kicad_dru").write_text(self.dru(), encoding="utf-8")
         w, h = self.size
         return PcbResult(path, pro, self.size, len(self.placed), len(self.net_ids), self.fits,
                          self.courtyard_area / (w * h), self.warnings, self.adaptations, self._placement_report(),

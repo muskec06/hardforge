@@ -295,6 +295,12 @@ def cmd_pcb(args) -> int:
             print(f"  {'✔' if d['ok'] else '▲'} çift  : {'/'.join(d['nets'])} {d['length_mm'][0]}/{d['length_mm'][1]} mm, "
                   f"fark {d['skew_mm']} mm" + (f" (sınır {d['max_skew_mm']})" if d['max_skew_mm'] is not None else "")
                   + f", via {d['vias'][0]}/{d['vias'][1]}")
+        hr = rt.get("heat") or {}
+        for h in hr.get("parts", []):
+            if "got_mm2" in h:
+                ok = h["got_mm2"] >= h["need_mm2"] * 0.9
+                print(f"  {'✔' if ok else '▲'} ısı   : {h['ref']} {h['net']} bakır {h['got_mm2']:g}/{h['need_mm2']:g} mm²"
+                      + ("" if hr.get("kept") else f" — eklenmedi ({hr.get('why')})"))
         for rr in rep.get("route_repairs", []):
             print(f"  {'✔' if rr['kept'] else '✘'} yerleşim↔rota turu {rr['round']}: şişirilen {', '.join(f'{k}:{v}' for k, v in rr['inflated'].items())} "
                   f"(+{rr['mm']} mm) → sorun {rr['before']} → {rr['after']}, inceleme {rr['review_after']}"
