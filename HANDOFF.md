@@ -84,6 +84,13 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
 - Silk: kart kenarından taşan footprint'lerin (konnektör, RF modül) silk çizgileri/dikdörtgen kenarları kenardan 0.1 mm içeride
   kırpılır (PcbWriter._clip_silk, Liang–Barsky), dışarıda kalan poligon/yay düşer. BM1 DRC: silk_edge_clearance 6 → 0,
   lib_footprint_mismatch 1 → 3 (J1, J2 silk'i kütüphaneden farklı; beklenen).
-Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC eşleme (JLC montajı), CPL açı düzeltme tablosu (M3 kalanı);
-  2) aday seçiminde RUDY (ucuz sıkışıklık); 3) kalan kural tipleri (diff pair uzunluk/aralık,
-  kristal, termal, yükseklik); 4) M1.5 Mimar'ı gerçek API ile dene + istem ayarı (değerlendirme seti); 5) ECO kalitesi (kenar değişikliğinde yerel başarı).
+- CPL açı tablosu (fab/rotation.py, topluluk tablosu: SOT-23/223 180, QFN/SOIC/LQFP… 270, 2 uçlu çipler 0; yalnız üst yüz).
+  CPL_ROTATION_UNVERIFIED artık yalnız tabloda olmayan/alt yüz parçaları listeler (BM1: ESP32, USB-C, SOT-563, D_SMA…).
+- Termal kural: blok ipuçları `thermal` (ısı kaynağı: LDO U, buck U/L, röle bobini) ve `thermal_isolate` (TMP102) →
+  spec `heat`/`thermal`; expand_thermal her ısı kaynağı (başka blok) için apart dmin=10 üretir. LLM niyet tipi `thermal`
+  {part, dmin?}. copper_mm2 henüz denetlenmiyor.
+- RUDY: Placer.rudy (1 mm ızgara, GND hariç, en yoğun %5 bin ortalaması) breakdown.rudy_peak; engine.pick maliyeti en iyiye
+  %3 yakın tohumlar arasında RUDY'si düşük olanı seçer. BM1'de yalnız 1 tohum yasal+kuralsız çıktığı için seçim değişmedi
+  (etki ölçülemedi).
+Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC eşleme (JLC montajı; dış veri gerekir);
+  2) kalan kural tipleri (diff pair aralık, kristal, yükseklik, termal bakır alanı); 4) M1.5 Mimar'ı gerçek API ile dene + istem ayarı (değerlendirme seti); 5) ECO kalitesi (kenar değişikliğinde yerel başarı).

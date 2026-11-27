@@ -79,3 +79,10 @@ def test_intent_rules_are_met_by_the_engine():
     intent = {x["rule"]: x for x in res.rule_report if x["rule"] in ("apart", "region", "relative")}
     assert res.legal and set(intent) == {"apart", "region", "relative"}
     assert all(x["ok"] for x in intent.values()), intent
+
+
+def test_pick_prefers_less_congested_within_slack():
+    from hardforge.place.engine import Result, pick
+    mk = lambda seed, cost, rudy, legal=True: Result([], [], [], [], cost, legal, {"rudy_peak": rudy}, [], seed)
+    assert pick([mk(1, 100, 2.0), mk(2, 102, 1.5), mk(3, 110, 1.0)]).seed == 2   # 3 is outside 3 %
+    assert pick([mk(1, 100, 2.0), mk(2, 50, 1.0, legal=False)]).seed == 1        # legality first

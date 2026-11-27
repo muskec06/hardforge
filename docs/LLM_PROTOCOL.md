@@ -50,6 +50,8 @@ Güven sırası: blok > türetilmiş > kullanıcı > LLM. Bir kondansatör iki p
      `routing.current` ağ başına gereken genişliği ve dar kalan uzunluğu verir; dar kalan varsa parçaları açmayı öner.
      `routing.diff_pairs` çift uzunluk farkını verir. USB 2.0 high speed bir tasarımda `diff_pair` kuralına
      `max_skew_mm: 3.8` ekle (varsayılan 20 mm full speed içindir).
+     Isıya duyarlı parça (sıcaklık sensörü, kristal, elektrolitik) için `{type: thermal, part, dmin?}` kullan; motor onu
+     her ısı kaynağından (regülatör, bobin, röle bobini) `dmin` (varsayılan 10) mm uzak tutar. Kaynakları sayma.
      Akım bilgisi blok parametrelerinden gelir (ör. `usb.i_vbus`, `buck.iout`); kullanıcı daha yüksek akım söylerse parametreyi değiştir.
      Motor önce kendisi bir yerleşim↔rota turu dener (`route_repairs`); bunu ayrıca isteme.
    - Rota temizse `fab` döner (Gerber zip, BOM, CPL; `files` içinde yolları). `fab.errors` boş değilse sipariş verme;

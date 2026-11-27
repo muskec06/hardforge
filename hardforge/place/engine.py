@@ -978,12 +978,41 @@ class Placer:
                             "hard": r.extra["hard"], "ok": over <= 1e-6})
         return out
 
+    def rudy(self, s, bin_mm: float = 1.0, top: float = 0.05) -> float:
+        """RUDY congestion estimate (rectangular uniform wire density): each non-ground net
+        spreads (w+h)/(w·h) of wiring over its pad bounding box. Returns the mean density of the
+        busiest `top` fraction of bins (mm of track per mm²): a cheap routability proxy."""
+        import math
+        nx, ny = max(1, math.ceil(self.W / bin_mm)), max(1, math.ceil(self.H / bin_mm))
+        grid = [0.0] * (nx * ny)
+        for n, pins in self.nets.items():
+            if self.net_w[n] == self.W_GND:
+                continue                      # ground goes to the pour
+            pts = [self.pad_xy(i, k, s) for i, k in pins]
+            x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+            y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+            w, h = max(x1 - x0, bin_mm), max(y1 - y0, bin_mm)
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
+            d = (w + h) / (w * h)
+            for bx in range(max(0, int(x0 // bin_mm)), min(nx, int(x1 // bin_mm) + 1)):
+                ox = min(x1, (bx + 1) * bin_mm) - max(x0, bx * bin_mm)
+                if ox <= 0:
+                    continue
+                for by in range(max(0, int(y0 // bin_mm)), min(ny, int(y1 // bin_mm) + 1)):
+                    oy = min(y1, (by + 1) * bin_mm) - max(y0, by * bin_mm)
+                    if oy > 0:
+                        grid[by * nx + bx] += d * ox * oy / (bin_mm * bin_mm)
+        grid.sort(reverse=True)
+        k = max(1, int(len(grid) * top))
+        return round(sum(grid[:k]) / k, 3)
+
     def result(self, s, seed) -> Result:
         v = self.violations(s)
         legal = v["overlap_mm2"] <= 1e-6 and v["outside_mm2"] <= 1e-6
         wl = sum(self.net_cost(n, s) / self.net_w[n] for n in self.nets if self.net_w[n] == self.W_NET)
         return Result(list(s[0]), list(s[1]), list(s[2]), list(s[3]), self.total(s), legal,
-                      {**v, "signal_hpwl_mm": round(wl, 1)}, self.rule_report(s), seed)
+                      {**v, "signal_hpwl_mm": round(wl, 1), "rudy_peak": self.rudy(s)}, self.rule_report(s), seed)
 
 
 def _setup(compiled, pin_net: dict, size, notes: list, spec: Optional[dict], inflate: Optional[dict]):
@@ -1039,7 +1068,20 @@ def _run_seeds(pl: "Placer", jobs: list) -> Result:
             results = list(ex.map(_anneal_job, [(pl, *j) for j in jobs]))
     else:
         results = [_anneal_job((pl, *jobs[0]))]
-    return min(results, key=lambda r: (not r.legal, sum(not x["ok"] for x in r.rule_report), r.cost))
+    return pick(results)
+
+
+RUDY_SLACK = 0.03     # seeds within 3 % of the best cost compete on congestion
+
+
+def pick(results: list[Result]) -> Result:
+    """Best seed: legal, fewest failed rules, lowest cost; among seeds whose cost is within
+    RUDY_SLACK of that, the least congested (RUDY peak) — wirelength alone ignores that a
+    slightly longer layout can leave the router room."""
+    key = lambda r: (not r.legal, sum(not x["ok"] for x in r.rule_report))
+    best = min(results, key=lambda r: (*key(r), r.cost))
+    near = [r for r in results if key(r) == key(best) and r.cost <= best.cost * (1 + RUDY_SLACK) + 1e-9]
+    return min(near, key=lambda r: (r.breakdown.get("rudy_peak", 0.0), r.cost))
 
 
 def place(compiled, pin_net: dict, size: tuple[float, float], seeds=(1, 2, 3), iters: int = 60000,
