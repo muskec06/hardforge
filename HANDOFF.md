@@ -150,5 +150,9 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   182 s — açıklar hep U3 (CP2104 QFN) pin 23 DTR + ESP_EN, yani yerel sıkışma. rip_rounds 4: 1/3, 1.33, 203 s. İkinci dalga
   (ESCALATION, açık kalırsa 2 varyant daha): 1/4, 1.25, 388 s → varsayılan kapalı (route_best(escalate=ESCALATION) ile açılır).
   Termostat temel: 2/5 temiz, 0.6. Sonuç: kalan açıklar rota ayarıyla değil yerleşimle çözülür (yerleşim↔rota turu).
+- Web hizmeti: docs/SERVICE.md (mimari, ölçülen maliyet, üyelik katmanları, lisans, MVP, açık kararlar). Çekirdek:
+  hardforge/service/app.py (Starlette; `hardforge serve --root DIR`): POST /api/jobs (derleme kapısı, boyut sınırı) →
+  disk üstü iş + tek işçi iş parçacığı (flow.run, enjekte edilebilir runner) → GET durum/özet/dosya listesi → GET dosya
+  (yol kaçışı engelli). tests/test_service.py sahte runner'la; httpx dev bağımlılığı.
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) konnektör/röle/buton height_mm verisi (datasheet'ten); diff pair bağlaşık rota; termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.

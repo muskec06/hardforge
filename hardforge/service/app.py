@@ -1,0 +1,170 @@
+"""Job API — the core of the web service MVP (docs/SERVICE.md §7).
+
+    hardforge serve --root /var/hardforge --port 8080
+
+POST /api/jobs                      {"design_yaml": "...", "route": true, "size": [w, h]?}
+                                    → 201 {"id", "status": "queued"}; 400 with compiler errors
+GET  /api/jobs/{id}                 → status (queued | running | done | failed), summary, file list
+GET  /api/jobs/{id}/files/{path}    → one output file (only inside the job's output directory)
+GET  /api/health                    → {"ok": true, "queued": n}
+
+Jobs live on disk (<root>/jobs/<id>/: job.json, design.yaml, out/) and run one at a time on a worker
+thread: a board job takes all cores (placement seeds, router variants). The contract — the job
+fields and the routes — stays when the queue, store and auth are swapped for Redis/Postgres/S3.
+The runner is injectable so tests (and later a remote worker) can replace flow.run.
+"""
+from __future__ import annotations
+
+import json
+import queue
+import threading
+import time
+import uuid
+from pathlib import Path
+from typing import Callable, Optional
+
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import FileResponse, JSONResponse
+from starlette.routing import Route
+
+MAX_DESIGN_BYTES = 200_000
+
+
+def _default_runner(design: Path, out: Path, opts: dict) -> dict:
+    from hardforge.agent.place_tools import _compact
+    from hardforge.place import flow
+    rep = flow.run(design, out_dir=out, route=bool(opts.get("route", True)),
+                   size=tuple(opts["size"]) if opts.get("size") else None)
+    if rep.get("status") == "invalid":
+        return rep
+    out_ = _compact(rep)
+    for k in ("routing", "fab", "cad", "emc"):           # keep what the result page shows
+        if rep.get(k) and k not in out_:
+            out_[k] = rep[k]
+    return out_
+
+
+class JobStore:
+    def __init__(self, root: Path):
+        self.root = Path(root) / "jobs"
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.lock = threading.Lock()
+
+    def dir(self, jid: str) -> Path:
+        return self.root / jid
+
+    def read(self, jid: str) -> Optional[dict]:
+        p = self.dir(jid) / "job.json"
+        if not jid.isalnum() or not p.exists():
+            return None
+        return json.loads(p.read_text())
+
+    def write(self, job: dict) -> None:
+        with self.lock:
+            p = self.dir(job["id"]) / "job.json"
+            tmp = p.with_suffix(".tmp")
+            tmp.write_text(json.dumps(job, ensure_ascii=False, indent=1, default=str))
+            tmp.replace(p)
+
+    def create(self, design_yaml: str, opts: dict) -> dict:
+        jid = uuid.uuid4().hex[:16]
+        d = self.dir(jid)
+        (d / "out").mkdir(parents=True)
+        (d / "design.yaml").write_text(design_yaml, encoding="utf-8")
+        job = {"id": jid, "status": "queued", "created": time.time(), "options": opts}
+        self.write(job)
+        return job
+
+
+class Worker(threading.Thread):
+    def __init__(self, store: JobStore, runner: Callable[[Path, Path, dict], dict]):
+        super().__init__(daemon=True)
+        self.store, self.runner, self.q = store, runner, queue.Queue()
+
+    def submit(self, jid: str) -> None:
+        self.q.put(jid)
+
+    def run(self) -> None:
+        while True:
+            jid = self.q.get()
+            job = self.store.read(jid)
+            if job is None:
+                continue
+            job.update(status="running", started=time.time())
+            self.store.write(job)
+            d = self.store.dir(jid)
+            try:
+                summary = self.runner(d / "design.yaml", d / "out", job.get("options", {}))
+                job.update(status="failed" if summary.get("status") == "invalid" else "done", summary=summary)
+            except Exception as e:                       # a crashed job must not stop the worker
+                job.update(status="failed", error=f"{type(e).__name__}: {e}")
+            job["finished"] = time.time()
+            self.store.write(job)
+            self.q.task_done()
+
+
+def _files(out: Path) -> list[dict]:
+    keep = (".zip", ".csv", ".svg", ".pdf", ".kicad_sch", ".kicad_pcb", ".kicad_pro", ".step", ".glb", ".png", ".json")
+    return [{"path": str(p.relative_to(out)), "bytes": p.stat().st_size}
+            for p in sorted(out.rglob("*")) if p.is_file() and p.suffix in keep and "route_work" not in p.parts]
+
+
+def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool = True) -> Starlette:
+    store = JobStore(root)
+    worker = Worker(store, runner or _default_runner)
+
+    async def health(request: Request):
+        return JSONResponse({"ok": True, "queued": worker.q.qsize()})
+
+    async def create(request: Request):
+        try:
+            body = await request.json()
+        except Exception:
+            return JSONResponse({"error": "body must be JSON"}, status_code=400)
+        text = body.get("design_yaml") if isinstance(body, dict) else None
+        if not isinstance(text, str) or not text.strip():
+            return JSONResponse({"error": "design_yaml (string) is required"}, status_code=400)
+        if len(text.encode()) > MAX_DESIGN_BYTES:
+            return JSONResponse({"error": f"design_yaml over {MAX_DESIGN_BYTES} bytes"}, status_code=413)
+        from hardforge.agent.architect import _compile      # same gate as the AI architect
+        _, rep = _compile(text)
+        if not rep["ok"]:
+            return JSONResponse({"error": "design does not compile", "errors": rep["errors"]}, status_code=400)
+        size = body.get("size")
+        if size is not None and not (isinstance(size, list) and len(size) == 2
+                                     and all(isinstance(v, (int, float)) and 5 <= v <= 500 for v in size)):
+            return JSONResponse({"error": "size must be [w, h] in mm (5–500)"}, status_code=400)
+        job = store.create(text, {"route": bool(body.get("route", True)), "size": size})
+        worker.submit(job["id"])
+        return JSONResponse({"id": job["id"], "status": job["status"],
+                             "parts": rep.get("parts"), "nets": rep.get("nets")}, status_code=201)
+
+    async def get(request: Request):
+        jid = request.path_params["jid"]
+        job = store.read(jid)
+        if job is None:
+            return JSONResponse({"error": "no such job"}, status_code=404)
+        out = store.dir(jid) / "out"
+        return JSONResponse({**job, "files": _files(out) if job["status"] in ("done", "failed") else []})
+
+    async def file(request: Request):
+        jid, rel = request.path_params["jid"], request.path_params["path"]
+        if store.read(jid) is None:
+            return JSONResponse({"error": "no such job"}, status_code=404)
+        out = (store.dir(jid) / "out").resolve()
+        p = (out / rel).resolve()
+        if out not in p.parents or not p.is_file():          # no path traversal out of the job
+            return JSONResponse({"error": "no such file"}, status_code=404)
+        return FileResponse(p, filename=p.name)
+
+    app = Starlette(routes=[
+        Route("/api/health", health),
+        Route("/api/jobs", create, methods=["POST"]),
+        Route("/api/jobs/{jid}", get),
+        Route("/api/jobs/{jid}/files/{path:path}", file),
+    ])
+    app.state.store, app.state.worker = store, worker
+    if start_worker:
+        worker.start()
+    return app

@@ -425,6 +425,17 @@ def cmd_architect_eval(args) -> int:
     return 0 if rep["score"] == 1 else 1
 
 
+def cmd_serve(args) -> int:
+    try:
+        import uvicorn
+        from hardforge.service.app import create_app
+    except ImportError as e:
+        print(f"hata: {e} — pip install .[server]", file=sys.stderr)
+        return 2
+    uvicorn.run(create_app(Path(args.root)), host=args.host, port=args.port, log_level="info")
+    return 0
+
+
 def cmd_libcheck(args) -> int:
     from hardforge.circuit.library import default_library
     from hardforge.eda.kicad_lib import footprint_dir, symbol_dir, validate_library
@@ -578,6 +589,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--effort", default="high")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_architect_eval)
+    p = sub.add_parser("serve", help="iş API'si (web hizmeti MVP çekirdeği, docs/SERVICE.md)")
+    p.add_argument("--root", default="service_data", help="iş dizini")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8080)
+    p.set_defaults(fn=cmd_serve)
     p = sub.add_parser("cad", help="rotalı karttan CAD paketi: KiCad projesi, STEP/GLB, PDF, ODB++, IPC-2581, netlist (zip)")
     p.add_argument("pcb", help="*.routed.kicad_pcb")
     p.add_argument("--sch", help="şema (varsayılan: kartın yanındaki <ad>.kicad_sch)")
@@ -595,7 +611,6 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=cmd_fab)
     add("spice", _later("D"), "ngspice simülasyonu")
     add("run", _later("E"), "tüm pipeline")
-    add("serve", _later("E"), "HTTP API + web paneli")
     add("emulate", _later("F"), "firmware'i sanal kartta çalıştır")
     return ap
 
