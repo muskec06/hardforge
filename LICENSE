@@ -1,0 +1,17 @@
+HardForge — Proprietary Software
+
+Copyright (c) 2026 the HardForge authors. All rights reserved.
+
+This software and its source code are confidential and proprietary. No license is granted to use,
+copy, modify, merge, publish, distribute, sublicense or sell copies of the software, in whole or in
+part, except under a separate written agreement with the copyright holders.
+
+Third-party components
+----------------------
+HardForge runs the following programs as separate processes; they are not part of this software
+and keep their own licenses:
+  - KiCad (GPL-3.0-or-later) — https://www.kicad.org
+  - Freerouting (GPL-3.0) — https://github.com/freerouting/freerouting
+KiCad symbol, footprint and 3D model libraries are CC-BY-SA 4.0 with an exception that leaves
+designs made with them free of that license.
+Python dependencies are listed in pyproject.toml with their own licenses.
