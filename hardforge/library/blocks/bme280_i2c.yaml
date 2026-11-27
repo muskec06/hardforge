@@ -1,0 +1,30 @@
+name: bme280_i2c
+title: BME280 sıcaklık / nem / basınç sensörü (I2C)
+description: >
+  CSB VDD'ye (I2C kipi), SDO ile adres: GND = 0x76, VDD = 0x77. VDD ve VDDIO ayrı 100 nF.
+  Isı kaynaklarından uzak yerleştirilir (kendi kendini ısıtma ve kart ısısı ölçümü bozar).
+params:
+  addr: {default: GND, choices: [GND, VDD], doc: "SDO: GND = 0x76, VDD = 0x77"}
+  pullups: {default: true, type: bool}
+  r_pullup: {default: 4.7k}
+ports:
+  VDD: power_in
+  GND: ground
+  SCL: signal
+  SDA: signal
+parts:
+  U: {part: BME280}
+  C_VDD: {part: C, value: 100nF}
+  C_VIO: {part: C, value: 100nF}
+  R_SCL: {part: R, value: "{r_pullup}", when: "{pullups}"}
+  R_SDA: {part: R, value: "{r_pullup}", when: "{pullups}"}
+nets:
+  VDD: [U.VDD, U.VDDIO, U.CSB, C_VDD.1, C_VIO.1, R_SCL.1, R_SDA.1]
+  GND: [U.GND, C_VDD.2, C_VIO.2]
+  SCL: [U.SCK, R_SCL.2]
+  SDA: [U.SDI, R_SDA.2]
+  "{addr}": [U.SDO]
+placement:
+  - {rule: near, part: C_VDD, to: U.VDD, max_mm: 2}
+  - {rule: near, part: C_VIO, to: U.VDDIO, max_mm: 2}
+  - {rule: thermal_isolate, part: U, from_rule: heat_sources, min_mm: 10}

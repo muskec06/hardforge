@@ -1,0 +1,38 @@
+name: wave1
+blocks:
+  pwr:   {block: conn_power_2pin, ports: {VIN: +24V, GND: GND}}
+  buck5: {block: buck_ap6320x, params: {vout: "5.0", l: 6.8uH}, ports: {VIN: +24V, VOUT: +5V, GND: GND}}
+  ldo:   {block: ldo_ap2112k, ports: {VIN: +5V, VOUT: +3V3, GND: GND}}
+  mcu:   {block: stm32f103c8_min, ports: {VDD: +3V3, GND: GND}}
+  rs485: {block: rs485_thvd1450, ports: {VCC: +3V3, GND: GND}}
+  can:   {block: canfd_tcan332, ports: {VCC: +3V3, GND: GND}}
+  ee:    {block: eeprom_24lc02, params: {pullups: true}, ports: {VCC: +3V3, GND: GND}}
+  env:   {block: bme280_i2c, params: {pullups: false}, ports: {VDD: +3V3, GND: GND}}
+  ina:   {block: ina219_monitor, ports: {VS: +3V3, GND: GND, LOAD_IN: +24V, LOAD_OUT: VLOAD}}
+  sw:    {block: mosfet_lowside, ports: {VLOAD: VLOAD, GND: GND}}
+  di1:   {block: opto_input_pc817, ports: {VCC: +3V3, GND: GND, IN_COM: GND_ISO}}
+  usb:   {block: usb_c_device, ports: {VBUS: VBUS, GND: GND}}
+  uart:  {block: usb_uart_ch340c, ports: {VBUS: VBUS, GND: GND}}
+  tb1:   {block: terminal_3pin, ports: {P3: GND}}
+  tb2:   {block: terminal_3pin, ports: {P3: GND}}
+  tb3:   {block: terminal_3pin, ports: {P1: VLOAD}}
+connections:
+  SCL: [mcu.@I2C1_SCL, ee.SCL, env.SCL, ina.SCL]
+  SDA: [mcu.@I2C1_SDA, ee.SDA, env.SDA, ina.SDA]
+  U2TX: [mcu.@USART2_TX, rs485.TXD]
+  U2RX: [mcu.@USART2_RX, rs485.RXD]
+  RS485_DIR: [mcu.PA4, rs485.DIR]
+  CAN_TX: [mcu.PB9, can.TXD]
+  CAN_RX: [mcu.PB8, can.RXD]
+  SW: [mcu.PA8, sw.CTRL]
+  DI1: [mcu.PB0, di1.OUT]
+  U1TX: [mcu.@USART1_TX, uart.RXD]
+  U1RX: [mcu.@USART1_RX, uart.TXD]
+  USB_DP: [usb.DP, uart.DP]
+  USB_DN: [usb.DN, uart.DN]
+  BUS_A: [rs485.A, tb1.P1]
+  BUS_B: [rs485.B, tb1.P2]
+  CANH: [can.CANH, tb2.P1]
+  CANL: [can.CANL, tb2.P2]
+  LOAD_N: [sw.LOAD_N, tb3.P2]
+  DI1_IN: [di1.IN, tb3.P3]

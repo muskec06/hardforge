@@ -1,0 +1,48 @@
+name: ina219_monitor
+title: INA219 akım / gerilim / güç ölçümü (yüksek taraf şönt)
+description: >
+  Şönt yük yoluna seri (yüksek taraf, ≤ 26 V). Şönt değeri i_max'tan hesaplanır: tam ölçek
+  320 mV ile %20 pay. IN+/IN− ayrı (Kelvin) izlerle şönt pedlerine. A0/A1 GND → adres 0x40.
+params:
+  i_max: {default: 2, doc: "en yüksek ölçülecek akım (A)"}
+  r_shunt: {default: auto, doc: "auto → i_max'tan E24 ile hesaplanır"}
+  pullups: {default: false, type: bool}
+  r_pullup: {default: 4.7k}
+calc:
+  - fn: shunt.design
+    args: {i_max: "{i_max}", v_shunt_max: 0.32, margin: 0.8}
+    set: {r_shunt: r_shunt}
+    doc: "Rşönt = 0.32 V × 0.8 / Imax (aşağı yuvarlanır); P = I² R"
+ports:
+  VS: power_in
+  GND: ground
+  SCL: signal
+  SDA: signal
+  LOAD_IN: power_in
+  LOAD_OUT: power_out
+parts:
+  U: {part: INA219AxD}
+  C_VS: {part: C, value: 100nF}
+  R_SH: {part: R_Shunt_2512, value: "{r_shunt}"}
+  C_F: {part: C, value: 100nF}
+  R_F1: {part: R, value: "10"}
+  R_F2: {part: R, value: "10"}
+  R_SCL: {part: R, value: "{r_pullup}", when: "{pullups}"}
+  R_SDA: {part: R, value: "{r_pullup}", when: "{pullups}"}
+nets:
+  VS: [U.VS, C_VS.1, R_SCL.1, R_SDA.1]
+  GND: [U.GND, U.A0, U.A1, C_VS.2]
+  LOAD_IN: [R_SH.1, R_F1.1]
+  LOAD_OUT: [R_SH.2, R_F2.1]
+  SENSE_P: [R_F1.2, U.IN+, C_F.1]
+  SENSE_N: [R_F2.2, U.IN-, C_F.2]
+  SCL: [U.SCL, R_SCL.2]
+  SDA: [U.SDA, R_SDA.2]
+currents:
+  LOAD_IN: "{i_max}"
+  LOAD_OUT: "{i_max}"
+placement:
+  - {rule: near, part: C_VS, to: U.VS, max_mm: 2}
+  - {rule: near, part: R_SH, to: U.IN+, max_mm: 8}
+  - {rule: near, part: C_F, to: U.IN+, max_mm: 3}
+  - {rule: thermal, part: R_SH}

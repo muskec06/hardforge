@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from hardforge.calc import buck, led, trace
+from hardforge.calc import buck, led, power, trace
 from hardforge.calc.units import fmt_value, parse_value, snap
 
 CALCS: dict[str, Callable[..., Any]] = {
@@ -23,13 +23,20 @@ CALCS: dict[str, Callable[..., Any]] = {
     "led.resistor": led.resistor,
     "led.current": led.current,
     "trace.width": trace.width,
+    "ldo.thermal": power.ldo_thermal,
+    "shunt.design": power.shunt,
+    "opto.input": power.opto_input,
+    "mosfet.lowside": power.mosfet_lowside,
 }
 
 # unit per result key (for display and for writing values back into params)
 UNITS = {"rfbb": "Ω", "rfbb_ideal": "Ω", "r": "Ω", "r_ideal": "Ω", "vout_actual": "V",
          "divider_current": "A", "l_min": "H", "l_std": "H", "ripple_target_a": "A",
          "ripple_a": "A", "i_peak": "A", "vout_ripple": "V", "cin_rms_a": "A",
-         "i": "A", "p_r": "W", "width_mm": "mm", "width_calc_mm": "mm", "vout": "V"}
+         "i": "A", "p_r": "W", "width_mm": "mm", "width_calc_mm": "mm", "vout": "V",
+         "p_ldo": "W", "iout_thermal_max": "A", "r_shunt": "Ω", "r_shunt_ideal": "Ω", "i_fullscale": "A",
+         "p_shunt": "W", "i_lsb": "A", "r_in": "Ω", "r_in_ideal": "Ω", "i_f_min": "A", "i_f_max": "A",
+         "p_r_each": "W", "r_half": "Ω", "tj": "°C", "p_fet": "W"}
 
 
 def _vout_check(vout, vref, rfbt, rfbb, tol_pct):

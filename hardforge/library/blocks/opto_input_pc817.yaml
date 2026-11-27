@@ -1,0 +1,39 @@
+name: opto_input_pc817
+title: İzole dijital giriş (PC817, 12/24 V PLC seviyesi)
+description: >
+  Endüstriyel 24 V sinyalleri MCU'dan galvanik ayırır. Giriş: 2× 1206 seri direnç (gerilim ve güç
+  paylaşımı), ters gerilime karşı 1N4148W (LED'e ters paralel). Çıkış: açık kollektör, 10k ile
+  MCU VCC'ye çekili, aktif düşük (giriş varken OUT = 0). Giriş tarafı toprağı (IN_COM) MCU
+  toprağından ayrıdır; yerleşimde izolasyon aralığı korunur.
+params:
+  vin_min: {default: 15, doc: "IEC 61131-2 Tip 1 '1' eşiği (V)"}
+  vin_max: {default: 30, doc: "en yüksek giriş (V)"}
+  i_f: {default: 3m, doc: "en düşük girişte hedef LED akımı (A)"}
+  r_in: {default: auto, doc: "her bir seri direnç; auto → hesap"}
+calc:
+  - fn: opto.input
+    args: {vin_max: "{vin_max}", vin_min: "{vin_min}", vf: 1.2, i_f: "{i_f}"}
+    set: {r_in: r_half}
+    doc: "2 × R = (VIN_min − VF) / IF, aşağı yuvarlanır; VIN_max'ta akım ve güç kontrolü"
+ports:
+  IN: signal
+  IN_COM: ground
+  VCC: power_in
+  OUT: signal
+  GND: ground
+parts:
+  U: {part: PC817}
+  R1: {part: R_1206, value: "{r_in}"}
+  R2: {part: R_1206, value: "{r_in}"}
+  D_REV: {part: 1N4148W}
+  R_PU: {part: R, value: 10k}
+nets:
+  IN: [R1.1]
+  MID: [R1.2, R2.1]
+  ANODE: [R2.2, U.1, D_REV.K]
+  IN_COM: [U.2, D_REV.A]
+  OUT: [U.4, R_PU.2]
+  VCC: [R_PU.1]
+  GND: [U.3]
+placement:
+  - {rule: near, part: R_PU, to: U.4, max_mm: 5}

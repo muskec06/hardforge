@@ -276,3 +276,120 @@ Crystal_3225:
   prefix: Y
   description: SMD crystal 3.2x2.5 mm, case pins 2/4 to ground
   pins: ["1 1 passive", "2 G passive", "3 3 passive", "4 G passive"]
+
+# ---- Faz C çekirdek kütüphane, dalga 1 (pin tabloları `hardforge libpins` ile resmi KiCad 9 sembolünden) ----
+AP6320x-3.3:
+  symbol: Regulator_Switching:AP63203WU
+  footprint: Package_TO_SOT_SMD:TSOT-23-6
+  prefix: U
+  mpn: AP63203WU-7
+  description: Senkron buck, 3.8–32 V giriş, 2 A, sabit 3.3 V, 1.1 MHz
+  pins: ["1 FB input", "2 EN input", "3 IN power_in", "4 GND power_in", "5 SW output", "6 BST passive"]
+
+AP6320x-5.0:
+  symbol: Regulator_Switching:AP63205WU
+  footprint: Package_TO_SOT_SMD:TSOT-23-6
+  prefix: U
+  mpn: AP63205WU-7
+  description: Senkron buck, 3.8–32 V giriş, 2 A, sabit 5.0 V, 1.1 MHz
+  pins: ["1 FB input", "2 EN input", "3 IN power_in", "4 GND power_in", "5 SW output", "6 BST passive"]
+
+AP2112K-3.3:
+  symbol: Regulator_Linear:AP2112K-3.3
+  footprint: Package_TO_SOT_SMD:SOT-23-5
+  prefix: U
+  mpn: AP2112K-3.3TRG1
+  description: 600 mA düşük kayıplı LDO, 3.3 V, Vin ≤ 6 V
+  pins: ["1 VIN power_in", "2 GND power_in", "3 EN input", "4 NC no_connect", "5 VOUT power_out"]
+
+THVD1450D:
+  symbol: Interface_UART:THVD1450D
+  footprint: Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+  prefix: U
+  mpn: THVD1450DR
+  description: RS-485 transceiver, 3–5.5 V, 50 Mbps, ±18 kV ESD
+  pins: ["1 RO output", "2 nRE input", "3 DE input", "4 DI input", "5 GND power_in", "6 A bidirectional", "7 B bidirectional", "8 VCC power_in"]
+
+SM712:
+  symbol: Diode:SM712_SOT23
+  footprint: Package_TO_SOT_SMD:SOT-23
+  prefix: D
+  mpn: SM712.TCT
+  description: RS-485 asimetrik TVS (−7/+12 V)
+  pins: ["1 A1 passive", "2 A2 passive", "3 common input"]
+
+TCAN332:
+  symbol: Interface_CAN_LIN:TCAN332
+  footprint: Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+  prefix: U
+  mpn: TCAN332DR
+  description: 3.3 V CAN FD transceiver, 5 Mbps
+  pins: ["1 TXD input", "2 GND power_in", "3 VCC power_in", "4 RXD bidirectional", "5 NC no_connect", "6 CANL bidirectional", "7 CANH bidirectional", "8 NC no_connect"]
+
+24LC02:
+  symbol: Memory_EEPROM:24LC02
+  footprint: Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+  prefix: U
+  mpn: 24LC02BT-I/SN
+  description: 2 Kbit I2C EEPROM
+  pins: ["1 A0 input", "2 A1 input", "3 A2 input", "4 GND power_in", "5 SDA bidirectional", "6 SCL input", "7 WP input", "8 VCC power_in"]
+
+BME280:
+  symbol: Sensor:BME280
+  footprint: Package_LGA:Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering
+  prefix: U
+  mpn: BME280
+  description: Sıcaklık, nem, basınç sensörü, I2C/SPI, 1.71–3.6 V
+  pins: ["1 GND power_in", "2 CSB input", "3 SDI bidirectional", "4 SCK input", "5 SDO bidirectional", "6 VDDIO power_in", "7 GND power_in", "8 VDD power_in"]
+
+INA219AxD:
+  symbol: Sensor_Energy:INA219AxD
+  footprint: Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+  prefix: U
+  mpn: INA219AIDR
+  description: Akım/gerilim/güç monitörü, I2C, 26 V ortak mod
+  pins: ["1 A1 input", "2 A0 input", "3 SDA bidirectional", "4 SCL input", "5 VS power_in", "6 GND power_in", "7 IN- input", "8 IN+ input"]
+
+R_Shunt_2512:
+  symbol: Device:R
+  footprint: Resistor_SMD:R_2512_6332Metric
+  prefix: R
+  description: Akım ölçüm şöntü 2512, 1 W (değer bloktan)
+  pins: ["1 ~ passive", "2 ~ passive"]
+
+AO3400A:
+  symbol: Transistor_FET:AO3400A
+  footprint: Package_TO_SOT_SMD:SOT-23
+  prefix: Q
+  mpn: AO3400A
+  description: N-kanal MOSFET 30 V, 5.7 A, mantık seviyesi kapı
+  pins: ["1 G input", "2 S passive", "3 D passive"]
+
+PC817:
+  symbol: Isolator:PC817
+  footprint: Package_DIP:SMDIP-4_W7.62mm
+  prefix: U
+  mpn: PC817X2NSZ9F
+  description: Optokuplör, 5 kV izolasyon, CTR ≥ %50
+  pins: ["1 ~ passive", "2 ~ passive", "3 ~ passive", "4 ~ passive"]
+
+CH340C:
+  symbol: Interface_USB:CH340C
+  footprint: Package_SO:SOIC-16_3.9x9.9mm_P1.27mm
+  prefix: U
+  mpn: CH340C
+  description: USB–UART köprüsü, dahili osilatör (kristalsiz)
+  pins: ["1 GND power_in", "2 TXD output", "3 RXD input", "4 V3 power_out", "5 UD+ bidirectional", "6 UD- bidirectional", "7 NC no_connect", "8 NC no_connect", "9 nCTS input", "10 nDSR input", "11 nRI input", "12 nDCD input", "13 nDTR output", "14 nRTS output", "15 R232 input", "16 VCC power_in"]
+
+R_1206:
+  symbol: Device:R
+  footprint: Resistor_SMD:R_1206_3216Metric
+  prefix: R
+  description: 1206 direnç, 1/4 W (yüksek gerilim girişleri)
+  pins: ["1 ~ passive", "2 ~ passive"]
+
+Conn_01x04:
+  symbol: Connector_Generic:Conn_01x04
+  footprint: Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical
+  prefix: J
+  pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive", "4 Pin_4 passive"]

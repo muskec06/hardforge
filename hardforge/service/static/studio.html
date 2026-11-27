@@ -141,7 +141,7 @@ td{padding:3px 0;vertical-align:top} td:last-child{text-align:right;font-family:
     </div>
     <div class="box">
       <h3>İnceleme</h3>
-      <dl class="kv" id="stats"><dt>Durum</dt><dd>—</dd></dl>
+      <dl class="kv" id="stats"><dt>Durum</dt><dd>—</dd></dl><div id="ercitems"></div>
       <div id="calcs"></div>
       <div id="warns"></div>
     </div>
@@ -406,7 +406,8 @@ async function loadReview(view) {
     const e = r.erc;
     $("ercv").className = e.errors ? "bad" : e.warnings ? "warn" : "ok";
     $("ercv").textContent = e.errors ? `${e.errors} hata, ${e.warnings} uyarı` : e.warnings ? `temiz · ${e.warnings} uyarı` : "temiz";
-  } catch { $("ercv").textContent = "—"; }
+    $("ercitems").innerHTML = (e.items || []).slice(0, 12).map(i => `<div class="${i.severity === "error" ? "bad" : "warn"}" style="font-size:12px">${i.severity === "error" ? "✖" : "▲"} ${esc(i.description)}${(i.where || []).length ? `<div class="muted" style="padding-left:14px">${i.where.map(esc).join(" · ")}</div>` : ""}</div>`).join("");
+  } catch { $("ercv").textContent = "—"; $("ercitems").innerHTML = ""; }
 }
 
 /* ---------- versions */

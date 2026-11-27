@@ -1,0 +1,52 @@
+name: buck_ap6320x
+title: AP6320x buck regülatör (3.3 / 5 V, 2 A)
+description: >
+  Diodes AP63203 (3.3 V) / AP63205 (5 V) sabit çıkışlı senkron buck, 3.8–32 V giriş, 1.1 MHz.
+  Datasheet uygulama devresi: CIN 10 µF/50 V + 100 nF, L 4.7 µH (3.3 V) / 6.8 µH (5 V), COUT 2× 22 µF,
+  BST 100 nF. FB doğrudan VOUT'a. EN 100k ile VIN'e çekili. 12/24 V endüstriyel ve araç girişleri için.
+params:
+  vout: {default: "3.3", choices: ["3.3", "5.0"], doc: "çıkış gerilimi (V)"}
+  vin_min: {default: 6, doc: "en düşük giriş (V)"}
+  vin_max: {default: 28, doc: "en yüksek sürekli giriş (V), ≤ 32"}
+  iout: {default: 1.5, doc: "en yüksek yük akımı (A), ≤ 2"}
+  l: {default: 4.7uH, doc: "3.3 V → 4.7 µH, 5 V → 6.8 µH (datasheet tablosu)"}
+calc:
+  - fn: buck.inductor
+    args: {vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}", fsw: 1.1M, ripple: 0.4}
+    doc: "VIN max'ta en küçük L; seçilen L bundan büyük olmalı"
+  - fn: buck.stage
+    args: {vin_min: "{vin_min}", vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}",
+           fsw: 1.1M, l: "{l}", cout: 30u, esr: 0.005}
+    doc: "COUT 2×22 µF seramik, DC öngerilimde ~30 µF etkin"
+ports:
+  VIN: power_in
+  VOUT: power_out
+  GND: ground
+parts:
+  U: {part: "AP6320x-{vout}"}
+  CIN: {part: C_1206, value: 10uF/50V}
+  CHF: {part: C, value: 100nF/50V}
+  CBST: {part: C, value: 100nF}
+  L: {part: L_SRN6045, value: "{l}"}
+  COUT1: {part: C_1206, value: 22uF}
+  COUT2: {part: C_1206, value: 22uF}
+  REN: {part: R, value: 100k}
+nets:
+  VIN: [U.IN, CIN.1, CHF.1, REN.1]
+  EN: [U.EN, REN.2]
+  SW: [U.SW, L.1, CBST.2]
+  BST: [U.BST, CBST.1]
+  VOUT: [L.2, COUT1.1, COUT2.1, U.FB]
+  GND: [U.GND, CIN.2, CHF.2, COUT1.2, COUT2.2]
+currents:
+  VIN: "{iout}*{vout}/({vin_min}*0.85)"
+  SW: "{iout}"
+  VOUT: "{iout}"
+placement:
+  - {rule: near, part: CHF, to: U.IN, max_mm: 1.5}
+  - {rule: near, part: CIN, to: U.IN, max_mm: 3}
+  - {rule: near, part: L, to: U.SW, max_mm: 3}
+  - {rule: near, part: CBST, to: U.BST, max_mm: 2}
+  - {rule: hot_loop, parts: [CHF, CIN, U]}
+  - {rule: noisy, parts: [L, U], net: SW}
+  - {rule: thermal, part: U}

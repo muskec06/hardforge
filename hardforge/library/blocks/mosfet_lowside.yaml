@@ -1,0 +1,36 @@
+name: mosfet_lowside
+title: Düşük taraf MOSFET anahtar (AO3400A, ≤ 3 A) + serbest geçiş diyotu
+description: >
+  Mantık seviyesi N-MOSFET; 3.3 V GPIO ile sürülür. 100 Ω kapı direnci (çınlama/EMI), 100k
+  aşağı çekme (MCU reset sırasında kapalı). Endüktif yük (valf, motor, röle) için SS110 serbest
+  geçiş diyotu LOAD− → V+. Çok düşük frekanslı PWM ve aç/kapa için.
+params:
+  i_load: {default: 1.5, doc: "sürekli yük akımı (A)"}
+  vgs: {default: 3.3, doc: "kapı sürme gerilimi (V)"}
+  flyback: {default: true, type: bool, doc: "endüktif yük için serbest geçiş diyotu"}
+calc:
+  - fn: mosfet.lowside
+    args: {i_load: "{i_load}", rds_on: 0.052, vgs: "{vgs}", vgs_th_max: 1.45, theta_ja: 125}
+    doc: "RDS(on) VGS = 2.5 V'ta en çok 52 mΩ (datasheet); P = I² RDS(on)"
+ports:
+  CTRL: signal
+  VLOAD: power_in
+  LOAD_N: power_out
+  GND: ground
+parts:
+  Q: {part: AO3400A}
+  R_G: {part: R, value: "100"}
+  R_PD: {part: R, value: 100k}
+  D_FLY: {part: SS110, when: "{flyback}"}
+nets:
+  CTRL: [R_G.1]
+  GATE: [R_G.2, R_PD.1, Q.G]
+  LOAD_N: [Q.D, D_FLY.A]
+  VLOAD: [D_FLY.K]
+  GND: [Q.S, R_PD.2]
+currents:
+  LOAD_N: "{i_load}"
+placement:
+  - {rule: near, part: R_G, to: Q.G, max_mm: 3}
+  - {rule: near, part: D_FLY, to: Q.D, max_mm: 5}
+  - {rule: thermal, part: Q}

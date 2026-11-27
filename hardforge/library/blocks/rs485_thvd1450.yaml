@@ -1,0 +1,38 @@
+name: rs485_thvd1450
+title: RS-485 / Modbus RTU arayüzü (THVD1450 + TVS + sonlandırma)
+description: >
+  Yarı çift yönlü RS-485, 3.3 V. DE ve nRE birleşik tek yön pini (DIR: yüksek = gönder). Dahili
+  arıza-güvenli alıcı; RO 10k ile VCC'ye çekili (alıcı kapalıyken boşta kalmaz); isteğe bağlı 680 Ω öngerilim dirençleri (hattın tek noktasında). 120 Ω
+  sonlandırma lehim köprüsüyle. SM712 A/B'yi −7/+12 V geçici gerilime karşı korur.
+params:
+  bias: {default: false, type: bool, doc: "hat öngerilim dirençleri (A→VCC, B→GND)"}
+  r_bias: {default: "680"}
+ports:
+  VCC: power_in
+  GND: ground
+  TXD: signal
+  RXD: signal
+  DIR: signal
+  A: signal
+  B: signal
+parts:
+  U: {part: THVD1450D}
+  C_VCC: {part: C, value: 100nF}
+  R_TERM: {part: R, value: "120"}
+  JP_TERM: {part: SolderJumper_2_Open}
+  TVS: {part: SM712}
+  R_RXD: {part: R, value: 10k}
+  R_BA: {part: R, value: "{r_bias}", when: "{bias}"}
+  R_BB: {part: R, value: "{r_bias}", when: "{bias}"}
+nets:
+  VCC: [U.VCC, C_VCC.1, R_RXD.1, R_BA.1]
+  GND: [U.GND, C_VCC.2, TVS.common, R_BB.2]
+  TXD: [U.DI]
+  RXD: [U.RO, R_RXD.2]
+  DIR: [U.DE, U.nRE]
+  A: [U.A, R_TERM.1, TVS.A1, R_BA.2]
+  TERM: [R_TERM.2, JP_TERM.1]
+  B: [U.B, JP_TERM.2, TVS.A2, R_BB.1]
+placement:
+  - {rule: near, part: C_VCC, to: U.VCC, max_mm: 2}
+  - {rule: near, part: TVS, to: connector, max_mm: 6}

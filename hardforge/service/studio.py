@@ -284,7 +284,10 @@ class Studio:
         return {"erc": {"errors": sum(v.get("severity") == "error" for v in viol),
                         "warnings": sum(v.get("severity") == "warning" for v in viol),
                         "items": [{"type": v.get("type"), "severity": v.get("severity"),
-                                   "description": v.get("description")} for v in viol][:50]}}
+                                   "description": v.get("description"),
+                                   "where": [i.get("description", "") for i in v.get("items", [])
+                                             if not i.get("description", "").startswith("Symbol #")]}
+                                  for v in viol][:50]}}
 
     def warm(self) -> dict:
         """Parse every KiCad symbol library and footprint the catalog uses, once per process: a schematic

@@ -1,0 +1,37 @@
+name: usb_uart_ch340c
+title: USB–UART köprüsü (CH340C, kristalsiz) + otomatik program/reset
+description: >
+  USB 2.0 tam hız, dahili osilatör. 5 V VBUS'tan beslenir; V3 dahili regülatör çıkışı 100 nF ile
+  (VCC = 5 V iken). TXD/RXD MCU'ya 1k seri dirençle (MCU kapalıyken geri besleme akımını sınırlar).
+  DTR/RTS port olarak açılır: ESP32/STM32 otomatik indirme devresine bağlanabilir.
+ports:
+  VBUS: power_in
+  GND: ground
+  DP: signal
+  DN: signal
+  TXD: signal
+  RXD: signal
+  DTR: {type: signal, optional: true, if_unbound: no_connect}
+  RTS: {type: signal, optional: true, if_unbound: no_connect}
+parts:
+  U: {part: CH340C}
+  C_VCC: {part: C, value: 100nF}
+  C_BULK: {part: C_0805, value: 4.7uF}
+  C_V3: {part: C, value: 100nF}
+  R_TX: {part: R, value: 1k}
+  R_RX: {part: R, value: 1k}
+nets:
+  VBUS: [U.VCC, C_VCC.1, C_BULK.1]
+  GND: [U.GND, C_VCC.2, C_BULK.2, C_V3.2]
+  V3: [U.V3, C_V3.1]
+  DP: [U.UD+]
+  DN: [U.UD-]
+  TXD: [R_TX.2]
+  TX_I: [U.TXD, R_TX.1]
+  RXD: [R_RX.2]
+  RX_I: [U.RXD, R_RX.1]
+  DTR: [U.nDTR]
+  RTS: [U.nRTS]
+placement:
+  - {rule: near, part: C_VCC, to: U.VCC, max_mm: 2}
+  - {rule: near, part: C_V3, to: U.V3, max_mm: 2}
