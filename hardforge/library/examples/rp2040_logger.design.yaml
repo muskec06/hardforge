@@ -1,0 +1,26 @@
+# USB ortam kaydedici — RP2040 + BME280, USB-C'den beslenir, veriyi QSPI flash'a yazar.
+name: rp2040_logger
+description: >
+  USB-C beslemeli RP2040 ortam kaydedici. BME280 ile sıcaklık/nem/basınç, 16 MB flash'ta kayıt,
+  USB üzerinden veri aktarımı (CDC/MSC), EEPROM'da kalibrasyon, iki durum LED'i, SWD başlığı.
+blocks:
+  usb:    {block: usb_c_device,  ports: {VBUS: VBUS, GND: GND}}
+  ldo:    {block: ldo_ap2112k,   params: {iout: 120mA}, ports: {VIN: VBUS, VOUT: +3V3, GND: GND}}
+  mcu:    {block: rp2040_min,    ports: {3V3: +3V3, GND: GND}}
+  env:    {block: bme280_i2c,    ports: {VDD: +3V3, GND: GND}}
+  eeprom: {block: eeprom_24lc02, ports: {VCC: +3V3, GND: GND}}
+  led_a:  {block: status_led,    ports: {GND: GND}}
+  led_b:  {block: status_led,    ports: {GND: GND}}
+  dbg:    {block: header_uart_swd, ports: {GND: GND}}
+connections:
+  USB_DP:  [usb.DP, mcu.USB_DP]
+  USB_DM:  [usb.DN, mcu.USB_DM]
+  I2C_SDA: [mcu.@I2C0_SDA, env.SDA, eeprom.SDA]
+  I2C_SCL: [mcu.@I2C0_SCL, env.SCL, eeprom.SCL]
+  LED_A:   [mcu.GPIO25, led_a.CTRL]
+  LED_B:   [mcu.GPIO24, led_b.CTRL]
+  UART_TX: [mcu.@UART0_TX, dbg.RX]
+  UART_RX: [mcu.@UART0_RX, dbg.TX]
+  RUN:     [mcu.RUN, dbg.NRST]
+  SWDIO:   [mcu.SWDIO, dbg.SWDIO]
+  SWCLK:   [mcu.SWCLK, dbg.SWCLK]

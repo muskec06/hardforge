@@ -201,8 +201,7 @@ class Compiler:
                 nname = _render(raw_name, params)
                 pins: list[PinRef] = []
                 for ep in endpoints:
-                    pr = self._endpoint(ep, local_refs, f"{path}.nets.{nname}", issues, blk)
-                    if pr:
+                    for pr in self._endpoint(ep, local_refs, f"{path}.nets.{nname}", issues, blk):
                         pins.append(pr)
                         used.add((pr.ref, pr.pin))
                 if nname in blk.ports:
@@ -374,19 +373,23 @@ class Compiler:
         return runs
 
     @staticmethod
-    def _endpoint(ep: str, local_refs, path: str, issues, blk: BlockDef) -> Optional[PinRef]:
+    def _endpoint(ep: str, local_refs, path: str, issues, blk: BlockDef) -> list[PinRef]:
+        """`U.IOVDD` names every pin called IOVDD (RP2040 has six); `R.1` names one pin by number."""
         key, _, pin = ep.partition(".")
         if key not in local_refs:
             if key in blk.parts:      # part disabled by `when`
-                return None
+                return []
             issues.append(CompileIssue("error", path, f"block '{blk.name}': unknown part key '{key}'"))
-            return None
+            return []
         ref, pdef = local_refs[key]
-        p = pdef.pin(pin)
-        if p is None:
-            issues.append(CompileIssue("error", path, f"{pdef.key} has no pin '{pin}'"))
-            return None
-        return PinRef(ref=ref, pin=p.number, function=p.name if p.name != "~" else "", type=p.type)
+        named = [p for p in pdef.pins if p.name == pin and p.name != "~"]
+        if not named:
+            p = pdef.pin(pin)
+            if p is None:
+                issues.append(CompileIssue("error", path, f"{pdef.key} has no pin '{pin}'"))
+                return []
+            named = [p]
+        return [PinRef(ref=ref, pin=p.number, function=p.name if p.name != "~" else "", type=p.type) for p in named]
 
     @staticmethod
     def _map_hint(d: dict, local_refs) -> dict:

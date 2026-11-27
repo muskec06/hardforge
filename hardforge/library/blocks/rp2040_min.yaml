@@ -1,0 +1,78 @@
+name: rp2040_min
+title: RP2040 minimum sistem (16 MB QSPI flash, 12 MHz kristal, USB, BOOTSEL)
+description: >
+  Raspberry Pi "Hardware design with RP2040" minimum devresi. Her IOVDD pinine 100 nF, 3V3'te
+  10 µF. Dahili 1.1 V çekirdek regülatörü: VREG_VIN 1 µF, VREG_VOUT → DVDD, 1 µF + her DVDD'ye
+  100 nF. W25Q128JVS QSPI flash (VCC 100 nF). 12 MHz kristal, 15 pF yükler, XOUT'ta 1k seri.
+  USB D+/D− 27 Ω seri. BOOTSEL butonu flash CS'yi 1k ile GND'ye çeker (USB önyükleyici); RUN
+  10k pull-up + reset butonu. TESTEN GND. Tüm GPIO'lar ve SWD port olarak açılır.
+params:
+  buttons: {default: true, type: bool, doc: "BOOTSEL ve RESET butonları"}
+  cload: {default: 15pF, doc: "kristal yük kondansatörü (ABM8-272-T3: CL 10 pF)"}
+ports:
+  3V3: power_in
+  GND: ground
+  USB_DP: {type: signal, optional: true, if_unbound: no_connect}
+  USB_DM: {type: signal, optional: true, if_unbound: no_connect}
+expose: U
+parts:
+  U: {part: RP2040}
+  FLASH: {part: W25Q128JVS}
+  C_FL: {part: C, value: 100nF}
+  C_IO1: {part: C, value: 100nF}
+  C_IO2: {part: C, value: 100nF}
+  C_IO3: {part: C, value: 100nF}
+  C_IO4: {part: C, value: 100nF}
+  C_IO5: {part: C, value: 100nF}
+  C_IO6: {part: C, value: 100nF}
+  C_BULK: {part: C_0805, value: 10uF}
+  C_ADC: {part: C, value: 100nF}
+  C_USB: {part: C, value: 100nF}
+  C_VIN: {part: C, value: 1uF}
+  C_VOUT: {part: C, value: 1uF}
+  C_DV1: {part: C, value: 100nF}
+  C_DV2: {part: C, value: 100nF}
+  Y: {part: Crystal_3225, value: 12MHz}
+  C_X1: {part: C, value: "{cload}"}
+  C_X2: {part: C, value: "{cload}"}
+  R_XO: {part: R, value: 1k}
+  R_DP: {part: R, value: "27"}
+  R_DM: {part: R, value: "27"}
+  R_RUN: {part: R, value: 10k}
+  R_BOOT: {part: R, value: 1k, when: "{buttons}"}
+  SW_BOOT: {part: SW_Push_TL3342, when: "{buttons}"}
+  SW_RST: {part: SW_Push_TL3342, when: "{buttons}"}
+nets:
+  3V3: [U.IOVDD, U.ADC_AVDD, U.USB_VDD, U.VREG_VIN, FLASH.VCC, C_FL.1, C_IO1.1, C_IO2.1, C_IO3.1, C_IO4.1,
+        C_IO5.1, C_IO6.1, C_BULK.1, C_ADC.1, C_USB.1, C_VIN.1, R_RUN.1]
+  GND: [U.GND, U.TESTEN, FLASH.GND, C_FL.2, C_IO1.2, C_IO2.2, C_IO3.2, C_IO4.2, C_IO5.2, C_IO6.2, C_BULK.2,
+        C_ADC.2, C_USB.2, C_VIN.2, C_VOUT.2, C_DV1.2, C_DV2.2, C_X1.2, C_X2.2, Y.2, Y.4, SW_BOOT.2, SW_RST.2]
+  1V1: [U.VREG_VOUT, U.DVDD, C_VOUT.1, C_DV1.1, C_DV2.1]
+  QSPI_SS: [U.nQSPI_SS, FLASH.nCS, R_BOOT.1]
+  BOOTSEL: [R_BOOT.2, SW_BOOT.1]
+  QSPI_SCLK: [U.QSPI_SCLK, FLASH.CLK]
+  QSPI_SD0: [U.QSPI_SD0, FLASH.DI/IO_0]
+  QSPI_SD1: [U.QSPI_SD1, FLASH.DO/IO_1]
+  QSPI_SD2: [U.QSPI_SD2, FLASH.nWP/IO_2]
+  QSPI_SD3: [U.QSPI_SD3, FLASH.nHOLD/nRESET/IO_3]
+  XIN: [U.XIN, Y.1, C_X1.1]
+  XOUT_R: [U.XOUT, R_XO.1]
+  XOUT: [R_XO.2, Y.3, C_X2.1]
+  USB_DP_I: [U.USB_DP, R_DP.1]
+  USB_DM_I: [U.USB_DM, R_DM.1]
+  USB_DP: [R_DP.2]
+  USB_DM: [R_DM.2]
+  RUN: [U.RUN, R_RUN.2, SW_RST.1]
+keep_exposed: [RUN]
+placement:
+  - {rule: near, part: C_IO1, to: U.IOVDD, max_mm: 2}
+  - {rule: near, part: C_DV1, to: U.DVDD, max_mm: 2}
+  - {rule: near, part: C_VOUT, to: U.VREG_VOUT, max_mm: 2}
+  - {rule: near, part: C_VIN, to: U.VREG_VIN, max_mm: 2}
+  - {rule: near, part: FLASH, to: U.QSPI_SCLK, max_mm: 8}
+  - {rule: near, part: C_FL, to: FLASH.VCC, max_mm: 2}
+  - {rule: near, part: Y, to: U.XIN, max_mm: 5}
+  - {rule: near, part: C_X1, to: Y.1, max_mm: 2}
+  - {rule: near, part: C_X2, to: Y.3, max_mm: 2}
+  - {rule: near, part: R_DP, to: U.USB_DP, max_mm: 4}
+  - {rule: near, part: R_DM, to: U.USB_DM, max_mm: 4}

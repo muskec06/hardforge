@@ -6,6 +6,7 @@ description: >
   yalnız pozitif yönlü darbeleri görür. Çıkış (VOUT) buck regülatörü besler.
 params:
   fuse: {default: 500mA, doc: Sigorta akımı}
+  tvs: {default: SMAJ24A, choices: [SMAJ24A, SMAJ33A], doc: "12 V araç → SMAJ24A; 24 V endüstriyel → SMAJ33A (arkasında ≥ 60 V regülatör)"}
 ports:
   VIN: power_in
   VOUT: power_out
@@ -13,7 +14,7 @@ ports:
 parts:
   F: {part: Fuse_1206, value: "{fuse}"}
   D_REV: {part: SS110}
-  D_TVS: {part: SMAJ24A}
+  D_TVS: {part: "{tvs}"}
 nets:
   VIN: [F.1]
   FUSED: [F.2, D_REV.A]

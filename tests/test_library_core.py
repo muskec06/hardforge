@@ -41,3 +41,30 @@ def test_ldo_thermal_warns_on_overload():
 def test_opto_input_splits_power():
     r = calc.run("opto.input", {"vin_max": 30, "vin_min": 15})
     assert r["r_in"] == 2 * r["r_half"] and r["p_r_each"] < 0.125 and r["i_f_min"] >= 3e-3
+
+
+EXAMPLES = Path(__file__).parents[1] / "hardforge" / "library" / "examples"
+
+
+@pytest.mark.parametrize("name", ["gateway", "rp2040_logger"])
+def test_flagship_examples_compile_clean(name):
+    cd = compile_design(EXAMPLES / f"{name}.design.yaml")
+    assert [str(i) for i in cd.issues] == []
+
+
+def test_g431_fdcan_avoids_boot0_pin():
+    cd = compile_design(EXAMPLES / "gateway.design.yaml")
+    pins = {n: {p.function for p in cd.board.nets[n].nodes if p.ref == "U2"} for n in ("FDCAN_TX", "FDCAN_RX")}
+    assert pins == {"FDCAN_TX": {"PA12"}, "FDCAN_RX": {"PA11"}}
+    boot0 = next(net for n, net in cd.board.nets.items() if n.endswith("/mcu/BOOT0"))
+    assert {p.function for p in boot0.nodes} == {"PB8", ""}
+
+
+def test_rp2040_same_name_pins_all_connected():
+    cd = compile_design(EXAMPLES / "rp2040_logger.design.yaml")
+    iovdd = [p for p in cd.board.nets["+3V3"].nodes if p.function == "IOVDD"]
+    assert len(iovdd) == 6
+    dvdd = next(net for n, net in cd.board.nets.items() if n.endswith("/mcu/1V1"))
+    assert sum(p.function == "DVDD" for p in dvdd.nodes) == 2
+    adc_pin = {p.function for p in cd.board.nets["I2C_SDA"].nodes if p.ref == "U2"}
+    assert adc_pin <= {f"GPIO{n}" for n in (0, 4, 8, 12, 16, 20, 24, 28)}

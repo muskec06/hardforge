@@ -1,0 +1,58 @@
+# Endüstriyel ağ geçidi — 24 V PLC panosu için CAN FD ↔ Modbus RTU köprüsü, izole girişler, yük çıkışları.
+name: gateway
+description: >
+  24 V DC beslemeli STM32G431 tabanlı CAN FD / RS-485 (Modbus RTU) ağ geçidi. 2 izole dijital giriş
+  (PLC seviyesi), 2 MOSFET çıkış (valf/röle), çıkış hattında akım ölçümü (INA219), ayar saklama
+  EEPROM'u, ortam sensörü (BME280), durum LED'leri, SWD + UART hata ayıklama.
+blocks:
+  pwr_in:  {block: conn_power_2pin,      ports: {VIN: VIN_24V, GND: GND}}
+  prot:    {block: input_protection_auto, params: {fuse: 1A, tvs: SMAJ33A}, ports: {VIN: VIN_24V, VOUT: +24V, GND: GND}}
+  buck:    {block: buck_lmr36510,         params: {vin_min: 18, vin_max: 32, iout: 0.6}, ports: {VIN: +24V, VOUT: +3V3, GND: GND}}
+  mcu:     {block: stm32g431_min,         ports: {VDD: +3V3, GND: GND}}
+  can:     {block: canfd_tcan332,         ports: {VCC: +3V3, GND: GND}}
+  rs485:   {block: rs485_thvd1450,        ports: {VCC: +3V3, GND: GND}}
+  bus:     {block: terminal_3pin,         ports: {P3: GND}}
+  canbus:  {block: terminal_3pin,         ports: {P3: GND}}
+  di1:     {block: opto_input_pc817,      ports: {VCC: +3V3, GND: GND, IN_COM: DI_COM}}
+  di2:     {block: opto_input_pc817,      ports: {VCC: +3V3, GND: GND, IN_COM: DI_COM}}
+  di_term: {block: terminal_3pin,         ports: {P3: DI_COM}}
+  imon:    {block: ina219_monitor,        params: {i_max: 2, pullups: true}, ports: {VS: +3V3, GND: GND, LOAD_IN: +24V, LOAD_OUT: VOUT_24V}}
+  do1:     {block: mosfet_lowside,        params: {i_load: 1}, ports: {VLOAD: VOUT_24V, GND: GND}}
+  do2:     {block: mosfet_lowside,        params: {i_load: 1}, ports: {VLOAD: VOUT_24V, GND: GND}}
+  do_term: {block: terminal_3pin,         ports: {P3: VOUT_24V}}
+  eeprom:  {block: eeprom_24lc02,         ports: {VCC: +3V3, GND: GND}}
+  env:     {block: bme280_i2c,            params: {pullups: false}, ports: {VDD: +3V3, GND: GND}}
+  led_run: {block: status_led,            ports: {GND: GND}}
+  led_err: {block: status_led,            ports: {GND: GND}}
+  dbg:     {block: header_uart_swd,       ports: {GND: GND}}
+  h1:      {block: mounting_hole_m3, params: {corner: tl}}
+  h2:      {block: mounting_hole_m3, params: {corner: tr}}
+  h3:      {block: mounting_hole_m3, params: {corner: bl}}
+  h4:      {block: mounting_hole_m3, params: {corner: br}}
+connections:
+  FDCAN_TX:   [mcu.@FDCAN1_TX, can.TXD]
+  FDCAN_RX:   [mcu.@FDCAN1_RX, can.RXD]
+  CANH:       [can.CANH, canbus.P1]
+  CANL:       [can.CANL, canbus.P2]
+  RS485_TX:   [mcu.@USART2_TX, rs485.TXD]
+  RS485_RX:   [mcu.@USART2_RX, rs485.RXD]
+  RS485_DIR:  [mcu.PA1, rs485.DIR]
+  RS485_A:    [rs485.A, bus.P1]
+  RS485_B:    [rs485.B, bus.P2]
+  DI1:        [mcu.PB0, di1.OUT]
+  DI2:        [mcu.PB1, di2.OUT]
+  DI1_IN:     [di1.IN, di_term.P1]
+  DI2_IN:     [di2.IN, di_term.P2]
+  DO1:        [mcu.PA6, do1.CTRL]
+  DO2:        [mcu.PA7, do2.CTRL]
+  DO1_OUT:    [do1.LOAD_N, do_term.P1]
+  DO2_OUT:    [do2.LOAD_N, do_term.P2]
+  I2C_SCL:    [mcu.@I2C1_SCL, imon.SCL, eeprom.SCL, env.SCL]
+  I2C_SDA:    [mcu.@I2C1_SDA, imon.SDA, eeprom.SDA, env.SDA]
+  LED_RUN:    [mcu.PB12, led_run.CTRL]
+  LED_ERR:    [mcu.PB13, led_err.CTRL]
+  DBG_TX:     [mcu.@USART1_TX, dbg.RX]
+  DBG_RX:     [mcu.@USART1_RX, dbg.TX]
+  NRST:       [mcu.NRST, dbg.NRST]
+  SWDIO:      [mcu.@SWDIO, dbg.SWDIO]
+  SWCLK:      [mcu.@SWCLK, dbg.SWCLK]

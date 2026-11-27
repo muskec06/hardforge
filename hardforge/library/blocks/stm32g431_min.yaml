@@ -1,0 +1,44 @@
+name: stm32g431_min
+title: STM32G431 minimum sistem (170 MHz Cortex-M4F, FDCAN, USB)
+description: >
+  Her VDD pinine 100 nF + 4.7 µF bulk; VDDA ve VREF+ birlikte, 1 µF + 100 nF (ferrit opsiyonu
+  yerleşimde). VBAT VDD'ye. NRST (PG10) 100 nF. PB8-BOOT0 10k ile GND'ye (flash'tan önyükleme);
+  bu yüzden PB8 port olarak açılmaz. hse: true → 8 MHz kristal PF0/PF1'de (FDCAN için hassas saat).
+  FDCAN1 PA11/PA12'de (USB ile paylaşılır). Tüm GPIO'lar ve SWD port olarak açılır.
+params:
+  hse: {default: true, type: bool, doc: "harici 8 MHz kristal (CAN/USB için önerilir)"}
+  cload: {default: 10pF, doc: "kristal yük kondansatörü"}
+ports:
+  VDD: power_in
+  GND: ground
+expose: U
+parts:
+  U: {part: STM32G431CBUx}
+  C_VDD1: {part: C, value: 100nF}
+  C_VDD2: {part: C, value: 100nF}
+  C_VDD3: {part: C, value: 100nF}
+  C_BULK: {part: C_0805, value: 4.7uF}
+  C_VDDA: {part: C, value: 100nF}
+  C_VDDA_B: {part: C, value: 1uF}
+  C_NRST: {part: C, value: 100nF}
+  R_BOOT0: {part: R, value: 10k}
+  Y: {part: Crystal_3225, value: 8MHz, when: "{hse}"}
+  C_X1: {part: C, value: "{cload}", when: "{hse}"}
+  C_X2: {part: C, value: "{cload}", when: "{hse}"}
+nets:
+  VDD: [U.VDD, U.VBAT, C_VDD1.1, C_VDD2.1, C_VDD3.1, C_BULK.1, U.VDDA, U.VREF+, C_VDDA.1, C_VDDA_B.1]
+  GND: [U.VSS, C_VDD1.2, C_VDD2.2, C_VDD3.2, C_BULK.2, C_VDDA.2, C_VDDA_B.2, C_NRST.2, R_BOOT0.2,
+        Y.2, Y.4, C_X1.2, C_X2.2]
+  NRST: [U.PG10, C_NRST.1]
+  BOOT0: [U.PB8, R_BOOT0.1]
+  OSC_IN: [U.PF0, Y.1, C_X1.1]
+  OSC_OUT: [U.PF1, Y.3, C_X2.1]
+keep_exposed: [NRST]
+placement:
+  - {rule: near, part: C_VDD1, to: U.VDD, max_mm: 2}
+  - {rule: near, part: C_VDDA, to: U.VDDA, max_mm: 2}
+  - {rule: near, part: C_NRST, to: U.PG10, max_mm: 4}
+  - {rule: near, part: R_BOOT0, to: U.PB8, max_mm: 5}
+  - {rule: near, part: Y, to: U.PF0, max_mm: 5}
+  - {rule: near, part: C_X1, to: Y.1, max_mm: 2}
+  - {rule: near, part: C_X2, to: Y.3, max_mm: 2}

@@ -393,3 +393,35 @@ Conn_01x04:
   footprint: Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical
   prefix: J
   pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive", "4 Pin_4 passive"]
+
+RP2040:
+  symbol: MCU_RaspberryPi:RP2040
+  footprint: Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm
+  prefix: U
+  mpn: RP2040
+  description: Çift çekirdek Cortex-M0+ 133 MHz, 264 KB SRAM, harici QSPI flash, USB 1.1, PIO
+  pins: ["1 IOVDD power_in", "2 GPIO0 bidirectional", "3 GPIO1 bidirectional", "4 GPIO2 bidirectional", "5 GPIO3 bidirectional", "6 GPIO4 bidirectional", "7 GPIO5 bidirectional", "8 GPIO6 bidirectional", "9 GPIO7 bidirectional", "10 IOVDD passive", "11 GPIO8 bidirectional", "12 GPIO9 bidirectional", "13 GPIO10 bidirectional", "14 GPIO11 bidirectional", "15 GPIO12 bidirectional", "16 GPIO13 bidirectional", "17 GPIO14 bidirectional", "18 GPIO15 bidirectional", "19 TESTEN input", "20 XIN input", "21 XOUT output", "22 IOVDD passive", "23 DVDD power_in", "24 SWCLK input", "25 SWDIO bidirectional", "26 RUN input", "27 GPIO16 bidirectional", "28 GPIO17 bidirectional", "29 GPIO18 bidirectional", "30 GPIO19 bidirectional", "31 GPIO20 bidirectional", "32 GPIO21 bidirectional", "33 IOVDD passive", "34 GPIO22 bidirectional", "35 GPIO23 bidirectional", "36 GPIO24 bidirectional", "37 GPIO25 bidirectional", "38 GPIO26/ADC0 bidirectional", "39 GPIO27/ADC1 bidirectional", "40 GPIO28/ADC2 bidirectional", "41 GPIO29/ADC3 bidirectional", "42 IOVDD passive", "43 ADC_AVDD power_in", "44 VREG_VIN power_in", "45 VREG_VOUT power_out", "46 USB_DM bidirectional", "47 USB_DP bidirectional", "48 USB_VDD power_in", "49 IOVDD passive", "50 DVDD passive", "51 QSPI_SD3 bidirectional", "52 QSPI_SCLK output", "53 QSPI_SD0 bidirectional", "54 QSPI_SD2 bidirectional", "55 QSPI_SD1 bidirectional", "56 nQSPI_SS output", "57 GND power_in"]
+
+W25Q128JVS:
+  symbol: Memory_Flash:W25Q128JVS
+  footprint: Package_SO:SOIC-8_5.3x5.3mm_P1.27mm
+  prefix: U
+  mpn: W25Q128JVSIQ
+  description: 128 Mbit QSPI NOR flash
+  pins: ["1 nCS input", "2 DO/IO_1 bidirectional", "3 nWP/IO_2 bidirectional", "4 GND power_in", "5 DI/IO_0 bidirectional", "6 CLK input", "7 nHOLD/nRESET/IO_3 bidirectional", "8 VCC power_in"]
+
+STM32G431CBUx:
+  symbol: MCU_ST_STM32G4:STM32G431CBUx
+  footprint: Package_DFN_QFN:QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm
+  prefix: U
+  mpn: STM32G431CBU6
+  description: Cortex-M4F 170 MHz, 128 KB flash, FDCAN, USB FS, 12-bit ADC, op-amp, karşılaştırıcı
+  pins: ["1 VBAT power_in", "2 PC13 bidirectional", "3 PC14 bidirectional", "4 PC15 bidirectional", "5 PF0 bidirectional", "6 PF1 bidirectional", "7 PG10 bidirectional", "8 PA0 bidirectional", "9 PA1 bidirectional", "10 PA2 bidirectional", "11 PA3 bidirectional", "12 PA4 bidirectional", "13 PA5 bidirectional", "14 PA6 bidirectional", "15 PA7 bidirectional", "16 PC4 bidirectional", "17 PB0 bidirectional", "18 PB1 bidirectional", "19 PB2 bidirectional", "20 VREF+ input", "21 VDDA power_in", "22 PB10 bidirectional", "23 VDD power_in", "24 PB11 bidirectional", "25 PB12 bidirectional", "26 PB13 bidirectional", "27 PB14 bidirectional", "28 PB15 bidirectional", "29 PC6 bidirectional", "30 PA8 bidirectional", "31 PA9 bidirectional", "32 PA10 bidirectional", "33 PA11 bidirectional", "34 PA12 bidirectional", "35 VDD power_in", "36 PA13 bidirectional", "37 PA14 bidirectional", "38 PA15 bidirectional", "39 PC10 bidirectional", "40 PC11 bidirectional", "41 PB3 bidirectional", "42 PB4 bidirectional", "43 PB5 bidirectional", "44 PB6 bidirectional", "45 PB7 bidirectional", "46 PB8 bidirectional", "47 PB9 bidirectional", "48 VDD power_in", "49 VSS power_in"]
+
+SMAJ33A:
+  symbol: Diode:SMAJ33A
+  footprint: "Diode_SMD:D_SMA"
+  prefix: D
+  mpn: SMAJ33A
+  description: 33V tek yönlü TVS, 400W (24 V endüstriyel giriş)
+  pins: ["1 A1 passive", "2 A2 passive"]

@@ -3,7 +3,9 @@ title: AP6320x buck regülatör (3.3 / 5 V, 2 A)
 description: >
   Diodes AP63203 (3.3 V) / AP63205 (5 V) sabit çıkışlı senkron buck, 3.8–32 V giriş, 1.1 MHz.
   Datasheet uygulama devresi: CIN 10 µF/50 V + 100 nF, L 4.7 µH (3.3 V) / 6.8 µH (5 V), COUT 2× 22 µF,
-  BST 100 nF. FB doğrudan VOUT'a. EN 100k ile VIN'e çekili. 12/24 V endüstriyel ve araç girişleri için.
+  BST 100 nF. FB doğrudan VOUT'a. EN 100k ile VIN'e çekili. 12 V ve regüleli 24 V hatlar için; korumasız 24 V
+  endüstriyel veya araç yük atımı görebilen girişlerde 65 V'luk buck_lmr36510 tercih edilir (TVS kırpma
+  gerilimi AP6320x'in 35 V mutlak sınırını aşar).
 params:
   vout: {default: "3.3", choices: ["3.3", "5.0"], doc: "çıkış gerilimi (V)"}
   vin_min: {default: 6, doc: "en düşük giriş (V)"}
