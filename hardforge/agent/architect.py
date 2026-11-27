@@ -137,6 +137,12 @@ def _block_info(name: str) -> dict:
     return info
 
 
+def _short(msg: str, n: int = 160) -> str:
+    """One display line: '(available: …)' lists and long tails cut."""
+    msg = msg.split(" (available:")[0]
+    return msg if len(msg) <= n else msg[:n - 1] + "…"
+
+
 def _step_info(name: str, args, result: str) -> dict:
     """A short, display-safe digest of one tool step."""
     try:
@@ -144,7 +150,7 @@ def _step_info(name: str, args, result: str) -> dict:
             r = json.loads(result)
             errs = r.get("errors") or []
             return {"ok": bool(r.get("ok")), "parts": r.get("parts"), "nets": r.get("nets"),
-                    "errors": [f"{e.get('path')}: {e.get('message')}" for e in errs[:3]]}
+                    "errors": [_short(f"{e.get('path')}: {e.get('message')}") for e in errs[:3]]}
         if name == "hf_block_info":
             return {"block": str(dict(args).get("name", ""))[:80]}
         if name == "hf_propose_block":
