@@ -149,7 +149,10 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
 - Rota güvenilirliği ölçümü (tools/route_bench.py, BM1 tek yerleşim, yerleşim↔rota turu yok): temel 0/5 temiz, ort. 1.8 açık,
   182 s — açıklar hep U3 (CP2104 QFN) pin 23 DTR + ESP_EN, yani yerel sıkışma. rip_rounds 4: 1/3, 1.33, 203 s. İkinci dalga
   (ESCALATION, açık kalırsa 2 varyant daha): 1/4, 1.25, 388 s → varsayılan kapalı (route_best(escalate=ESCALATION) ile açılır).
-  Termostat temel: 2/5 temiz, 0.6. Sonuç: kalan açıklar rota ayarıyla değil yerleşimle çözülür (yerleşim↔rota turu).
+  Termostat temel: 2/5 temiz, 0.6. Tam akış (`route_bench --flow`, yerleşim↔rota turu dahil) BM1: 0/4 temiz, her koşu 1 açık,
+  her seferinde başka yerde (USB_DP saplama, prot/FUSED, GND adacığı, C6 +3V3). C6 örneği: GND kurtarma 2→1 tutuldu ama
+  söktüğü +3V3'ü geri bağlayamadı (açık takası). Kalan tek açıklar tekil Freerouting sonuçları → kullanıcıya KiCad projesiyle
+  "elle tamamla" önerisi + ileride hizmette "derin rota" (çok koşu, en iyisi) seçeneği.
 - Web hizmeti: docs/SERVICE.md (mimari, ölçülen maliyet, üyelik katmanları, lisans, MVP, açık kararlar). Çekirdek:
   hardforge/service/app.py (Starlette; `hardforge serve --root DIR`): POST /api/jobs (derleme kapısı, boyut sınırı) →
   disk üstü iş + tek işçi iş parçacığı (flow.run, enjekte edilebilir runner) → GET durum/özet/dosya listesi → GET dosya
