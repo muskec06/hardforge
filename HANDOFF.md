@@ -107,6 +107,8 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   geri alınır (routing.heat.kept=false, why). <%90 ise öneri. Termostat: U1 +3V3 164.7/100 mm², tutuldu.
 - Neckdown payı: _neckdown sınırı 2·(gap − clearance − 0.025); tam sınırda Freerouting SOT-563 (TMP102) pad 5'e hiç
   giremiyordu (tüm aşamalarda açık). Termostat: sinyaller tam, kalan 2 açık GND = STM32 VSSA(8)/VSS_2(35) F.Cu dökümü
-  adacıkları (LQFP iç köşe, via yeri yok) → sıradaki iş.
+  adacıkları. İnceleme: adacık (2.85 mm²) VDDA/VDD +3V3 izleriyle tamamen çevrili; pad→ana döküm düz/iki parçalı iz
+  denendi (yol yok), via için yer yok → geri alındı. Çözüm adayı: fanout'ta LQFP GND pinlerine via önceliği (şu an C6/C8
+  dekuplajları dış tarafı kapatıyor) ya da kalan GND pad'lerini Freerouting'e "critical" ağ olarak verip yeniden rota.
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) kalan kural tipleri (diff pair aralık, yükseklik); termostat: LQFP GND pinlerinin kopuk döküm adacıkları (pad→ana döküm kısa iz); 3) M1.5 Mimar'ı gerçek API ile dene + istem ayarı (değerlendirme seti).
