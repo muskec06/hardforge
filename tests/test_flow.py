@@ -18,6 +18,7 @@ def test_invalid_rules_stop_before_placement(tmp_path):
     assert not (tmp_path / "bm1_esp32s3_can.kicad_pcb").exists()
 
 
+@pytest.mark.slow
 @needs_lib
 def test_repair_inflates_congested_parts_and_keeps_only_improvements(tmp_path, monkeypatch):
     real = grid.check
@@ -45,6 +46,7 @@ def test_repair_inflates_congested_parts_and_keeps_only_improvements(tmp_path, m
     assert any("LLM_COORDS" in s for s in rep["suggestions"])
 
 
+@pytest.mark.slow
 @needs_lib
 def test_eco_moves_only_the_neighbourhood(tmp_path):
     full = flow.run(BM1, out_dir=tmp_path, verify=False)

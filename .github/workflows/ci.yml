@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 2 * * *"          # nightly: the slow placement/routing tests too
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build test image (KiCad 9, Freerouting, no 3D models)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: test
+          load: true
+          tags: hardforge:test
+          build-args: |
+            WITH_3D=0
+            BASE=mirror.gcr.io/library/ubuntu:24.04
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Tests (fast)
+        if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+        run: docker run --rm hardforge:test python3 -m pytest -q -m "not slow"
+      - name: Tests (all, including routing)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: docker run --rm hardforge:test python3 -m pytest -q
+      - name: Service smoke test
+        run: |
+          docker run -d --name hf -p 8080:8080 hardforge:test hardforge serve --root /data --host 0.0.0.0 --port 8080
+          for i in $(seq 30); do curl -fs localhost:8080/api/health && break; sleep 2; done
+          curl -fs localhost:8080/api/health
+          docker rm -f hf

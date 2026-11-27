@@ -7,7 +7,7 @@
 # Behind a TLS-intercepting proxy, put its CA certificate(s) as docker/ca/*.crt and pass
 # --network host --build-arg HTTPS_PROXY=... (see docker/README.md).
 ARG BASE=ubuntu:24.04
-FROM ${BASE}
+FROM ${BASE} AS app
 
 ARG WITH_3D=1
 ARG HTTPS_PROXY
@@ -54,3 +54,13 @@ EXPOSE 8080
 VOLUME /data
 HEALTHCHECK CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health')" || exit 1
 CMD ["hardforge", "serve", "--root", "/data", "--host", "0.0.0.0", "--port", "8080"]
+
+# CI: the same image plus the test suite (docker build --target test …; see .github/workflows/ci.yml)
+FROM app AS test
+COPY --chown=hf tests ./tests
+COPY --chown=hf tools ./tools
+RUN /home/hf/venv/bin/pip install --no-cache-dir "pytest>=8" "httpx>=0.27"
+CMD ["python3", "-m", "pytest", "-q", "-m", "not slow"]
+
+# default target: the service image
+FROM app AS release

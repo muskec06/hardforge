@@ -36,3 +36,4 @@ include = ["hardforge*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = ["slow: full placement or routing runs (minutes); CI runs them nightly"]

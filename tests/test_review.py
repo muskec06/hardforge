@@ -24,6 +24,7 @@ def test_reviewer_flags_naive_packing(tmp_path):
     assert rv["summary"]["LAYER_BUDGET"]["ok"] == 1 and rv["summary"]["SINGLE_SIDE"]["ok"] == 1
 
 
+@pytest.mark.slow
 @needs_cli
 @needs_lib
 def test_engine_board_passes_review_and_drc(tmp_path):

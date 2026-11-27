@@ -53,6 +53,7 @@ def test_split_class_moves_nets_and_keeps_rules(tmp_path):
     assert "(width 500)" in vb[:200] and "Via[0-1]_800:400_um" in vb[:200]
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(not (freeroute.available() and kicad_cli.available() and footprint_dir()),
                     reason="Freerouting, java or KiCad not installed")
 def test_bm1_routes_without_open_connections(tmp_path):

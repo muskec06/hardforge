@@ -40,6 +40,7 @@ def test_outward_direction_of_edge_parts():
     assert u2.antenna == [(-9.0, -12.75, 9.0, -6.75)]
 
 
+@pytest.mark.slow
 @needs_lib
 def test_bm1_fits_50x35_with_rules():
     cd, pin_net = _bm1()
@@ -64,6 +65,7 @@ def test_board_intent_fixes_edges():
         E.build_geometry(_bm1(edges={"usb": "north"})[0], pin_net)
 
 
+@pytest.mark.slow
 @needs_lib
 def test_intent_rules_are_met_by_the_engine():
     from hardforge.place import spec as P
