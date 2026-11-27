@@ -157,5 +157,10 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   hardforge/service/app.py (Starlette; `hardforge serve --root DIR`): POST /api/jobs (derleme kapısı, boyut sınırı) →
   disk üstü iş + tek işçi iş parçacığı (flow.run, enjekte edilebilir runner) → GET durum/özet/dosya listesi → GET dosya
   (yol kaçışı engelli). tests/test_service.py sahte runner'la; httpx dev bağımlılığı.
+- Yüksek gerilim: blok ipucu `high_voltage` (röle kontakları, klemens; clearance_mm 3) artık etkin. PcbWriter.hv_nets →
+  PcbResult.hv; proje net sınıfı HF_HV<clr>_W<genişlik> (öncelik 0, akım genişliği dahil) → Freerouting, GND dökümü ve KiCad
+  DRC 3 mm tutar. EMC HV_CLEARANCE: HV bakırı ↔ diğer ağ pad/iz/via/döküm (aynı footprint pad'leri hariç). Bulunan iki hata
+  düzeltildi: pour via/iz yerleştirici ve widen artık nesnenin kendi sınıf aralığını kullanır (GetOwnClearance); SES içe
+  aktarımı halkası fab minimumunun altındaki viaların deliğini küçültür (0.6/0.4 → 0.6/0.3). Termostat: DRC 2 → 0, HV 3/3.
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) konnektör/röle/buton height_mm verisi (datasheet'ten); diff pair bağlaşık rota; termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.

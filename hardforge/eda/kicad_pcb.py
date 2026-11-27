@@ -93,6 +93,7 @@ class PcbResult:
     placement: dict = field(default_factory=dict)       # engine report (seed, breakdown, rules)
     moved: Optional[list] = None                         # eco: parts that were free to move
     currents: dict = field(default_factory=dict)        # board net -> {amps, need_mm, width_mm, class}
+    hv: dict = field(default_factory=dict)              # board net -> clearance mm (high_voltage pins)
 
 
 # ---------------------------------------------------------------- geometry helpers
@@ -610,12 +611,46 @@ class PcbWriter:
             out[kname] = entry
         return out
 
+    def hv_nets(self) -> dict[str, float]:
+        """{board net: clearance mm} for nets on pins a block marks high_voltage (relay contacts, mains
+        terminals). They get their own net class so routing, the ground pour and DRC keep that
+        clearance from all other copper."""
+        from hardforge.circuit.library import default_library
+        lib = default_library()
+        out: dict[str, float] = {}
+        for h in getattr(self.cd, "hints", []):
+            if h.rule != "high_voltage":
+                continue
+            clr = float(h.data.get("clearance_mm", 3.0))
+            for item in h.data.get("parts", []):
+                ref, _, pin = str(item).partition(".")
+                if ref not in self.cd.parts or not pin:
+                    continue
+                pd = lib.part(self.cd.parts[ref].part).pin(pin)
+                net = self.pin_net.get((ref, pd.number if pd else pin))
+                if net:
+                    out[net] = max(out.get(net, 0.0), clr)
+        return out
+
     def project(self) -> dict:
         r = self.fab["rules"]
         classes = []
         cur = self.current_classes()
         base = self.fab["netclasses"]
-        for cname in sorted({e["class"] for e in cur.values()} - set(base)):
+        hv = self.hv_nets()
+        for net, clr in hv.items():                 # an HV net's class carries its current width too
+            w = max(cur[net]["width_mm"] if net in cur else 0.0, base["Default"]["track_width"])
+            cur[net] = {**cur.get(net, {}), "class": f"HF_HV{clr:.2f}_W{w:.2f}", "width_mm": w}
+        for cname in sorted({e["class"] for e in cur.values() if e["class"].startswith("HF_HV")}):
+            clr, w = (float(x) for x in cname[5:].split("_W"))
+            src = base.get("Power", base["Default"])
+            classes.append({"name": cname, "track_width": w, "clearance": clr,
+                            "via_diameter": src["via_diameter"], "via_drill": src["via_drill"],
+                            "microvia_diameter": 0.3, "microvia_drill": 0.1, "diff_pair_width": 0.2,
+                            "diff_pair_gap": 0.25, "diff_pair_via_gap": 0.25, "wire_width": 6,
+                            "bus_width": 12, "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)",
+                            "schematic_color": "rgba(0, 0, 0, 0.000)", "priority": 0})
+        for cname in sorted({e["class"] for e in cur.values() if e["class"].startswith("HF_I")}):
             w = float(cname[4:])
             src = base.get("Power", base["Default"])
             classes.append({"name": cname, "track_width": w, "clearance": src["clearance"],
@@ -675,7 +710,7 @@ class PcbWriter:
         w, h = self.size
         return PcbResult(path, pro, self.size, len(self.placed), len(self.net_ids), self.fits,
                          self.courtyard_area / (w * h), self.warnings, self.adaptations, self._placement_report(),
-                         currents=self.current_classes())
+                         currents=self.current_classes(), hv=self.hv_nets())
 
 
 def _clip_segment(a, b, box):

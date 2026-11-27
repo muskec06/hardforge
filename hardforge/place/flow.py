@@ -230,7 +230,8 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
             from hardforge.route import emc
             grounds = [n["name"] for n in sp["nets"] if n.get("kind") == "ground"]
             report["emc"] = emc.check(Path(rt["pcb"]), emc.critical_nets(sp, cd),
-                                      "GND" if "GND" in grounds or not grounds else grounds[0], ko)
+                                      "GND" if "GND" in grounds or not grounds else grounds[0], ko,
+                                      hv=getattr(r, "hv", None))
         if rt.get("pcb") and not rt.get("unconnected") and not rt.get("errors"):
             from hardforge.fab.export import export
             try:
@@ -352,6 +353,9 @@ def _emc_text(c: dict) -> str:
     if t == "EDGE_STITCH":
         gaps = {w["side"]: w["gaps_over_mm"] for w in c["sides"] if w["gaps_over_mm"]}
         return f"edge ground vias further apart than {c['limit_mm']} mm {gaps}: add stitching vias along the edge"
+    if t == "HV_CLEARANCE":
+        return (f"high-voltage net {c['net']} is closer than {c['clearance_mm']} mm to {', '.join(c['too_close'])}: "
+                f"move those parts / tracks away or put the relay and its terminal at a board edge of their own")
     if t == "EDGE_SIGNAL":
         return f"{c['net']} runs {c['edge_mm']} mm from the board edge: keep critical tracks ≥1 mm inside"
     return str(c)

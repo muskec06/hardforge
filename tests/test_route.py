@@ -146,3 +146,24 @@ def test_emc_checks_on_a_placed_board(tmp_path):
     assert all(c["pin"].startswith(("J1.", "J2.")) for c in esd)          # JP1 is a jumper, not a connector
     st = next(c for c in r["checks"] if c["code"] == "EDGE_STITCH")
     assert not st["ok"] and len(st["sides"]) == 4                         # no pour, no vias yet
+
+
+def test_high_voltage_class_and_check(tmp_path):
+    """Relay contacts / mains terminal: a 3 mm net class (routing, pour, DRC) and the HV_CLEARANCE check."""
+    import json
+    from hardforge.circuit.compiler import Compiler, Design
+    from hardforge.eda.kicad_pcb import write_pcb
+    from hardforge.route import emc
+    cd = Compiler().compile(Design.load("examples/thermostat/design/thermostat.design.yaml"))
+    pcb = tmp_path / "t.kicad_pcb"
+    r = write_pcb(cd, pcb)
+    assert {n.lstrip("/") for n in r.hv} == {"HEATER_COM", "HEATER_NO", "HEATER_NC"} and set(r.hv.values()) == {3.0}
+    pro = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+    hv = [c for c in pro["net_settings"]["classes"] if c["name"].startswith("HF_HV")]
+    assert hv and hv[0]["clearance"] == 3.0 and hv[0]["track_width"] >= 0.35       # 1 A contact current
+    pats = {p["pattern"]: p["netclass"] for p in pro["net_settings"]["netclass_patterns"]}
+    com = next(n for n in r.hv if n.endswith("HEATER_COM"))
+    assert pats[com].startswith("HF_HV")
+    e = emc.check(pcb, [], hv=r.hv)
+    hvc = [c for c in e["checks"] if c["code"] == "HV_CLEARANCE"]
+    assert len(hvc) == 3 and all("too_close" in c for c in hvc)

@@ -164,8 +164,19 @@ def do_import(a):
     n_vias = sum(1 for t in items if t.Type() == pcbnew.PCB_VIA_T)
     for t in stubs:                            # Freerouting leaves zero-length stubs at some pads
         b.Remove(t)
+    # a via that went through Freerouting can come back with its padstack's diameter but its net
+    # class's drill (0.6 / 0.4 mm): shrink the drill so the ring meets the fab minimum
+    ring, min_drill = float(a.get("min_annular", 0.15)), float(a.get("min_drill", 0.3))
+    fixed_vias = 0
+    for t in items:
+        if t.Type() == pcbnew.PCB_VIA_T:
+            w, dr = pcbnew.ToMM(t.GetWidth(pcbnew.F_Cu)), pcbnew.ToMM(t.GetDrillValue())
+            if (w - dr) / 2 < ring - 1e-6 and w - 2 * ring >= min_drill - 1e-6:
+                t.SetDrill(MM(round(w - 2 * ring, 3)))
+                fixed_vias += 1
     b.Save(a["out"])
-    return {"ok": bool(ok), "tracks": n_tracks, "vias": n_vias, "stubs_removed": len(stubs)}
+    return {"ok": bool(ok), "tracks": n_tracks, "vias": n_vias, "stubs_removed": len(stubs),
+            "vias_drill_fixed": fixed_vias}
 
 
 def clean(a):
@@ -320,7 +331,8 @@ def pour(a):
                 v.SetWidth(MM(via_d)); v.SetDrill(MM(via_drill)); v.SetNet(net)
                 if pad is not None and r == 0.0:
                     continue                     # never drill inside an SMD pad
-                ok = _free(b, [(it, 0) for it, _ in its if it.GetNetCode() != net.GetNetCode()], v, clearance)
+                ok = _free(b, [(it, max(clearance, pcbnew.ToMM(it.GetOwnClearance(pcbnew.F_Cu))))
+                               for it, _ in its if it.GetNetCode() != net.GetNetCode()], v, clearance)
                 if not ok:
                     continue
                 seg = None
@@ -334,7 +346,8 @@ def pour(a):
                     for it, _ in its:
                         if it.GetNetCode() == net.GetNetCode() or not it.IsOnLayer(seg.GetLayer()):
                             continue
-                        if ss.Collide(it.GetEffectiveShape(seg.GetLayer()), MM(clearance)):
+                        need = max(clearance, pcbnew.ToMM(it.GetOwnClearance(seg.GetLayer())))   # HV classes: 3 mm
+                        if ss.Collide(it.GetEffectiveShape(seg.GetLayer()), MM(need)):
                             blocked = True
                             break
                     if blocked:
@@ -631,7 +644,8 @@ def _fits(s, layer, cands, clearance, box, edge, rects) -> bool:
         if _in_rects(x, y, rects, hw + clearance):
             return False
     shape = s.GetEffectiveShape(layer)
-    return not any(shape.Collide(o.GetEffectiveShape(layer), MM(clearance)) for o in cands)
+    return not any(shape.Collide(o.GetEffectiveShape(layer),
+                                 MM(max(clearance, pcbnew.ToMM(o.GetOwnClearance(layer))))) for o in cands)
 
 
 def heat(a):

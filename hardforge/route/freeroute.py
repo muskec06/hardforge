@@ -210,7 +210,9 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
             stages.append({"stage": name, "ok": False, **fr})
             return prep
         dst = stage_pcb(name)
-        imp = _ops("import", **{"in": str(prep), "out": str(dst), "ses": str(ses)})
+        imp = _ops("import", **{"in": str(prep), "out": str(dst), "ses": str(ses),
+                                "min_annular": float(fab.get("rules", {}).get("min_via_annular_width", 0.15)),
+                                "min_drill": float(fab.get("rules", {}).get("min_through_hole_diameter", 0.3))})
         _clean(dst, pour_net)
         d = _drc(dst)
         left = [p for p in _unconnected(d) if _net_of(p[0]) != pour_net]

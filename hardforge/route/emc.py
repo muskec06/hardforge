@@ -9,9 +9,12 @@ on small 2-layer boards. They are design guidance, not a compliance test: certif
                 within ESD_MM (straight line): a long stub radiates the discharge into the board
   EDGE_STITCH   ground vias along the board edge no further apart than STITCH_MM
   EDGE_SIGNAL   critical signals keep EDGE_MM from the board edge (fringing fields radiate at the edge)
+  HV_CLEARANCE  copper of a high-voltage net (relay contacts, mains terminals) keeps its clearance from all
+                other copper, ground pour included (pads of one footprint excepted: the part's own spacing)
 
 Run in a subprocess (pcbnew): `python -m hardforge.route.emc '<json args>'` → one JSON line.
-Arguments: {"pcb": path, "critical": [net names], "ground": "GND", "keepouts": [[x0,y0,x1,y1], ...]}.
+Arguments: {"pcb": path, "critical": [net names], "ground": "GND", "keepouts": [[x0,y0,x1,y1], ...],
+            "hv": {net: clearance_mm}}.
 """
 from __future__ import annotations
 
@@ -145,18 +148,51 @@ def run(a: dict) -> dict:
                 checks.append({"code": "EDGE_SIGNAL", "net": net, "ok": False, "edge_mm": round(d, 2),
                                "at": [round(x, 1), round(y, 1)]})
                 break
+    # HV_CLEARANCE
+    for name, clr in sorted((a.get("hv") or {}).items()):
+        n = b.FindNet(name) or b.FindNet("/" + name.lstrip("/"))
+        if n is None:
+            continue
+        code = n.GetNetCode()
+        mine = [p for p in b.GetPads() if p.GetNetCode() == code] + \
+               [t for t in b.GetTracks() if t.GetNetCode() == code]
+        others = [p for p in b.GetPads() if p.GetNetCode() != code] + \
+                 [t for t in b.GetTracks() if t.GetNetCode() != code]
+        zones = [z for z in b.Zones() if z.GetNetCode() != code and not z.GetIsRuleArea()]
+        bad = []
+        for it in mine:
+            fp = it.GetParentFootprint() if it.Type() == pcbnew.PCB_PAD_T else None
+            for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+                if not it.IsOnLayer(layer):
+                    continue
+                sh = it.GetEffectiveShape(layer)
+                for o in others:
+                    if not o.IsOnLayer(layer):
+                        continue
+                    if fp is not None and o.Type() == pcbnew.PCB_PAD_T and o.GetParentFootprint() == fp:
+                        continue
+                    if sh.Collide(o.GetEffectiveShape(layer), pcbnew.FromMM(clr - 0.01)):
+                        who = (f"{o.GetParentFootprint().GetReference()}.{o.GetNumber()}"
+                               if o.Type() == pcbnew.PCB_PAD_T else f"track {o.GetNetname().lstrip('/')}")
+                        bad.append(who)
+                for z in zones:
+                    if z.IsOnLayer(layer) and sh.Collide(z.GetEffectiveShape(layer), pcbnew.FromMM(clr - 0.01)):
+                        bad.append(f"zone {z.GetNetname().lstrip('/')}")
+        bad = sorted(set(bad))
+        checks.append({"code": "HV_CLEARANCE", "net": n.GetNetname().lstrip("/"), "clearance_mm": clr,
+                       "ok": not bad, "too_close": bad[:6]})
     passed = sum(c["ok"] for c in checks)
     return {"checks": checks, "passed": passed, "total": len(checks)}
 
 
-def check(pcb, critical: list[str], ground: str = "GND", keepouts=None) -> dict:
+def check(pcb, critical: list[str], ground: str = "GND", keepouts=None, hv: dict | None = None) -> dict:
     """Run the checks in a subprocess (pcbnew)."""
     import os
     import subprocess
     from pathlib import Path
     root = Path(__file__).resolve().parents[2]
     env = dict(os.environ, PYTHONPATH=str(root) + os.pathsep + os.environ.get("PYTHONPATH", ""))
-    args = {"pcb": str(pcb), "critical": critical, "ground": ground, "keepouts": keepouts or []}
+    args = {"pcb": str(pcb), "critical": critical, "ground": ground, "keepouts": keepouts or [], "hv": hv or {}}
     r = subprocess.run([sys.executable, "-m", "hardforge.route.emc", json.dumps(args)],
                        capture_output=True, text=True, env=env, timeout=600)
     line = next((ln for ln in reversed(r.stdout.splitlines()) if ln.startswith("{")), None)
