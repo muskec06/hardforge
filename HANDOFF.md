@@ -109,6 +109,7 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   giremiyordu (tüm aşamalarda açık). Termostat: sinyaller tam, kalan 2 açık GND = STM32 VSSA(8)/VSS_2(35) F.Cu dökümü
   adacıkları. İnceleme: adacık (2.85 mm²) VDDA/VDD +3V3 izleriyle tamamen çevrili; pad→ana döküm düz/iki parçalı iz
   denendi (yol yok), via için yer yok → geri alındı. Çözüm adayı: fanout'ta LQFP GND pinlerine via önceliği (şu an C6/C8
-  dekuplajları dış tarafı kapatıyor) ya da kalan GND pad'lerini Freerouting'e "critical" ağ olarak verip yeniden rota.
+  dekuplajları dış tarafı kapatıyor; holes_near'ı "bağlı via" yapmak denendi: fanout via'sı 18 → 18, pad çevresinde 0.7–1.7 mm
+  halkada yer yok) ya da kalan GND pad'lerini Freerouting'e ağ olarak verip yeniden rota (GND ağı şu an rotadan hariç).
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) kalan kural tipleri (diff pair aralık, yükseklik); termostat: LQFP GND pinlerinin kopuk döküm adacıkları (pad→ana döküm kısa iz); 3) M1.5 Mimar'ı gerçek API ile dene + istem ayarı (değerlendirme seti).
