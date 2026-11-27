@@ -35,4 +35,5 @@ placement:
   - {rule: near, part: DF, to: K.A1, max_mm: 6}
   - {rule: near, part: Q, to: K.A2, max_mm: 10}
   - {rule: edge, part: K, prefer: any}
+  - {rule: thermal, part: K}             # coil dissipation
   - {rule: high_voltage, parts: [K.COM, K.NO, K.NC], clearance_mm: 3}

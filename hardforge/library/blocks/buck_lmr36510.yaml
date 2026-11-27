@@ -66,3 +66,5 @@ placement:
   - {rule: near, part: RFBB, to: U.FB, max_mm: 3}
   - {rule: hot_loop, parts: [CHF, CIN1, U]}
   - {rule: noisy, parts: [L, U], net: SW}
+  - {rule: thermal, part: U}
+  - {rule: thermal, part: L}

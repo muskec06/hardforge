@@ -99,3 +99,20 @@ def test_board_feasibility():
                                {"type": "edge", "part": "U2", "side": "left"}], cd)
     full = [x for x in f if x.code == "EDGE_FULL"]
     assert full and full[0].severity == "warning" and "another edge" in full[0].fix   # llm rule dropped
+
+
+def test_thermal_expands_to_apart():
+    from pathlib import Path
+    from hardforge.circuit.compiler import Design, compile_design
+    cd = compile_design(Design.load(Path("examples/thermostat/design/thermostat.design.yaml")))
+    sp = P.build_spec(cd)
+    heat = {r["part"] for r in sp["rules"] if r["type"] == "heat"}
+    th = next(r for r in sp["rules"] if r["type"] == "thermal")
+    aparts = [r for r in sp["rules"] if r["type"] == "apart" and r["parts"][0] == th["part"]]
+    assert heat >= {"U1", "K1"} and {r["parts"][1] for r in aparts} == heat - {th["part"]}
+    assert all(r["dmin"] == 10.0 for r in aparts)
+    assert not [f for f in P.validate(sp, cd) if f.severity == "error"]
+    # an llm thermal rule: expanded and validated like a block rule
+    f = P.merge_llm_rules(sp, [{"type": "thermal", "part": "temp.U", "dmin": 6}], cd)
+    assert not [x for x in f if x.rule.startswith("llm")]
+    assert sum(1 for r in sp["rules"] if r.get("id", "").startswith("llm1.")) == len(heat)

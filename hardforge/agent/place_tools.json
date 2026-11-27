@@ -58,7 +58,8 @@
                   "relative",
                   "near",
                   "diff_pair",
-                  "noisy"
+                  "noisy",
+                  "thermal"
                 ]
               },
               "part": {
@@ -96,7 +97,7 @@
               },
               "dmin": {
                 "type": "number",
-                "description": "apart: minimum courtyard distance, mm"
+                "description": "apart: minimum courtyard distance, mm; thermal: distance of a heat-sensitive part from every heat source (default 10)"
               },
               "target": {
                 "type": "object",
@@ -186,7 +187,8 @@
                   "relative",
                   "near",
                   "diff_pair",
-                  "noisy"
+                  "noisy",
+                  "thermal"
                 ]
               },
               "part": {
@@ -224,7 +226,7 @@
               },
               "dmin": {
                 "type": "number",
-                "description": "apart: minimum courtyard distance, mm"
+                "description": "apart: minimum courtyard distance, mm; thermal: distance of a heat-sensitive part from every heat source (default 10)"
               },
               "target": {
                 "type": "object",
@@ -317,7 +319,8 @@
                   "relative",
                   "near",
                   "diff_pair",
-                  "noisy"
+                  "noisy",
+                  "thermal"
                 ]
               },
               "part": {
@@ -355,7 +358,7 @@
               },
               "dmin": {
                 "type": "number",
-                "description": "apart: minimum courtyard distance, mm"
+                "description": "apart: minimum courtyard distance, mm; thermal: distance of a heat-sensitive part from every heat source (default 10)"
               },
               "target": {
                 "type": "object",

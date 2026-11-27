@@ -27,7 +27,7 @@ from hardforge.core.model import PinType
 
 SPEC_VERSION = 1
 RULE_TYPES = {"near", "hot_loop", "noisy", "edge", "ui", "diff_pair", "keepout", "fixed",
-              "apart", "relative", "region"}
+              "apart", "relative", "region", "heat", "thermal"}
 # placement is the engine's job: an AI-proposed rule may not carry coordinates or angles
 COORD_KEYS = ("x", "y", "at", "pos", "rot", "rots", "angle")
 TRUSTED_COORDS = ("user", "mechanical", "block:")   # block: library-authored (mounting holes in corners)
@@ -166,6 +166,11 @@ def build_spec(compiled, size: Optional[tuple[float, float]] = None) -> dict:
         elif h.rule == "noisy":
             add({"type": "noisy", "parts": list(d.get("parts", [])), "net": d.get("net", ""),
                  "antenna_mm": 10.0, "module_mm": 5.0, "source": src})
+        elif h.rule == "thermal":                  # a heat source (regulator, inductor)
+            add({"type": "heat", "part": d.get("part"), "copper_mm2": d.get("copper_mm2"), "source": src})
+        elif h.rule == "thermal_isolate":          # a heat-sensitive part (temperature sensor, crystal)
+            add({"type": "thermal", "part": d.get("part"), "dmin": float(d.get("min_mm", THERMAL_MM)),
+                 "source": src})
         elif h.rule == "fixed":                    # mechanical parts (mounting holes) pinned to a corner
             add({"type": "fixed", "part": d.get("part"), "corner": d.get("corner", "tl"),
                  "inset": float(d.get("inset", 4.0)), "source": src})
@@ -184,6 +189,7 @@ def build_spec(compiled, size: Optional[tuple[float, float]] = None) -> dict:
     for p, n in derive_diff_pairs(board.nets):
         add({"type": "diff_pair", "nets": [p, n], "source": "derived", "why": "net name pattern"})
 
+    expand_thermal(rules, compiled)
     nets = []
     for name in sorted(board.nets):
         kind = "ground" if is_ground(name) else "power" if name.startswith("+") or name.upper().startswith(("VBUS", "VBAT", "VIN")) else "signal"
@@ -199,6 +205,28 @@ def build_spec(compiled, size: Optional[tuple[float, float]] = None) -> dict:
                       "layers": bi.layers if bi else 2, "sides": bi.sides if bi else 1,
                       "fab": bi.fab if bi else "jlcpcb_2layer", "keepouts": []},
             "nets": nets, "rules": rules}
+
+
+THERMAL_MM = 10.0     # default distance of a heat-sensitive part from every heat source
+
+
+def expand_thermal(rules: list[dict], compiled) -> None:
+    """A `thermal` rule (part X is heat-sensitive) becomes one `apart` rule per heat source
+    (`heat` rules: block hints on regulators/inductors) of another block. Ids of the new
+    rules derive from the thermal rule's id; already expanded rules are skipped."""
+    heat = [r["part"] for r in rules if r.get("type") == "heat" and not r.get("_invalid")]
+    inst = {ref: p.instance for ref, p in compiled.parts.items()}
+    for r in list(rules):
+        if r.get("type") != "thermal" or r.get("_expanded") or r.get("_invalid") \
+                or r.get("part") not in compiled.parts:
+            continue
+        r["_expanded"] = True
+        srcs = [h for h in heat if h != r.get("part") and inst.get(h) != inst.get(r.get("part"))]
+        r["heat_sources"] = srcs
+        for k, h in enumerate(srcs):
+            rules.append({"type": "apart", "parts": [r["part"], h], "dmin": float(r.get("dmin", THERMAL_MM)),
+                          "source": r.get("source", ""), "id": f"{r.get('id', 't')}.{k + 1}",
+                          "why": f"thermal: {r['part']} away from heat source {h}"})
 
 
 def derive_decoupling(compiled, pin_net: dict) -> list[dict]:
@@ -352,6 +380,8 @@ def validate(spec: dict, compiled, strict_sources=("block:", "derived")) -> list
                     "; ".join(f"{n}: {_sugg(n, nets)}" for n in r.get("nets", []) if n not in nets))
         elif t == "noisy" and r.get("net") and not any(r["net"] == n or n.endswith("/" + r["net"]) for n in nets):
             bad(r, "NET_UNKNOWN", f"noisy net '{r['net']}' not in the netlist", _sugg(r["net"], nets))
+        elif t == "thermal" and not num(r.get("dmin", THERMAL_MM), 0.5, 100):
+            bad(r, "DMIN_RANGE", f"dmin {r.get('dmin')!r} outside 0.5–100 mm", "dmin in mm, e.g. 10")
         elif t == "apart":
             if len(r.get("parts", [])) != 2 or r["parts"][0] == r["parts"][1]:
                 bad(r, "PARTS_COUNT", "apart needs two different parts", '"parts": ["buck.U", "mcu.U"]')
@@ -485,6 +515,7 @@ def merge_llm_rules(spec: dict, rules: list[dict], compiled, source: str = "llm"
         r["source"] = source
         r["id"] = f"{source}{i + 1}"
         spec["rules"].append(r)
+    expand_thermal(spec["rules"], compiled)
     findings = validate(spec, compiled)
     spec["rules"] = spec["rules"][:base] + [r for r in spec["rules"][base:] if not r.get("_invalid")]
     return findings

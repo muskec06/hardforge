@@ -13,7 +13,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Optional
 
-INTENT_TYPES = ("edge", "region", "apart", "relative", "near", "diff_pair", "noisy")
+INTENT_TYPES = ("edge", "region", "apart", "relative", "near", "diff_pair", "noisy", "thermal")
 
 _RULE_SCHEMA = {
     "type": "object",
@@ -26,7 +26,8 @@ _RULE_SCHEMA = {
         "frac": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4,
                  "description": "region [x0, y0, x1, y1] as board fractions; left half = [0, 0, 0.5, 1]"},
         "hard": {"type": "boolean", "description": "region: must hold (default false = preference)"},
-        "dmin": {"type": "number", "description": "apart: minimum courtyard distance, mm"},
+        "dmin": {"type": "number", "description": "apart: minimum courtyard distance, mm; thermal: distance "
+                                                 "of a heat-sensitive part from every heat source (default 10)"},
         "target": {"type": "object", "properties": {"ref": {"type": "string"}, "pin": {"type": "string"}},
                    "description": "near/relative target part (and pin for near)"},
         "dmax": {"type": "number", "description": "near: maximum pad-to-pin distance, mm"},
@@ -174,6 +175,8 @@ def _summary(r: dict) -> str:
         return f"{r['part']} at ({r.get('dx', 0)}, {r.get('dy', 0)}) mm from {r['target']['ref']}"
     if t == "region":
         return f"{'/'.join(r['parts'])} in {r.get('frac') or r.get('rect')}{' (hard)' if r.get('hard') else ''}"
+    if t == "thermal":
+        return f"{r.get('part')} ≥ {r.get('dmin', 10)} mm from heat sources"
     if t == "diff_pair":
         return "/".join(r.get("nets", []))
     return f"{t} {'/'.join(r.get('parts', []))}".strip()
