@@ -8,3 +8,4 @@ examples/*/design/out/
 *.kicad_prl
 fp-info-cache
 *.egg-info/
+evals/out/

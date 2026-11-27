@@ -111,5 +111,9 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   denendi (yol yok), via için yer yok → geri alındı. Çözüm adayı: fanout'ta LQFP GND pinlerine via önceliği (şu an C6/C8
   dekuplajları dış tarafı kapatıyor; holes_near'ı "bağlı via" yapmak denendi: fanout via'sı 18 → 18, pad çevresinde 0.7–1.7 mm
   halkada yer yok) ya da kalan GND pad'lerini Freerouting'e ağ olarak verip yeniden rota (GND ağı şu an rotadan hariç).
+- M1.5 değerlendirme seti: evals/architect_cases.yaml (5 vaka: termostat, 12V CAN düğümü, HSE kristal, kütüphane dışı
+  BME280 → blok önerisi beklenir, 4 montaj deliği) + agent/evals.py (derlenir mi, beklenen/yasak bloklar, parametre
+  [birimli sayısal eşitlik, blok varsayılanı dahil], adet, ağ sayısı, öneri). `hardforge architect-eval [--only id]`.
+  Referans tasarımlar kendi vakalarını geçiyor; gerçek API ile koşulmadı (anahtar yok).
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
-  2) kalan kural tipleri (diff pair aralık, yükseklik); termostat: LQFP GND pinlerinin kopuk döküm adacıkları (pad→ana döküm kısa iz); 3) M1.5 Mimar'ı gerçek API ile dene + istem ayarı (değerlendirme seti).
+  2) kalan kural tipleri (diff pair aralık, yükseklik); termostat: LQFP GND pinlerinin kopuk döküm adacıkları (pad→ana döküm kısa iz); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.

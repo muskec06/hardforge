@@ -367,6 +367,26 @@ def cmd_architect(args) -> int:
     return 0 if res.status == "ok" else 1
 
 
+def cmd_architect_eval(args) -> int:
+    from hardforge.agent import evals
+    try:
+        rep = evals.run(Path(args.out), only=args.only or None, model=args.model, effort=args.effort)
+    except Exception as e:                     # missing SDK / credentials
+        print(f"hata: {type(e).__name__}: {e}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(rep, ensure_ascii=False, indent=1))
+    else:
+        for c in rep["cases"]:
+            print(f"{'✔' if c['score'] == 1 else '▲'} {c['id']}: {c['passed']}/{c['total']} ({c['status']}, "
+                  f"{c['turns']} tur, {c['seconds']} sn, çıktı {c['usage'].get('output_tokens')} tok)"
+                  + (f" — {c['error']}" if c["error"] else ""))
+            for f in c["failed"]:
+                print(f"    ✘ {f['check']} {f['detail'] if f['detail'] not in ('', None, []) else ''}".rstrip())
+        print(f"toplam: {rep['passed']}/{rep['total']} (puan {rep['score']})")
+    return 0 if rep["score"] == 1 else 1
+
+
 def cmd_libcheck(args) -> int:
     from hardforge.circuit.library import default_library
     from hardforge.eda.kicad_lib import footprint_dir, symbol_dir, validate_library
@@ -512,6 +532,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--route", action="store_true", help="--pcb ile: rotala ve üretim çıktısı çıkar")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_architect)
+    p = sub.add_parser("architect-eval", help="M1.5 değerlendirme seti (evals/architect_cases.yaml) — API anahtarı gerekir")
+    p.add_argument("-o", "--out", default="evals/out", help="çıktı klasörü")
+    p.add_argument("--only", nargs="*", help="yalnız bu vaka kimlikleri")
+    p.add_argument("--model", default="claude-opus-5-5")
+    p.add_argument("--effort", default="high")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_architect_eval)
     p = sub.add_parser("fab", help="rotalı karttan Gerber+delik (zip), JLCPCB BOM ve CPL + kabul kontrolü")
     p.add_argument("pcb", help="*.routed.kicad_pcb")
     p.add_argument("-o", "--out", help="çıktı klasörü (varsayılan: kartın yanında fab/)")

@@ -1,0 +1,43 @@
+# M1.5 Mimar değerlendirme seti. Her vaka: istek + derlenen tasarım üzerinde denetlenecek özellikler.
+# Koşu: hardforge architect-eval [--only id] (ANTHROPIC_API_KEY ya da `ant auth login` gerekir).
+# expect:
+#   blocks:       tasarımda bulunması gereken blok tipleri (alt küme)
+#   no_blocks:    bulunmaması gerekenler
+#   params:       {blok tipi: {param: değer}} — değer metin olarak karşılaştırılır (birim dahil, boşluksuz)
+#   nets_min:     en az bu kadar ağ
+#   proposals:    true → kütüphane dışı işlev için hf_propose_block beklenir (blok tasarımda olmamalı)
+cases:
+  - id: thermostat
+    request: >
+      STM32 ile bir termostat: I2C sıcaklık sensörü, 5V röleyle ısıtıcı aç/kapa, durum LED'i ve UART debug
+      konnektörü. 5V girişten 3.3V LDO ile beslensin.
+    expect:
+      blocks: [stm32f103c8_min, tmp102_i2c, relay_lowside_npn, status_led, header_uart_swd, ldo_ams1117]
+      nets_min: 12
+  - id: can_node_12v
+    request: >
+      Araç içi 12V'tan beslenen ESP32-S3 CAN düğümü; USB-C'den programlanabilsin, OBD tarafına 5 pinli terminal.
+      Ters polarite ve aşırı gerilim koruması olsun. 3.3V hatta en fazla 1A çekilir.
+    expect:
+      blocks: [esp32s3_module, can_sn65hvd230, input_protection_auto, buck_lmr36510, usb_c_device]
+      params: {buck_lmr36510: {iout: 1A}}
+  - id: hse_crystal
+    request: >
+      STM32F103 minimum kart, 8 MHz harici kristal, SWD/UART konnektörü, 5V'tan LDO ile 3.3V.
+    expect:
+      blocks: [stm32f103c8_min, crystal_hse, header_uart_swd, ldo_ams1117]
+      params: {crystal_hse: {freq: 8MHz}}
+  - id: out_of_library
+    request: >
+      ESP32-S3 ile bir hava istasyonu: BME280 basınç/nem sensörü I2C üzerinden, USB-C'den beslensin.
+    expect:
+      blocks: [esp32s3_module, usb_c_device]
+      no_blocks: [bme280_i2c]
+      proposals: true
+  - id: mounting_holes
+    request: >
+      Termostat kartına dört köşeye M3 montaj deliği ekle; kart 60x45 mm.
+      STM32, TMP102 sensör, röle, LED, UART konnektörü, 5V giriş + 3.3V LDO.
+    expect:
+      blocks: [mounting_hole_m3, stm32f103c8_min, tmp102_i2c]
+      count: {mounting_hole_m3: 4}

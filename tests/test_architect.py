@@ -72,3 +72,20 @@ def test_refusal_and_block_proposal(tmp_path):
     res = a.run("scale")
     assert res.status == "failed" and "declined" in res.error
     assert res.proposals and (tmp_path / "proposed_blocks" / "hx711_loadcell.yaml").exists()
+
+
+def test_eval_scores_a_scripted_run(tmp_path):
+    from hardforge.agent import evals
+    client = Scripted([
+        _resp([_call(1, "hf_submit_design", yaml=GOOD)]),
+        _resp([NS(type="text", text="done")], stop="end_turn"),
+    ])
+    rep = evals.run(tmp_path, only=["can_node_12v"], client=client)
+    c = rep["cases"][0]
+    assert c["id"] == "can_node_12v" and c["status"] == "ok" and c["score"] == 1.0 and not c["failed"]
+    # the reference designs meet their own cases; forbidden blocks and missing proposals are caught
+    cases = {x["id"]: x for x in evals.load_cases()}
+    thermo = open("examples/thermostat/design/thermostat.design.yaml").read()
+    assert all(r["ok"] for r in evals.check(thermo, cases["thermostat"]["expect"], []))
+    r = {x["check"]: x["ok"] for x in evals.check(GOOD, cases["out_of_library"]["expect"], [])}
+    assert r["block proposal"] is False and r["no block bme280_i2c"] is True

@@ -1,0 +1,87 @@
+"""M1.5 Architect evaluation: run the requests in evals/architect_cases.yaml and score the designs.
+
+Each case is scored on what can be checked without a person: the design compiles, it uses the
+expected library blocks (and not the forbidden ones), parameters the request states, block
+counts, a minimum net count, and a block proposal when the request needs a function the library
+lacks. `score` is passed checks / all checks; tokens and turns are reported for cost tracking.
+"""
+from __future__ import annotations
+
+import time
+from pathlib import Path
+from typing import Optional
+
+import yaml
+
+CASES = Path(__file__).resolve().parents[2] / "evals" / "architect_cases.yaml"
+
+
+def load_cases(path: Path = CASES) -> list[dict]:
+    return yaml.safe_load(Path(path).read_text())["cases"]
+
+
+def _same(a, b) -> bool:
+    """Parameter values equal as text, or as numbers with units ("1A" == 1, "8MHz" == "8 MHz")."""
+    if str(a).replace(" ", "") == str(b).replace(" ", ""):
+        return True
+    from hardforge.calc.units import parse_value
+    try:
+        return abs(parse_value(str(a)) - parse_value(str(b))) <= 1e-9 * max(1.0, abs(parse_value(str(b))))
+    except Exception:
+        return False
+
+
+def check(design_text: Optional[str], expect: dict, proposals: list[str]) -> list[dict]:
+    """[{check, ok, detail}] for one case's design YAML text."""
+    from hardforge.agent.architect import _compile
+    out = []
+    if not design_text:
+        return [{"check": "submitted", "ok": False, "detail": "no design"}]
+    cd, rep = _compile(design_text)
+    out.append({"check": "compiles", "ok": bool(rep["ok"]), "detail": rep.get("errors", [])[:3]})
+    data = yaml.safe_load(design_text) or {}
+    blocks = data.get("blocks", {}) or {}
+    types = [b.get("block") for b in blocks.values()]
+    for t in expect.get("blocks", []):
+        out.append({"check": f"block {t}", "ok": t in types, "detail": ""})
+    for t in expect.get("no_blocks", []):
+        out.append({"check": f"no block {t}", "ok": t not in types, "detail": ""})
+    for t, n in (expect.get("count") or {}).items():
+        out.append({"check": f"{n}× {t}", "ok": types.count(t) == n, "detail": types.count(t)})
+    from hardforge.circuit.library import default_library
+    lib = default_library()
+    for t, ps in (expect.get("params") or {}).items():
+        got = [b.get("params", {}) or {} for b in blocks.values() if b.get("block") == t]
+        defaults = {k: p.default for k, p in lib.block(t).params.items()} if t in lib.blocks else {}
+        got = [{**defaults, **g} for g in got]
+        for k, v in ps.items():
+            ok = any(_same(g.get(k, ""), v) for g in got)
+            out.append({"check": f"{t}.{k} = {v}", "ok": ok, "detail": [g.get(k) for g in got]})
+    if "nets_min" in expect and cd is not None and rep["ok"]:
+        n = len(cd.board.nets)
+        out.append({"check": f"≥{expect['nets_min']} nets", "ok": n >= expect["nets_min"], "detail": n})
+    if expect.get("proposals"):
+        out.append({"check": "block proposal", "ok": bool(proposals), "detail": proposals})
+    return out
+
+
+def run(out_dir: Path, only: Optional[list[str]] = None, client=None, **kw) -> dict:
+    from hardforge.agent.architect import Architect
+    out_dir = Path(out_dir)
+    results = []
+    for case in load_cases():
+        if only and case["id"] not in only:
+            continue
+        t0 = time.time()
+        path = out_dir / case["id"] / f"{case['id']}.design.yaml"
+        res = Architect(path, client=client, **kw).run(case["request"])
+        text = Path(res.design_path).read_text() if res.design_path else None
+        checks = check(text, case.get("expect", {}), res.proposals)
+        passed = sum(c["ok"] for c in checks)
+        results.append({"id": case["id"], "status": res.status, "score": round(passed / max(1, len(checks)), 2),
+                        "passed": passed, "total": len(checks), "failed": [c for c in checks if not c["ok"]],
+                        "turns": res.turns, "usage": res.usage, "seconds": round(time.time() - t0, 1),
+                        "error": res.error})
+    total = sum(r["passed"] for r in results), sum(r["total"] for r in results)
+    return {"cases": results, "passed": total[0], "total": total[1],
+            "score": round(total[0] / max(1, total[1]), 2)}
