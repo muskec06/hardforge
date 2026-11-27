@@ -277,36 +277,65 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
             cur = cand
     cur = lock(cur, "unlocked", False)
 
-    # high-current nets were routed at their neck width: widen them wherever copper allows
-    current = None
-    if widths:
-        dst = stage_pcb("widened")
-        ko_all = list(keepouts or [])
-        current = _ops("widen", **{"in": str(cur), "out": str(dst), "widths": widths, "keepouts": ko_all,
-                                   "clearance": float(fab.get("netclasses", {}).get("Default", {}).get("clearance", 0.2)),
-                                   "edge": float(fab.get("rules", {}).get("min_copper_edge_clearance", 0.3))})
-        if current.get("widened"):
-            cur = dst
+    def finish(src, tag=""):
+        """Widen high-current nets, then GND pour + vias for what it did not join + stitching."""
+        cur, current = src, None
+        # high-current nets were routed at their neck width: widen them wherever copper allows
+        if widths:
+            dst = stage_pcb(f"widened{tag}")
+            current = _ops("widen", **{"in": str(cur), "out": str(dst), "widths": widths, "keepouts": list(keepouts or []),
+                                       "clearance": float(fab.get("netclasses", {}).get("Default", {}).get("clearance", 0.2)),
+                                       "edge": float(fab.get("rules", {}).get("min_copper_edge_clearance", 0.3))})
+            if current.get("widened"):
+                cur = dst
+        pour_rep, targets, stitch = [], [], 5.0
+        for i in range(pour_rounds):
+            dst = stage_pcb(f"pour{tag}{i}")
+            rep = _ops("pour", **{"in": str(cur), "out": str(dst), "net": pour_net, "keepouts": keepouts or [],
+                                  "fab": fab, "targets": targets, "stitch": stitch})
+            cur, stitch = dst, 0
+            targets = _targets(_drc(cur), pour_net)
+            pour_rep.append({"vias": rep["pad_vias"] + rep["stitch_vias"], "stranded_left": len(targets)})
+            if not targets:
+                break
+        return cur, current, pour_rep
 
-    # GND pour, vias for whatever it did not join, stitching
-    pour_rep = []
-    targets, stitch = [], 5.0
-    for i in range(pour_rounds):
-        dst = stage_pcb(f"pour{i}")
-        rep = _ops("pour", **{"in": str(cur), "out": str(dst), "net": pour_net, "keepouts": keepouts or [],
-                              "fab": fab, "targets": targets, "stitch": stitch})
-        cur, stitch = dst, 0
-        d = _drc(cur)
-        targets = _targets(d, pour_net)
-        pour_rep.append({"vias": rep["pad_vias"] + rep["stitch_vias"], "stranded_left": len(targets)})
-        if not targets:
+    def score(d):
+        return len(_unconnected(d)), sum(v["severity"] == "error" for v in d["violations"])
+
+    pre = cur
+    cur, current, pour_rep = finish(pre)
+    # ground pads the pour could not join (an LQFP ground pin walled off by signal traces, no room
+    # for a via): rip the copper around them off the pre-pour board, put a locked via next to each,
+    # route again and pour again; kept only if open connections and errors go down
+    rescue = []
+    for rnd in range(GND_RESCUE_ROUNDS):
+        lost = _ops("stranded", **{"in": str(cur), "net": pour_net})["pads"]
+        if not lost:
+            break
+        ripped = stage_pcb(f"gnd{rnd}_rip")
+        _ops("ripup", **{"in": str(pre), "out": str(ripped), "nets": [], "points": [(p["x"], p["y"]) for p in lost],
+                         "radius": 1.5, "keep": pour_net, "force": True})
+        fan = stage_pcb(f"gnd{rnd}_fan")
+        fv = _ops("pour", **{"in": str(ripped), "out": str(fan), "net": pour_net, "keepouts": keepouts or [],
+                             "fab": fab, "fanout": True, "only": lost})
+        rr = autoroute(f"gnd{rnd}_rest", fan, no_pour, passes)
+        kept, s0, s1 = False, score(_drc(cur)), None
+        if stages[-1].get("ok"):
+            pre2 = lock(rr, f"gnd{rnd}_unlocked", False)
+            c2, cur2, pr2 = finish(pre2, f"_g{rnd}")
+            s1 = score(_drc(c2))
+            kept = s1[0] < s0[0] and s1[1] <= s0[1]
+            if kept:
+                pre, cur, current, pour_rep = pre2, c2, cur2, pr2
+        rescue.append({"pads": [f"{p['ref']}.{p['pad']}" for p in lost], "vias": fv["fanout_vias"], "kept": kept,
+                       "open_errors": [list(s0), list(s1) if s1 else None]})
+        if not kept:
             break
 
     _clean(cur, pour_net)                      # stubs and one-layer vias a rip round left behind
     heat_rep = None
     if heat:                                   # thermal copper on regulator tabs; kept only if nothing breaks
-        def score(d):
-            return len(_unconnected(d)), sum(v["severity"] == "error" for v in d["violations"])
         d0 = _drc(cur)
         dst = stage_pcb("heat")
         hr = _ops("heat", **{"in": str(cur), "out": str(dst), "items": heat, "fab": fab})
@@ -325,12 +354,15 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
     errors = [v for v in d["violations"] if v["severity"] == "error"]
     return {"ok": not unc and not errors, "seconds": round(time.time() - t0, 1), "stages": stages,
             "fanout": {"vias": fo["fanout_vias"], "pads": fo["pads"]} if fanout else None,
-            "pour": pour_rep, "heat": heat_rep, "unconnected": len(unc),
+            "pour": pour_rep, "gnd_rescue": rescue, "heat": heat_rep, "unconnected": len(unc),
             "unconnected_nets": dict(Counter(_net_of(p[0]) for p in unc)),
             "violations": dict(viol), "errors": len(errors), "pcb": str(pcb_out),
             "current": current and current.get("nets"),
             "pair_rounds": pair_rounds, "diff_pairs": quality.diff_pairs(pcb_out, pairs or []),
             "problem_points": sorted({(n, round(x, 2), round(y, 2)) for n, (x, y) in _problems(d, pour_net)})}
+
+
+GND_RESCUE_ROUNDS = 2
 
 
 VARIANTS = ({"fanout": True}, {"fanout": False})

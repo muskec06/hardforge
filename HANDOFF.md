@@ -110,10 +110,14 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   adacıkları. İnceleme: adacık (2.85 mm²) VDDA/VDD +3V3 izleriyle tamamen çevrili; pad→ana döküm düz/iki parçalı iz
   denendi (yol yok), via için yer yok → geri alındı. Çözüm adayı: fanout'ta LQFP GND pinlerine via önceliği (şu an C6/C8
   dekuplajları dış tarafı kapatıyor; holes_near'ı "bağlı via" yapmak denendi: fanout via'sı 18 → 18, pad çevresinde 0.7–1.7 mm
-  halkada yer yok) ya da kalan GND pad'lerini Freerouting'e ağ olarak verip yeniden rota (GND ağı şu an rotadan hariç).
+  halkada yer yok).
+  ÇÖZÜM — GND kurtarma turu (freeroute, en çok 2 tur): döküm sonrası pcbops `stranded` (ana döküme bağlanmayan adacıklardaki
+  SMD pad'ler) → döküm öncesi karttan bu pad'lerin 1.5 mm çevresindeki sinyal bakırı sökülür → yalnız bu pad'lere kilitli
+  via (pour fanout `only`) → Freerouting → genişletme + döküm yeniden. Açık azalır, hata artmazsa tutulur (routing.gnd_rescue).
+  Termostat: açık 3 → 0, DRC hata 0, 69 s; BM1 testleri geçiyor.
 - M1.5 değerlendirme seti: evals/architect_cases.yaml (5 vaka: termostat, 12V CAN düğümü, HSE kristal, kütüphane dışı
   BME280 → blok önerisi beklenir, 4 montaj deliği) + agent/evals.py (derlenir mi, beklenen/yasak bloklar, parametre
   [birimli sayısal eşitlik, blok varsayılanı dahil], adet, ağ sayısı, öneri). `hardforge architect-eval [--only id]`.
   Referans tasarımlar kendi vakalarını geçiyor; gerçek API ile koşulmadı (anahtar yok).
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
-  2) kalan kural tipleri (diff pair aralık, yükseklik); termostat: LQFP GND pinlerinin kopuk döküm adacıkları (pad→ana döküm kısa iz); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.
+  2) kalan kural tipleri (diff pair aralık, yükseklik); termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.

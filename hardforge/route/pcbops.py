@@ -355,8 +355,11 @@ def pour(a):
         same_fp_tht = lambda p: any(q.GetDrillSizeX() > 0 and q.GetNetCode() == net.GetNetCode()   # noqa: E731
                                     for q in p.GetParentFootprint().Pads())
         pads = [p for p in b.GetPads() if p.GetNetCode() == net.GetNetCode() and p.GetDrillSizeX() == 0]
+        only = {(o["ref"], str(o["pad"])) for o in a.get("only") or []}
+        if only:                              # rescue round: just these pads, a via even if one is near
+            pads = [p for p in pads if (p.GetParentFootprint().GetReference(), p.GetNumber()) in only]
         for p in pads:
-            if same_fp_tht(p) or holes_near(p):
+            if not only and (same_fp_tht(p) or holes_near(p)):
                 continue                      # thermal vias / through-hole pins already reach the back
             v, s = try_via(pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y), pad=p,
                            rings=tuple(round(0.7 + 0.2 * i, 2) for i in range(6)))
@@ -450,6 +453,25 @@ def pour(a):
     return {"ok": True, "unconnected_before": before, "unconnected_after": after,
             "pad_vias": len(vias_added), "pad_tracks": tracks_added, "island_vias": island_vias,
             "stitch_vias": stitched}
+
+
+def stranded(a):
+    """SMD pads of the net on pour islands that are not joined to the main pour."""
+    b = pcbnew.LoadBoard(a["in"])
+    net = b.FindNet(a.get("net", "GND"))
+    out = []
+    if net is not None:
+        _fill(b)
+        isl = _islands(b, net)
+        main = _main_component(b, net, isl) if isl else set()
+        for i in (i for i in range(len(isl)) if i not in main):
+            layer, polys, k = isl[i]
+            for p in b.GetPads():
+                if p.GetNetCode() == net.GetNetCode() and p.GetDrillSizeX() == 0 and p.IsOnLayer(layer) \
+                        and polys.Contains(p.GetPosition(), k):
+                    out.append({"ref": p.GetParentFootprint().GetReference(), "pad": p.GetNumber(),
+                                "x": pcbnew.ToMM(p.GetPosition().x), "y": pcbnew.ToMM(p.GetPosition().y)})
+    return {"ok": True, "pads": out}
 
 
 def _islands(b, net) -> list:
@@ -635,7 +657,7 @@ def heat(a):
     return {"ok": True, "heat": out}
 
 
-OPS = {"heat": heat, "widen": widen, "clean": clean, "ripup": ripup, "prepare": prepare, "import": do_import, "pour": pour, "lock": lock}
+OPS = {"stranded": stranded, "heat": heat, "widen": widen, "clean": clean, "ripup": ripup, "prepare": prepare, "import": do_import, "pour": pour, "lock": lock}
 
 if __name__ == "__main__":
     print(json.dumps(OPS[sys.argv[1]](json.loads(sys.argv[2]))), flush=True)

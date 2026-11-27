@@ -295,6 +295,9 @@ def cmd_pcb(args) -> int:
             print(f"  {'✔' if d['ok'] else '▲'} çift  : {'/'.join(d['nets'])} {d['length_mm'][0]}/{d['length_mm'][1]} mm, "
                   f"fark {d['skew_mm']} mm" + (f" (sınır {d['max_skew_mm']})" if d['max_skew_mm'] is not None else "")
                   + f", via {d['vias'][0]}/{d['vias'][1]}")
+        for g in rt.get("gnd_rescue") or []:
+            print(f"  {'✔' if g['kept'] else '▲'} GND kurtarma: {', '.join(g['pads'])} → via {g['vias']}, "
+                  f"açık/hata {g['open_errors'][0]} → {g['open_errors'][1]}{'' if g['kept'] else ' (geri alındı)'}")
         hr = rt.get("heat") or {}
         for h in hr.get("parts", []):
             if "got_mm2" in h:
