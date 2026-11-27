@@ -333,7 +333,9 @@ def critical_nets(cd, sp: dict, fab_rules: dict) -> list[str]:
 def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: bool, critical_first: bool,
            currents: Optional[dict] = None, deep: bool = False) -> dict:
     """deep: when the two parallel variants leave an open connection, a second wave with more rip-up
-    rounds runs (freeroute.ESCALATION; ~2× time, measured on BM1: clean 0/5 → 1/4, mean open 1.8 → 1.25)."""
+    rounds runs (freeroute.ESCALATION; ~2× time, measured on BM1: clean 0/5 → 1/4, mean open 1.8 → 1.25;
+    gateway example, 86 parts: open 6 → 4, routing 391 s → 1106 s, EMC return-path checks worse — on dense
+    two-layer boards a better placement pays more than extra rip-up)."""
     from hardforge.route import freeroute
     if not fits:
         return {"ok": False, "skipped": "placement is not legal"}
