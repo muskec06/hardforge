@@ -23,6 +23,8 @@ from typing import Any, Optional
 
 import yaml
 
+from hardforge.core import yamlio
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS designs (
   id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT NOT NULL, created REAL NOT NULL);
@@ -69,7 +71,7 @@ def graph(text: str, cd=None) -> dict:
     endpoints ("inst.PORT"). Nets named in a block's `ports:` map and in `connections` are merged."""
     from hardforge.circuit.library import default_library
     lib = default_library()
-    data = yaml.safe_load(text) or {}
+    data = yamlio.loads(text) or {}
     nodes, nets = [], {}
     for inst, b in (data.get("blocks") or {}).items():
         try:
@@ -130,7 +132,7 @@ def diff(text_a: str, text_b: str) -> dict:
 def apply_ops(text: str, ops: list[dict]) -> str:
     """Structured edits on the design YAML. Raises EditError for a malformed op; compiling the result
     is the caller's job (so a batch is checked once, as a whole)."""
-    data = yaml.safe_load(text) or {}
+    data = yamlio.loads(text) or {}
     d = copy.deepcopy(data)
     blocks = d.setdefault("blocks", {})
     conns = d.setdefault("connections", {})
@@ -295,7 +297,7 @@ class Studio:
             if cd is None:
                 raise EditError("tasarım derlenmiyor", rep.get("errors"))
             d.mkdir(parents=True, exist_ok=True)
-            name = (yaml.safe_load(text) or {}).get("name", "design")
+            name = (yamlio.loads(text) or {}).get("name", "design")
             sch = d / f"{name}.kicad_sch"
             write_schematic(cd, sch)
             r = subprocess.run(["kicad-cli", "sch", "export", "svg", "--exclude-drawing-sheet", "-o", str(d), str(sch)],

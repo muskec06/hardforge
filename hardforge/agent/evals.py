@@ -13,6 +13,8 @@ from typing import Optional
 
 import yaml
 
+from hardforge.core import yamlio
+
 CASES = Path(__file__).resolve().parents[2] / "evals" / "architect_cases.yaml"
 
 
@@ -39,7 +41,7 @@ def check(design_text: Optional[str], expect: dict, proposals: list[str]) -> lis
         return [{"check": "submitted", "ok": False, "detail": "no design"}]
     cd, rep = _compile(design_text)
     out.append({"check": "compiles", "ok": bool(rep["ok"]), "detail": rep.get("errors", [])[:3]})
-    data = yaml.safe_load(design_text) or {}
+    data = yamlio.loads(design_text) or {}
     blocks = data.get("blocks", {}) or {}
     types = [b.get("block") for b in blocks.values()]
     for t in expect.get("blocks", []):

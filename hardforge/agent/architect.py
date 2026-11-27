@@ -21,6 +21,8 @@ from typing import Any, Optional
 
 import yaml
 
+from hardforge.core import yamlio
+
 MODEL = "claude-opus-5-5"
 MAX_TURNS = 24
 
@@ -102,7 +104,7 @@ def _compile(text: str) -> tuple[Any, dict]:
     """(compiled or None, report) for design YAML text."""
     from hardforge.circuit.compiler import Design, compile_design
     try:
-        data = yaml.safe_load(text)
+        data = yamlio.loads(text)
         design = Design(**data)
     except Exception as e:                      # YAML or schema error: report it like a compile error
         return None, {"ok": False, "errors": [{"path": "(design)", "message": f"{type(e).__name__}: {e}"}]}
@@ -192,7 +194,7 @@ class Architect:
                 return json.dumps({"submitted": True, "path": str(self.out), **rep}, ensure_ascii=False), False
             if name == "hf_propose_block":
                 from hardforge.circuit.library import BlockDef
-                b = BlockDef(**yaml.safe_load(args["yaml"]))
+                b = BlockDef(**yamlio.loads(args["yaml"]))
                 d = self.out.parent / "proposed_blocks"
                 d.mkdir(parents=True, exist_ok=True)
                 p = d / f"{b.name}.yaml"
