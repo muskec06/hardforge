@@ -106,6 +106,13 @@ td{padding:3px 0;vertical-align:top} td:last-child{text-align:right;font-family:
 .facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px;padding:8px}
 .facts dt{color:var(--muted)}.facts dd{margin:0}
 .dl{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
+
+#libbox{position:fixed;inset:60px 8% 40px;background:var(--panel);border:1px solid var(--rule);border-radius:8px;z-index:9;display:grid;grid-template-rows:auto 1fr;gap:10px;padding:14px}
+#liblist{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;align-content:start}
+#liblist h4{grid-column:1/-1;margin:8px 0 0;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.libcard{background:var(--panel2);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font-size:12.5px}
+.libcard b{display:block;font-size:13.5px}.libcard .mono{color:var(--muted)}
+.libcard p{margin:6px 0;color:var(--muted);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </head>
 <body>
@@ -153,7 +160,7 @@ td{padding:3px 0;vertical-align:top} td:last-child{text-align:right;font-family:
       <div class="bar"><span class="title">Blok grafiği</span><span class="sp" style="flex:1"></span>
         <span id="graphtip" class="mono muted" style="background:var(--bg);padding:2px 6px;border-radius:3px"></span>
         <select id="palette" aria-label="Blok ekle" style="max-width:220px"><option value="">+ Blok ekle…</option></select>
-        <button id="showyaml">YAML</button></div>
+        <button id="showlib">Kütüphane</button><button id="showyaml">YAML</button></div>
       <div id="graph"></div>
     </div>
   </section>
@@ -192,6 +199,11 @@ td{padding:3px 0;vertical-align:top} td:last-child{text-align:right;font-family:
   </form>
 </div>
 
+<div id="libbox" hidden>
+  <div class="row"><b>Blok kütüphanesi</b><span class="muted" id="libcount"></span><span style="flex:1"></span>
+    <input id="libq" placeholder="ara: can, buck, sensör, STM32…" style="width:280px"><button id="libclose">Kapat</button></div>
+  <div id="liblist"></div>
+</div>
 <div id="yamlbox" hidden>
   <div class="row"><b>Tasarım YAML</b><span class="muted">— düzenleyip yeni sürüm olarak kaydedebilirsiniz</span></div>
   <textarea id="yamltext" spellcheck="false"></textarea>
@@ -519,6 +531,25 @@ async function startBoard(route, deep = false) {
 }
 $("mkboard").onclick = () => startBoard(true);
 $("mkplace").onclick = () => startBoard(false);
+
+/* ---------- library browser */
+const CATS = [["Mikrodenetleyici", /(_min|_module)$/], ["Güç", /buck|ldo|charger|protection|power/],
+  ["Haberleşme", /can|rs485|usb|uart|level/], ["Algılayıcı ve ölçüm", /bme|sht|lis3|tmp1|ina2|ads1|crystal|eeprom/],
+  ["Sürücü ve gösterge", /mosfet|relay|motor|led|opto/], ["Bağlantı ve mekanik", /terminal|conn|header|obd|hole/]];
+function renderLib() {
+  const q = $("libq").value.trim().toLowerCase();
+  const hit = b => !q || (b.name + " " + b.title + " " + b.description).toLowerCase().includes(q);
+  const groups = CATS.map(([c, re]) => [c, S.blocks.filter(b => re.test(b.name) && hit(b))]);
+  const seen = new Set(groups.flatMap(([, l]) => l.map(b => b.name)));
+  groups.push(["Diğer", S.blocks.filter(b => !seen.has(b.name) && hit(b))]);
+  $("libcount").textContent = `— ${S.blocks.length} doğrulanmış blok`;
+  $("liblist").innerHTML = groups.filter(([, l]) => l.length).map(([c, l]) => `<h4>${c} · ${l.length}</h4>` + l.map(b =>
+    `<div class="libcard"><b>${esc(b.title)}</b><span class="mono">${esc(b.name)}</span><p>${esc(b.description || "")}</p>
+     <span class="mono">${Object.keys(b.ports).map(esc).join(" · ")}${b.exposes_pins_of ? " · + tüm MCU pinleri (@fonksiyon)" : ""}</span></div>`).join("")).join("");
+}
+$("showlib").onclick = () => { renderLib(); $("libbox").hidden = false; $("libq").focus(); };
+$("libclose").onclick = () => $("libbox").hidden = true;
+$("libq").oninput = renderLib;
 
 /* ---------- review */
 function renderSummary(s) {
