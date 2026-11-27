@@ -39,10 +39,16 @@ def harness(block: BlockDef) -> dict:
 
 def check_block(block_yaml: str, parts_yaml: Optional[str] = None, erc: bool = True,
                 base: Optional[Library] = None) -> dict:
-    from hardforge.eda.kicad_lib import validate_part
-    checks: list[dict] = []
+    from hardforge.circuit.library import using_library
     lib = copy.copy(base or default_library())
     lib.parts, lib.blocks = dict(lib.parts), dict(lib.blocks)
+    with using_library(lib):              # every stage that looks parts up sees the draft's new entries
+        return _check_block(block_yaml, parts_yaml, erc, lib)
+
+
+def _check_block(block_yaml, parts_yaml, erc, lib) -> dict:
+    from hardforge.eda.kicad_lib import validate_part
+    checks: list[dict] = []
 
     # 1) parts
     new_parts: list[str] = []

@@ -173,6 +173,12 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
     import functools
     store = JobStore(root)
     import os
+    approved = Path(root) / "library_approved"       # blocks approved from AI drafts (hardforge block-review)
+    dirs = [d for d in os.environ.get("HF_LIBRARY_DIRS", "").split(os.pathsep) if d]
+    if str(approved) not in dirs:
+        os.environ["HF_LIBRARY_DIRS"] = os.pathsep.join(dirs + [str(approved)])
+        from hardforge.circuit.library import default_library
+        default_library.cache_clear()
     run_fn = runner or functools.partial(_default_runner, client=architect_client)
     worker = Worker(store, run_fn)
     pool = [worker] + [Worker(store, run_fn, worker.q) for _ in range(max(1, int(os.environ.get("HF_WORKERS", "1"))) - 1)]

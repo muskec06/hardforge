@@ -380,6 +380,55 @@ def cmd_fab(args) -> int:
     return {"ok": 0, "needs_attention": 0}.get(rep["status"], 1)
 
 
+def cmd_block_check(args) -> int:
+    from hardforge.agent.blockcheck import check_block
+    rep = check_block(Path(args.block).read_text(encoding="utf-8"),
+                      Path(args.parts).read_text(encoding="utf-8") if args.parts else None, erc=not args.no_erc)
+    if args.json:
+        print(json.dumps(rep, ensure_ascii=False, indent=1))
+    else:
+        for c in rep["checks"]:
+            mark = "✔" if c["ok"] else ("▲" if c["severity"] == "warning" else "✖")
+            print(f"{mark} {c['check']:<22} {c['detail']}")
+        print(("✔ geçti" if rep["ok"] else "✖ geçmedi") + f" — {rep['errors']} hata, {rep['warnings']} uyarı")
+    return 0 if rep["ok"] else 1
+
+
+def cmd_block_draft(args) -> int:
+    from hardforge.agent.blocksmith import Blocksmith, Proposals
+    res = Blocksmith(Proposals(Path(args.root)), model=args.model, effort=args.effort,
+                     on_event=lambda e: print(f"  {e['turn']}· {e.get('tool') or e.get('text', '')[:120]}", file=sys.stderr)
+                     ).run(args.request, datasheet=Path(args.datasheet) if args.datasheet else None)
+    print(json.dumps(res.__dict__, ensure_ascii=False, indent=1, default=str) if args.json else
+          f"{res.status}: {res.proposal or res.error}\n{res.summary}")
+    return 0 if res.status == "ok" else 1
+
+
+def cmd_block_review(args) -> int:
+    from hardforge.agent.blocksmith import Proposals
+    props = Proposals(Path(args.root))
+    if not args.name:
+        for p in props.list():
+            print(f"{p['name']:<28} {p['status']:<9} {'✔' if p['ok'] else '✖'} {p['errors']}h {p['warnings']}u  {p.get('request', '')[:60]}")
+        return 0
+    if args.approve or args.reject:
+        try:
+            meta = props.decide(args.name, bool(args.approve), reviewer=args.reviewer, note=args.note)
+        except (KeyError, ValueError) as e:
+            print(f"hata: {e}", file=sys.stderr)
+            return 2
+        print(f"{args.name}: {meta['status']}")
+        return 0
+    p = props.get(args.name)
+    if p is None:
+        print(f"hata: öneri yok: {args.name}", file=sys.stderr)
+        return 2
+    print(p["parts_yaml"] + "\n" + p["block_yaml"])
+    for c in p["report"]["checks"]:
+        print(f"{'✔' if c['ok'] else '✖'} {c['check']:<22} {c['detail']}")
+    return 0
+
+
 def cmd_architect(args) -> int:
     from hardforge.agent.architect import Architect
     req = args.request if args.request != "-" else sys.stdin.read()
@@ -600,6 +649,29 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--route", action="store_true", help="--pcb ile: rotala ve üretim çıktısı çıkar")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_architect)
+    p = sub.add_parser("block-check", help="blok taslağını kütüphane kapısından geçir (parça, derleme, ERC …)")
+    p.add_argument("block", help="blok YAML")
+    p.add_argument("--parts", help="yeni katalog girdileri (parts YAML)")
+    p.add_argument("--no-erc", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_block_check)
+    p = sub.add_parser("block-draft", help="datasheet → blok taslağı (AI, onay bekler) — API anahtarı gerekir")
+    p.add_argument("request", help="ör. 'TPS62130 3–17 V buck bloğu, 3.3 V 2 A'")
+    p.add_argument("--datasheet", help="PDF ya da metin")
+    p.add_argument("--root", default=".", help="öneri klasörünün kökü (<root>/library_proposals)")
+    p.add_argument("--model", default="claude-opus-5-5")
+    p.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"])
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_block_draft)
+    p = sub.add_parser("block-review", help="blok önerilerini listele / göster / onayla / reddet")
+    p.add_argument("name", nargs="?")
+    p.add_argument("--root", default=".")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--approve", action="store_true")
+    g.add_argument("--reject", action="store_true")
+    p.add_argument("--reviewer", default="")
+    p.add_argument("--note", default="")
+    p.set_defaults(fn=cmd_block_review)
     p = sub.add_parser("architect-eval", help="M1.5 değerlendirme seti (evals/architect_cases.yaml) — API anahtarı gerekir")
     p.add_argument("-o", "--out", default="evals/out", help="çıktı klasörü")
     p.add_argument("--only", nargs="*", help="yalnız bu vaka kimlikleri")

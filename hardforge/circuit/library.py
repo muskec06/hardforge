@@ -146,6 +146,36 @@ class Library:
         return self.blocks[name]
 
 
-@lru_cache(maxsize=1)
+import threading as _threading
+from contextlib import contextmanager as _contextmanager
+
+_local = _threading.local()
+
+
+@_contextmanager
+def using_library(lib: "Library"):
+    """Make `default_library()` return `lib` in this thread (draft checks: a block with new parts must be
+    visible to every stage that looks parts up, e.g. the placement spec)."""
+    prev = getattr(_local, "lib", None)
+    _local.lib = lib
+    try:
+        yield lib
+    finally:
+        _local.lib = prev
+
+
 def default_library() -> Library:
-    return Library()
+    lib = getattr(_local, "lib", None)
+    return lib if lib is not None else _default_library()
+
+
+@lru_cache(maxsize=1)
+def _default_library() -> Library:
+    """The curated library plus approved extra libraries (HF_LIBRARY_DIRS, os.pathsep-separated; the
+    service adds its <root>/library_approved). Later directories override earlier keys."""
+    import os
+    extra = [Path(p) for p in os.environ.get("HF_LIBRARY_DIRS", "").split(os.pathsep) if p.strip()]
+    return Library(extra_dirs=[d for d in extra if d.is_dir()])
+
+
+default_library.cache_clear = _default_library.cache_clear      # type: ignore[attr-defined]
