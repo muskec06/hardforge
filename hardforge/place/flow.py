@@ -30,7 +30,8 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
         placer: str = "engine", seeds: int = 8, iters: int = 120000, rules: Optional[list] = None,
         rules_source: str = "llm", verify: bool = True, route_check: bool = True,
         repair_rounds: int = REPAIR_ROUNDS, changed: Optional[list] = None, route: bool = False,
-        critical_first: bool = False, route_rounds: int = ROUTE_ROUNDS, cad: bool = True) -> dict:
+        critical_first: bool = False, route_rounds: int = ROUTE_ROUNDS, cad: bool = True,
+        deep: bool = False) -> dict:
     """changed: incremental (ECO) mode — keep the board already written in out_dir and
     re-place only these parts (designators or block roles), the parts the new rules name,
     parts new to the design, and their neighbourhood.
@@ -153,7 +154,7 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
     routing, route_repairs = None, []
     routed = out_dir / f"{design.name}.routed.kicad_pcb"
     if do_route:
-        routing = _route(pcb, routed, fab_rules, cd, sp, ko, r.fits, critical_first, r.currents)
+        routing = _route(pcb, routed, fab_rules, cd, sp, ko, r.fits, critical_first, r.currents, deep)
         for rnd in range(route_rounds if placer == "engine" else 0):
             if routing.get("skipped") or routing.get("error") or not _route_score(routing):
                 break
@@ -170,7 +171,7 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
                     v[s] += INFLATE_MM
                 inflate[ref] = tuple(v)
             r2, rv2, route2, ko2 = attempt()
-            rt2 = _route(pcb, routed, fab_rules, cd, sp, ko2, r2.fits, critical_first, r2.currents)
+            rt2 = _route(pcb, routed, fab_rules, cd, sp, ko2, r2.fits, critical_first, r2.currents, deep)
             ok2 = r2.fits and "unconnected" in rt2
             kept = ok2 and _route_score(rt2) < _route_score(routing) and \
                 rv2["total"] - rv2["passed"] <= rv["total"] - rv["passed"]
@@ -330,7 +331,9 @@ def critical_nets(cd, sp: dict, fab_rules: dict) -> list[str]:
 
 
 def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: bool, critical_first: bool,
-           currents: Optional[dict] = None) -> dict:
+           currents: Optional[dict] = None, deep: bool = False) -> dict:
+    """deep: when the two parallel variants leave an open connection, a second wave with more rip-up
+    rounds runs (freeroute.ESCALATION; ~2× time, measured on BM1: clean 0/5 → 1/4, mean open 1.8 → 1.25)."""
     from hardforge.route import freeroute
     if not fits:
         return {"ok": False, "skipped": "placement is not legal"}
@@ -349,7 +352,8 @@ def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: 
     heat = [{"ref": r["part"], "mm2": float(r["copper_mm2"])} for r in sp["rules"]
             if r["type"] == "heat" and r.get("copper_mm2") and not r.get("_invalid")]
     return freeroute.route_best(pcb, out, fab_rules, ko, pour_net=pour, widths=widths, pairs=pairs, heat=heat,
-                                critical=critical_nets(cd, sp, fab_rules) if critical_first else None)
+                                critical=critical_nets(cd, sp, fab_rules) if critical_first else None,
+                                escalate=freeroute.ESCALATION if deep else ())
 
 
 def _emc_text(c: dict) -> str:

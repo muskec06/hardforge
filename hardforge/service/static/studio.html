@@ -490,10 +490,11 @@ function renderBoard(view, b) {
   const facts = [
     ["İnceleme", m.review ? `${m.review} kural` : "—"],
     ["Yerleşim", m.fits === false ? `<span class="bad">sığmadı</span>` : `doluluk %${Math.round((m.courtyard_utilisation || 0) * 100)}`],
-    ["Rota", rt.skipped ? `<span class="warn">atlandı — ${esc(rt.skipped)}</span>` : rt.ok ? `<span class="ok">tamam</span>` : rt.unconnected !== undefined ? `<span class="warn">${rt.unconnected} açık bağlantı</span>` : "—"],
+    ["Rota", (b.deep ? "derin · " : "") + (rt.skipped ? `<span class="warn">atlandı — ${esc(rt.skipped)}</span>` : rt.ok ? `<span class="ok">tamam</span>` : rt.unconnected !== undefined ? `<span class="warn">${rt.unconnected} açık bağlantı</span>` : "—")],
     ["EMC", emc ? `${emc.passed}/${emc.total}` : "—"],
     ["Üretim", fab.status ? `<span class="${fab.status === "ok" ? "ok" : "warn"}">${esc(fab.status)}</span>${fab.outline_mm ? ` · ${fab.outline_mm.map(x => Math.round(x)).join("×")} mm` : ""}` : "—"],
   ];
+  const again = rt.unconnected > 0 && !b.deep ? `<div class="dl"><button class="primary" id="deeproute">Derin rota ile tekrar dene (≈2× süre)</button></div>` : "";
   const sug = (sm.suggestions || []).slice(0, 4).map(x => `<div class="muted" style="font-size:12px">→ ${esc(typeof x === "string" ? x : x.message || JSON.stringify(x))}</div>`).join("");
   const dl = b.files.filter(x => /^(fab\/)?[^/]+\.zip$/.test(x.path) || /^[^/]+\.routed\.kicad_pcb$/.test(x.path))
     .map(x => `<a href="${fileUrl(b.job, x.path)}"><button>${/-cad\.zip$/.test(x.path) ? "CAD paketi (KiCad, STEP, GLB, PDF, ODB++, IPC-2581)" : /fab.*\.zip$/.test(x.path) ? "Üretim (Gerber, delik, BOM, CPL)" : /\.kicad_pcb$/.test(x.path) ? "Rotalı kart (.kicad_pcb)" : esc(x.path.split("/").pop())} · ${(x.bytes / 1048576).toFixed(1)} MB</button></a>`).join("");
@@ -502,16 +503,17 @@ function renderBoard(view, b) {
     `<div style="display:grid;gap:12px;align-content:start">` +
     (glb ? `<figure><model-viewer src="${fileUrl(b.job, glb.path)}" camera-controls camera-orbit="25deg 55deg auto" auto-rotate shadow-intensity="0.7" exposure="1.1" alt="Kartın 3D modeli"></model-viewer><figcaption>3D (GLB)</figcaption></figure>`
          : top ? `<figure><img src="${fileUrl(b.job, top.path)}" alt="Üstten görünüm"><figcaption>üstten</figcaption></figure>` : "") +
-    `<figure><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${sug}${dl ? `<div class="dl">${dl}</div>` : ""}</figure></div>` +
+    `<figure><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${sug}${again}${dl ? `<div class="dl">${dl}</div>` : ""}</figure></div>` +
     (plImg && plImg !== pcbImg ? `<figure style="grid-column:1/-1"><img src="${fileUrl(b.job, plImg.path)}" alt="Yerleşim"><figcaption>yerleşim ve kurallar</figcaption></figure>` : "") +
     (b.error ? `<div class="bad" style="grid-column:1/-1">${esc(b.error)}</div>` : "");
+  if ($("deeproute")) $("deeproute").onclick = () => startBoard(true, true);
 }
-async function startBoard(route) {
+async function startBoard(route, deep = false) {
   if (!S.view) return;
   $("mkboard").disabled = $("mkplace").disabled = true;
   try {
-    await api(`/api/designs/${S.design}/versions/${S.view.n}/board`, {method: "POST", body: {route}});
-    say(`v${S.view.n} için kart işi başlatıldı (${route ? "yerleşim + rota" : "yalnız yerleşim"}).`, "sys");
+    await api(`/api/designs/${S.design}/versions/${S.view.n}/board`, {method: "POST", body: {route, deep}});
+    say(`v${S.view.n} için kart işi başlatıldı (${deep ? "derin rota" : route ? "yerleşim + rota" : "yalnız yerleşim"}).`, "sys");
   } catch (e) { say(errText(e), "sys"); }
   loadBoard(S.view);
 }

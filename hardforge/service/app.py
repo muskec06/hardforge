@@ -67,7 +67,7 @@ def _default_runner(design: Path, out: Path, opts: dict, client=None) -> dict:
                      "proposals": res.proposals, "usage": res.usage, "error": res.error}
         if res.status != "ok":
             return {"status": "invalid", "stage": "architect", "architect": architect}
-    rep = flow.run(design, out_dir=out, route=bool(opts.get("route", True)),
+    rep = flow.run(design, out_dir=out, route=bool(opts.get("route", True)), deep=bool(opts.get("deep")),
                    size=tuple(opts["size"]) if opts.get("size") else None)
     if rep.get("status") == "invalid":
         return {**rep, **({"architect": architect} if architect else {})}
@@ -581,7 +581,8 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         summ = job.get("summary") or {}
         return {"n": b["n"], "job": b["job"], "created": b["created"], "status": job.get("status"),
                 "started": job.get("started"), "finished": job.get("finished"), "error": job.get("error"),
-                "route": (job.get("options") or {}).get("route"), "summary": summ, "files": files}
+                "route": (job.get("options") or {}).get("route"), "deep": (job.get("options") or {}).get("deep", False),
+                "summary": summ, "files": files}
 
     async def board_start(request: Request):
         """Place (and route) one version of a design: a board job linked to that version."""
@@ -596,7 +597,8 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         if bad:
             return bad
         route = bool(b.get("route", True))
-        job, bad = enqueue(u, v["yaml"], {"route": route, "size": None, "design": did, "version": n},
+        deep = route and bool(b.get("deep"))
+        job, bad = enqueue(u, v["yaml"], {"route": route, "deep": deep, "size": None, "design": did, "version": n},
                            f"{did} v{n}")
         if bad:
             return bad

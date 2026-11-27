@@ -134,7 +134,7 @@ def test_studio_board_job_linked_to_a_version(tmp_path):
     assert r.status_code == 201 and r.json()["n"] == 1
     _wait(c, r.json()["job"])
     boards = c.get(f"/api/designs/{did}/boards").json()["boards"]
-    assert boards[0]["status"] == "done" and boards[0]["route"] is False
+    assert boards[0]["status"] == "done" and boards[0]["route"] is False and boards[0]["deep"] is False
     assert [f["path"] for f in boards[0]["files"]] == ["fab/x-bom.csv"]
     assert c.post(f"/api/designs/{did}/versions/9/board", json={}).status_code == 404
     other = TestClient(app)

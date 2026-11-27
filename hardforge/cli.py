@@ -216,7 +216,7 @@ def cmd_pcb(args) -> int:
                    rules_source=args.rules_source, verify=not args.no_verify,
                    route_check=not args.no_route_check, repair_rounds=0 if args.no_repair else flow.REPAIR_ROUNDS,
                    changed=None if args.eco is None else [x for x in args.eco.split(",") if x],
-                   route=args.route, critical_first=args.critical_first,
+                   route=args.route, critical_first=args.critical_first, deep=args.deep,
                    route_rounds=args.route_rounds, cad=not args.no_cad)
     rc = {"ok": 0, "needs_attention": 2}.get(rep["status"], 1)
     if args.json:
@@ -617,6 +617,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--route-rounds", type=int, default=1,
                    help="--route: açık bağlantı kalırsa çevresindeki parçaları şişirip yeniden yerleştir+rotala (tur)")
     p.add_argument("--no-cad", action="store_true", help="--route: CAD paketini (STEP, PDF, ODB++…) üretme")
+    p.add_argument("--deep", action="store_true",
+                   help="--route: açık bağlantı kalırsa ek rip-up dalgası (≈2× süre)")
     p.add_argument("--critical-first", action="store_true",
                    help="--route: güç ağları ve diferansiyel çiftleri önce yönlendir ve kilitle")
     p.add_argument("--rules", help="ek yerleşim kuralları (JSON: {rules: [...]}); doğrulanır, geçersizler atılır")
