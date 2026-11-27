@@ -14,6 +14,8 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import os
+import shutil
 import sqlite3
 import subprocess
 import threading
@@ -288,6 +290,7 @@ class Studio:
         d = self.cache / h
         svg = d / "schematic.svg"
         if svg.exists():
+            os.utime(d)                                  # LRU: a hit makes the entry recent
             return svg
         with self.render_lock:
             if svg.exists():
@@ -306,7 +309,17 @@ class Studio:
             if r.returncode != 0 or out is None:
                 raise EditError(f"şema çizilemedi: {(r.stderr or r.stdout)[-300:]}", status=500)
             out.rename(svg)
+            self._prune()
         return svg
+
+    CACHE_MAX = 400          # preview entries (~0.5–2 MB each: schematic, SVG, ERC); oldest-used go first
+
+    def _prune(self) -> int:
+        entries = sorted((p for p in self.cache.iterdir() if p.is_dir()), key=lambda p: p.stat().st_mtime)
+        drop = entries[:max(0, len(entries) - self.CACHE_MAX)]
+        for p in drop:
+            shutil.rmtree(p, ignore_errors=True)
+        return len(drop)
 
     def export(self, text: str, kind: str) -> Path:
         """Download for the schematic stage: kicad (zip: .kicad_sch + .kicad_pro), pdf, bom (CSV)."""

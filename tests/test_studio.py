@@ -132,3 +132,17 @@ def test_studio_page_and_bundled_libraries(tmp_path):
     assert js.headers.get("content-encoding") == "gzip"
     ex = c.get("/api/examples").json()["examples"]
     assert {e["name"] for e in ex} >= {"bm1_esp32s3_can", "thermostat"}
+
+
+def test_preview_cache_is_bounded(tmp_path):
+    import os
+    import time
+    from hardforge.service.studio import Studio
+    st = Studio(tmp_path)
+    st.CACHE_MAX = 3
+    for i in range(5):
+        d = st.cache / f"e{i}"
+        d.mkdir(parents=True)
+        os.utime(d, (time.time() - 100 + i, time.time() - 100 + i))
+    assert st._prune() == 2
+    assert sorted(p.name for p in st.cache.iterdir()) == ["e2", "e3", "e4"]
