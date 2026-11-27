@@ -4,7 +4,7 @@ from starlette.testclient import TestClient
 
 from hardforge.eda import kicad_cli
 from hardforge.service.app import create_app
-from hardforge.service.studio import apply_ops, graph
+from hardforge.service.studio import apply_ops, diff, graph
 
 THERMO = open("examples/thermostat/design/thermostat.design.yaml").read()
 needs_cli = pytest.mark.skipif(not kicad_cli.available(), reason="kicad-cli not installed")
@@ -27,6 +27,19 @@ def test_graph_and_ops_are_pure_yaml_transforms():
     g2 = graph(y)
     assert "dbg" not in {n["id"] for n in g2["nodes"]}
     assert any(e["net"] == "LED_RUN" for e in g2["edges"]) and not any(e["net"] == "UART2_TX" for e in g2["edges"])
+
+
+def test_wire_moves_a_port_and_diff_reports_it():
+    y = apply_ops(THERMO, [{"op": "wire", "id": "led", "port": "CTRL", "net": "LED2"},
+                           {"op": "wire", "id": "mcu", "port": "PB12", "net": "LED2"},
+                           {"op": "set_param", "id": "led", "key": "r", "value": "2.2k"}])
+    edges = {e["net"]: e["endpoints"] for e in graph(y)["edges"]}
+    assert edges["LED2"] == ["led.CTRL", "mcu.PB12"] and "led.CTRL" not in edges.get("STATUS_LED", [])
+    d = diff(THERMO, y)
+    assert {"id": "led", "key": "r", "from": "1k", "to": "2.2k"} in d["params"]
+    assert next(n for n in d["nets"] if n["net"] == "LED2")["status"] == "new"
+    assert [c["to"] for c in d["parts"]["changed"]] == ["2.2k"] and not d["empty"]
+    assert diff(THERMO, THERMO)["empty"]
 
 
 @needs_cli
@@ -52,6 +65,8 @@ def test_studio_versions_edits_preview_review(tmp_path):
         r = c.get(f"/api/designs/{did}/versions/2/export/{kind}")
         assert r.status_code == 200 and r.content.startswith(magic), kind
     assert c.get(f"/api/designs/{did}/versions/2/export/exe").status_code == 404
+    dd = c.get(f"/api/designs/{did}/versions/2/diff").json()
+    assert dd["from"] == 1 and dd["params"] == [{"id": "led", "key": "r", "from": "1k", "to": "2.2k"}]
     pal = c.get("/api/blocks").json()["blocks"]
     assert len(pal) >= 17 and {"name", "title", "ports", "params"} <= set(pal[0])
     # undo = an old version saved again as a new one

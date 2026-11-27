@@ -310,6 +310,7 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
 
     # ------------------------------------------------------------ studio (docs/STUDIO.md)
     from hardforge.service.studio import EditError, Studio, apply_ops, graph
+    from hardforge.service.studio import diff as studio_diff
     studio = Studio(Path(root))
 
     def err(e: EditError):
@@ -506,6 +507,22 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
             return err(ex)
         return JSONResponse({**rev, "summary": v["summary"]})
 
+    async def version_diff(request: Request):
+        """Changes from version `from` (default n − 1) to version n."""
+        u, did, e = design_of(request)
+        if e:
+            return e
+        n = int(request.path_params["n"])
+        try:
+            m = int(request.query_params.get("from", n - 1))
+        except ValueError:
+            return JSONResponse({"error": "from must be a version number"}, status_code=400)
+        a, b = studio.version(did, m), studio.version(did, n)
+        if a is None or b is None:
+            return JSONResponse({"error": "no such version"}, status_code=404)
+        d = await run_in_threadpool(studio_diff, a["yaml"], b["yaml"])
+        return JSONResponse({"from": m, "to": n, **d}, headers={"Cache-Control": "private, max-age=86400"})
+
     app = Starlette(middleware=[Middleware(GZipMiddleware, minimum_size=1024)], routes=[
         Route("/", index),
         Route("/api/health", health),
@@ -524,6 +541,7 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         Route("/api/designs/{did}/versions/{n:int}", version_get),
         Route("/api/designs/{did}/versions/{n:int}/schematic.svg", schematic_svg),
         Route("/api/designs/{did}/versions/{n:int}/review", version_review),
+        Route("/api/designs/{did}/versions/{n:int}/diff", version_diff),
         Route("/api/designs/{did}/edit", design_edit, methods=["POST"]),
         Route("/api/designs/{did}/chat", design_chat, methods=["POST"]),
         Route("/api/jobs", create, methods=["POST"]),

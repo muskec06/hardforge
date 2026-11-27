@@ -68,3 +68,12 @@ def test_rp2040_same_name_pins_all_connected():
     assert sum(p.function == "DVDD" for p in dvdd.nodes) == 2
     adc_pin = {p.function for p in cd.board.nets["I2C_SDA"].nodes if p.ref == "U2"}
     assert adc_pin <= {f"GPIO{n}" for n in (0, 4, 8, 12, 16, 20, 24, 28)}
+
+
+@pytest.mark.parametrize("path", [DATA / "core_wave1.design.yaml", EXAMPLES / "gateway.design.yaml",
+                                  EXAMPLES / "rp2040_logger.design.yaml"])
+def test_block_placement_rules_are_valid(path):
+    from hardforge.place import spec as pspec
+    cd = compile_design(path)
+    errors = [f.message for f in pspec.validate(pspec.build_spec(cd), cd) if f.severity == "error"]
+    assert errors == []

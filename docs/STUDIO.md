@@ -47,11 +47,17 @@ POST /api/designs/{id}/chat              {message}                       → Mim
 GET  /api/designs/{id}/versions/{n}/schematic.svg                        → hızlı şerit
 GET  /api/designs/{id}/versions/{n}/review                               → ERC, hesaplar, uyarılar
 GET  /api/designs/{id}/versions/{n}/export/{kicad|pdf|bom}               → indirme
+GET  /api/designs/{id}/versions/{n}/diff?from=m                          → fark (blok, parametre, ağ, parça)
 ```
 
 Grafik işlemleri: `add_block {id, block, params?}`, `remove_block {id}`, `set_param {id, key, value}`,
-`connect {net, endpoint}`, `disconnect {net, endpoint}`, `rename_net {from, to}`. Her işlem derleyiciden
+`connect {net, endpoint}`, `disconnect {net, endpoint}`, `rename_net {from, to}`,
+`wire {id, port, net}` (portu ya da açılmış MCU pinini tek ağa taşır; `net: ""` ayırır). Her işlem derleyiciden
 geçer; derlenmeyen işlem kümesi uygulanmaz ve hatalar döner (Mimar'ın kapısıyla aynı ilke).
+
+Fark: iki sürümün grafikleri (varsayılanlar doldurulmuş parametreler, ağ uçları) ve derlenmiş parça
+listeleri karşılaştırılır; bir parametrenin hesaplanan değerlere etkisi de görünür (ör. INA219 `i_max`
+2 → 3 A ⇒ şönt 120 mΩ → 82 mΩ). Her yeni sürümden sonra sohbette, sürüm listesinde Δ ile gösterilir.
 
 ## Mimar düzenleme kipi
 

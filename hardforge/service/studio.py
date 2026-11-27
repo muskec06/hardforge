@@ -87,6 +87,42 @@ def graph(text: str, cd=None) -> dict:
     return {"nodes": nodes, "edges": edges}
 
 
+def diff(text_a: str, text_b: str) -> dict:
+    """What changed between two versions, in design terms: blocks, parameters (defaults filled in), net
+    endpoints and the resulting parts list (value changes, added/removed refs)."""
+    ga, gb = graph(text_a), graph(text_b)
+    na, nb = {n["id"]: n for n in ga["nodes"]}, {n["id"]: n for n in gb["nodes"]}
+    out = {"blocks_added": [{"id": i, "block": nb[i]["block"]} for i in nb if i not in na],
+           "blocks_removed": [{"id": i, "block": na[i]["block"]} for i in na if i not in nb],
+           "params": [], "nets": [], "parts": {"added": [], "removed": [], "changed": []}}
+    for i in na.keys() & nb.keys():
+        pa, pb = na[i]["params"], nb[i]["params"]
+        for k in sorted(pa.keys() | pb.keys()):
+            if str(pa.get(k)) != str(pb.get(k)):
+                out["params"].append({"id": i, "key": k, "from": pa.get(k), "to": pb.get(k)})
+    ea = {e["net"]: set(e["endpoints"]) for e in ga["edges"]}
+    eb = {e["net"]: set(e["endpoints"]) for e in gb["edges"]}
+    for net in sorted(ea.keys() | eb.keys()):
+        add, rem = sorted(eb.get(net, set()) - ea.get(net, set())), sorted(ea.get(net, set()) - eb.get(net, set()))
+        if add or rem:
+            out["nets"].append({"net": net, "added": add, "removed": rem,
+                                "status": "new" if net not in ea else "gone" if net not in eb else "changed"})
+    ca, cb = compile_text(text_a)[0], compile_text(text_b)[0]
+    if ca is not None and cb is not None:
+        key = lambda cd: {(p.instance, p.key): p for p in cd.parts.values()}
+        pa, pb = key(ca), key(cb)
+        for k in sorted(pb.keys() - pa.keys()):
+            out["parts"]["added"].append({"ref": pb[k].ref, "block": k[0], "value": pb[k].value})
+        for k in sorted(pa.keys() - pb.keys()):
+            out["parts"]["removed"].append({"ref": pa[k].ref, "block": k[0], "value": pa[k].value})
+        for k in sorted(pa.keys() & pb.keys()):
+            if (pa[k].value, pa[k].footprint) != (pb[k].value, pb[k].footprint):
+                out["parts"]["changed"].append({"ref": pb[k].ref, "block": k[0], "from": pa[k].value, "to": pb[k].value})
+    out["empty"] = not (out["blocks_added"] or out["blocks_removed"] or out["params"] or out["nets"]
+                        or any(out["parts"].values()))
+    return out
+
+
 # ---------------------------------------------------------------- graph edits
 def apply_ops(text: str, ops: list[dict]) -> str:
     """Structured edits on the design YAML. Raises EditError for a malformed op; compiling the result
@@ -139,6 +175,24 @@ def apply_ops(text: str, ops: list[dict]) -> str:
             conns[net].remove(ep)
             if not conns[net]:
                 del conns[net]
+        elif kind == "wire":
+            # move one port (or exposed MCU pin) to a net, or detach it with net "": drop it from every
+            # connection and from the block's ports map, then list it under connections[net]
+            bid, port, net = op.get("id"), str(op.get("port", "")), str(op.get("net") or "").strip()
+            if bid not in blocks or not port:
+                raise EditError(f"{where}: needs an existing block id and a port")
+            ep = f"{bid}.{port}"
+            for n in list(conns):
+                if ep in conns[n]:
+                    conns[n] = [e for e in conns[n] if e != ep]
+                    if not conns[n]:
+                        del conns[n]
+            ports = blocks[bid].get("ports") or {}
+            ports.pop(port, None)
+            if not ports:
+                blocks[bid].pop("ports", None)
+            if net:
+                conns.setdefault(net, []).append(ep)
         elif kind == "rename_net":
             old, new = str(op.get("from", "")), str(op.get("to", ""))
             if not new or old == new:

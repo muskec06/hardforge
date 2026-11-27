@@ -43,6 +43,7 @@ currents:
   LOAD_OUT: "{i_max}"
 placement:
   - {rule: near, part: C_VS, to: U.VS, max_mm: 2}
-  - {rule: near, part: R_SH, to: U.IN+, max_mm: 8}
+  - {rule: near, part: R_F1, to: U.IN+, max_mm: 4}
+  - {rule: near, part: R_SH, to: R_F1.1, max_mm: 6}
   - {rule: near, part: C_F, to: U.IN+, max_mm: 3}
   - {rule: thermal, part: R_SH}

@@ -51,6 +51,8 @@ aside,section{min-height:0}
 .msg{padding:8px 10px;border-radius:6px;background:var(--panel2);white-space:pre-wrap}
 .msg.me{background:#24302a;align-self:flex-end;max-width:90%}
 .msg.sys{background:none;border:1px dashed var(--rule);color:var(--muted);font-size:12.5px}
+.diff{white-space:normal;margin-top:4px;display:grid;gap:2px;color:var(--fg,#ddd)}
+#versions button.ghost{background:none;border:1px solid var(--rule);color:var(--muted);padding:0 6px;margin-left:auto;cursor:pointer}
 #chatform{display:grid;gap:6px;padding:10px 14px;border-top:1px solid var(--rule)}
 #chatin{min-height:64px;resize:vertical}
 
@@ -350,16 +352,31 @@ function inspect(id) {
   $("inspector").hidden = false; $("insperr").textContent = "";
   $("insptitle").textContent = `${n.id} · ${n.block}`;
   const params = Object.entries(n.params || {});
+  const on = {};   // port -> net, from the graph (declared ports and exposed MCU pins in use)
+  S.view.graph.edges.forEach(e => e.endpoints.forEach(ep => { if (ep.startsWith(id + ".")) on[ep.slice(id.length + 1)] = e.net; }));
+  const wires = [...new Set([...(n.ports || []), ...Object.keys(on)])].map(p => [p, on[p] || ""]);
   $("inspbody").innerHTML =
     `<div class="muted" style="font-size:12.5px">${esc(n.title)}${n.parts.length ? " — " + esc(n.parts.join(", ")) : ""}</div>` +
     params.map(([k, v]) => `<label><span class="mono">${esc(k)}</span><input data-k="${esc(k)}" value="${esc(v)}"></label>`).join("") +
-    `<div class="row"><button class="primary" id="applyp" ${params.length ? "" : "disabled"}>Parametreleri uygula</button><button id="delb">Bloğu kaldır</button></div>`;
+    `<div class="row"><button class="primary" id="applyp" ${params.length ? "" : "disabled"}>Parametreleri uygula</button><button id="delb">Bloğu kaldır</button></div>` +
+    `<div class="muted" style="font-size:12px;margin-top:8px">Bağlantılar (boş = ayır)</div>` +
+    wires.map(([p, net]) => `<label><span class="mono">${esc(p)}</span><input data-w="${esc(p)}" value="${esc(net)}" list="netlist2"></label>`).join("") +
+    `<label><input id="wnewp" placeholder="pin / port (ör. PB14, @USART3_TX)"><input id="wnewn" placeholder="ağ" list="netlist2"></label>` +
+    `<datalist id="netlist2">${S.view.graph.edges.map(e => `<option value="${esc(e.net)}">`).join("")}</datalist>` +
+    `<div class="row"><button class="primary" id="applyw">Bağlantıları uygula</button></div>`;
   $("applyp").onclick = () => {
     const ops = [...$("inspbody").querySelectorAll("input[data-k]")].filter(i => String(n.params[i.dataset.k]) !== i.value)
       .map(i => ({op: "set_param", id, key: i.dataset.k, value: i.value}));
     if (ops.length) edit(ops, `${id}: ${ops.map(o => o.key + "=" + o.value).join(", ")}`);
   };
   $("delb").onclick = () => edit([{op: "remove_block", id}], `${id} kaldırıldı`);
+  $("applyw").onclick = () => {
+    const ops = [...$("inspbody").querySelectorAll("input[data-w]")].filter(i => (on[i.dataset.w] || "") !== i.value.trim())
+      .map(i => ({op: "wire", id, port: i.dataset.w, net: i.value.trim()}));
+    const np = $("wnewp").value.trim(), nn = $("wnewn").value.trim();
+    if (np && nn) ops.push({op: "wire", id, port: np, net: nn});
+    if (ops.length) edit(ops, `${id}: ` + ops.map(o => o.net ? `${o.port}→${o.net}` : `${o.port} ayrıldı`).join(", "));
+  };
 }
 $("palette").onchange = () => {
   const b = S.blocks.find(x => x.name === $("palette").value); $("palette").value = ""; if (!b || !S.design) return;
@@ -383,8 +400,32 @@ async function edit(ops, note) {
   $("insperr").textContent = "";
   try {
     const v = await api(`/api/designs/${S.design}/edit`, {method: "POST", body: {ops, note}});
-    say(`Grafik düzenlemesi → v${v.n}: ${esc(note)}`, "sys"); await refreshVersions(); show(v);
+    say(`Grafik düzenlemesi → v${v.n}: ${esc(note)}`, "sys"); await refreshVersions(); show(v); sayDiff(v.n);
   } catch (e) { $("insperr").textContent = "Uygulanmadı — " + e.message + (e.data?.errors ? "\n" + e.data.errors.map(x => `${x.path}: ${x.message}`).join("\n") : ""); }
+}
+
+
+/* ---------- version diff */
+function diffHtml(d) {
+  if (d.empty) return `<span class="muted">değişiklik yok</span>`;
+  const li = [];
+  d.blocks_added.forEach(b => li.push(`<span class="ok">+ blok</span> ${esc(b.id)} <span class="muted">(${esc(b.block)})</span>`));
+  d.blocks_removed.forEach(b => li.push(`<span class="bad">− blok</span> ${esc(b.id)} <span class="muted">(${esc(b.block)})</span>`));
+  d.params.forEach(p => li.push(`<span class="warn">≈</span> ${esc(p.id)}.${esc(p.key)}: ${esc(String(p.from))} → <b>${esc(String(p.to))}</b>`));
+  d.nets.forEach(n => li.push(`<span class="${n.status === "gone" ? "bad" : n.status === "new" ? "ok" : "warn"}">${n.status === "new" ? "+ ağ" : n.status === "gone" ? "− ağ" : "≈ ağ"}</span> ${esc(n.net)}`
+    + (n.added.length ? ` <span class="ok">+${n.added.map(esc).join(", +")}</span>` : "") + (n.removed.length ? ` <span class="bad">−${n.removed.map(esc).join(", −")}</span>` : "")));
+  const P = d.parts;
+  P.changed.forEach(c => li.push(`<span class="warn">≈ parça</span> ${esc(c.ref)} <span class="muted">(${esc(c.block)})</span>: ${esc(c.from)} → <b>${esc(c.to)}</b>`));
+  if (P.added.length) li.push(`<span class="ok">+ parça</span> ${P.added.map(a => `${esc(a.ref)} ${esc(a.value)}`).join(", ")}`);
+  if (P.removed.length) li.push(`<span class="bad">− parça</span> ${P.removed.map(a => `${esc(a.ref)} ${esc(a.value)}`).join(", ")}`);
+  return `<div class="diff">${li.map(x => `<div>${x}</div>`).join("")}</div>`;
+}
+async function sayDiff(n, from) {
+  if (n <= 1 && from === undefined) return;
+  try {
+    const d = await api(`/api/designs/${S.design}/versions/${n}/diff` + (from !== undefined ? `?from=${from}` : ""));
+    say(`<b>v${d.from} → v${d.to}</b>` + diffHtml(d), "sys");
+  } catch {}
 }
 
 /* ---------- review */
@@ -416,8 +457,9 @@ function renderVersions() {
   const cur = S.view?.n;
   $("versions").innerHTML = (S.versions || []).slice().reverse().map(v => `<li class="${v.n === cur ? "cur" : ""}"><button data-n="${v.n}">v${v.n}</button>
     <span class="src">${v.source === "architect" ? "AI" : v.source === "graph_edit" ? "grafik" : "YAML"}</span><span class="muted">${esc(v.note)}</span>
-    ${v.n !== cur ? "" : ""}</li>`).join("") || `<li class="muted">—</li>`;
+    ${v.n > 1 ? `<button class="ghost" data-diff="${v.n}" title="önceki sürümle farkı">Δ</button>` : ""}</li>`).join("") || `<li class="muted">—</li>`;
   document.querySelectorAll("#versions button[data-n]").forEach(b => b.onclick = () => openDesign(S.design, +b.dataset.n));
+  document.querySelectorAll("#versions button[data-diff]").forEach(b => b.onclick = () => sayDiff(+b.dataset.diff));
   const latest = S.versions?.length ? S.versions[S.versions.length - 1].n : null;
   if (cur && latest && cur !== latest) {
     const li = document.createElement("li");
@@ -436,7 +478,7 @@ $("yamlclose").onclick = () => $("yamlbox").hidden = true;
 $("yamlsave").onclick = async () => {
   try {
     const v = await api(`/api/designs/${S.design}/versions`, {method: "POST", body: {design_yaml: $("yamltext").value, note: "YAML düzenlemesi"}});
-    $("yamlbox").hidden = true; say(`YAML kaydedildi → v${v.n}`, "sys"); await refreshVersions(); show(v);
+    $("yamlbox").hidden = true; say(`YAML kaydedildi → v${v.n}`, "sys"); await refreshVersions(); show(v); sayDiff(v.n);
   } catch (e) { $("yamlerr").textContent = errText(e); }
 };
 
@@ -450,7 +492,7 @@ $("chatform").onsubmit = async (ev) => {
     const r = await api(`/api/designs/${S.design}/chat`, {method: "POST", body: {message: text}});
     wait.remove();
     say(esc(r.architect.summary || "Tamamlandı.") + `\n<span class="src">${r.architect.turns} tur · ${r.architect.checks} denetim · v${r.version.n}</span>`);
-    await refreshVersions(); show(r.version);
+    await refreshVersions(); show(r.version); sayDiff(r.version.n);
   } catch (e) { wait.remove(); say(e.data?.architect ? esc(e.data.architect.error || e.message) : errText(e), "sys"); }
   $("send").disabled = !S.architect;
 };

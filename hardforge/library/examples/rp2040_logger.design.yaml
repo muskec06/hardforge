@@ -3,6 +3,8 @@ name: rp2040_logger
 description: >
   USB-C beslemeli RP2040 ortam kaydedici. BME280 ile sıcaklık/nem/basınç, 16 MB flash'ta kayıt,
   USB üzerinden veri aktarımı (CDC/MSC), EEPROM'da kalibrasyon, iki durum LED'i, SWD başlığı.
+board:
+  size: [56, 36]          # USB-C kenarda; RP2040 + flash + kristal yoğun: ~%40 courtyard doluluğu
 blocks:
   usb:    {block: usb_c_device,  ports: {VBUS: VBUS, GND: GND}}
   ldo:    {block: ldo_ap2112k,   params: {iout: 120mA}, ports: {VIN: VBUS, VOUT: +3V3, GND: GND}}
