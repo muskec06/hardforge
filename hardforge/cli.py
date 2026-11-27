@@ -294,7 +294,8 @@ def cmd_pcb(args) -> int:
         for d in rt.get("diff_pairs") or []:
             print(f"  {'✔' if d['ok'] else '▲'} çift  : {'/'.join(d['nets'])} {d['length_mm'][0]}/{d['length_mm'][1]} mm, "
                   f"fark {d['skew_mm']} mm" + (f" (sınır {d['max_skew_mm']})" if d['max_skew_mm'] is not None else "")
-                  + f", via {d['vias'][0]}/{d['vias'][1]}")
+                  + f", via {d['vias'][0]}/{d['vias'][1]}"
+                  + (f", yan yana %{round(100 * d['coupled'])}" if "coupled" in d else ""))
         for g in rt.get("gnd_rescue") or []:
             print(f"  {'✔' if g['kept'] else '▲'} GND kurtarma: {', '.join(g['pads'])} → via {g['vias']}, "
                   f"açık/hata {g['open_errors'][0]} → {g['open_errors'][1]}{'' if g['kept'] else ' (geri alındı)'}")

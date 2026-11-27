@@ -119,5 +119,7 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   BME280 → blok önerisi beklenir, 4 montaj deliği) + agent/evals.py (derlenir mi, beklenen/yasak bloklar, parametre
   [birimli sayısal eşitlik, blok varsayılanı dahil], adet, ağ sayısı, öneri). `hardforge architect-eval [--only id]`.
   Referans tasarımlar kendi vakalarını geçiyor; gerçek API ile koşulmadı (anahtar yok).
+- Çift bağlaşıklığı: quality.coupling = A izinin B'ye ≤0.6 mm (merkez-merkez, aynı katman) giden uzunluk payı;
+  diff_pairs girdilerinde `coupled` (CLI "yan yana %"). Yalnız ölçüm (Freerouting çift rotalamıyor).
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
-  2) kalan kural tipleri (diff pair aralık, yükseklik); termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.
+  2) kalan kural tipleri (yükseklik; diff pair bağlaşık rota); termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.

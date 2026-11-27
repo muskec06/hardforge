@@ -51,6 +51,45 @@ def net_points(pcb: Path, nets: list[str]) -> list[tuple[float, float]]:
     return sorted(pts)
 
 
+COUPLED_MM = 0.6      # centre-to-centre distance up to which two pair tracks count as running together
+
+
+def _segments(tree, net: str) -> list[tuple]:
+    names = {str(n[1]): str(n[2]).lstrip("/") for n in S.children(tree, "net") if len(n) > 2}
+    out = []
+    for seg in S.children(tree, "segment"):
+        if names.get(S.value(seg, "net")) == net:
+            s, e = S.child(seg, "start"), S.child(seg, "end")
+            out.append((float(s[1]), float(s[2]), float(e[1]), float(e[2]), S.value(seg, "layer")))
+    return out
+
+
+def _pt_seg(px, py, x0, y0, x1, y1) -> float:
+    dx, dy = x1 - x0, y1 - y0
+    L2 = dx * dx + dy * dy
+    t = 0.0 if L2 == 0 else max(0.0, min(1.0, ((px - x0) * dx + (py - y0) * dy) / L2))
+    return math.hypot(px - x0 - t * dx, py - y0 - t * dy)
+
+
+def coupling(pcb: Path, a: str, b: str, gap: float = COUPLED_MM, step: float = 0.25) -> float:
+    """Share (0–1) of net a's track length that runs within `gap` mm (centre to centre, same layer)
+    of a track of net b: how much of the pair is routed side by side."""
+    tree = S.parse(Path(pcb).read_text())
+    sa, sb = _segments(tree, a.lstrip("/")), _segments(tree, b.lstrip("/"))
+    tot = near = 0.0
+    for x0, y0, x1, y1, layer in sa:
+        L = math.hypot(x1 - x0, y1 - y0)
+        n = max(1, int(L / step))
+        others = [q for q in sb if q[4] == layer]
+        for i in range(n):
+            t = (i + 0.5) / n
+            px, py = x0 + t * (x1 - x0), y0 + t * (y1 - y0)
+            tot += L / n
+            if others and min(_pt_seg(px, py, *q[:4]) for q in others) <= gap:
+                near += L / n
+    return round(near / tot, 2) if tot else 0.0
+
+
 def diff_pairs(pcb: Path, rules: list[dict]) -> list[dict]:
     """One entry per diff_pair rule: both lengths, skew, via counts and whether it is within
     tolerance (rule max_skew_mm, else SKEW_MM by name, else no limit)."""
@@ -67,5 +106,6 @@ def diff_pairs(pcb: Path, rules: list[dict]) -> list[dict]:
         skew = round(abs(la - lb), 2)
         out.append({"nets": [a, b], "length_mm": [la, lb], "skew_mm": skew, "max_skew_mm": tol,
                     "vias": [st.get(a, {}).get("vias", 0), st.get(b, {}).get("vias", 0)],
+                    "coupled": coupling(pcb, a, b),
                     "ok": tol is None or skew <= tol})
     return out

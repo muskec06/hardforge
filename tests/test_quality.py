@@ -33,3 +33,13 @@ def test_lengths_vias_and_skew(tmp_path):
     assert can["max_skew_mm"] is None and can["ok"]                                # no limit: report only
     assert can_tol["skew_mm"] == 25.0 and can_tol["ok"]
     assert quality.net_points(p, ["USB_DN"]) == [(0.0, 1.0), (10.0, 1.0), (10.0, 6.0)]
+
+
+def test_pair_coupling(tmp_path):
+    p = tmp_path / "b.kicad_pcb"
+    p.write_text(PCB)
+    assert quality.coupling(p, "USB_DP", "USB_DN") == 0.0            # 1 mm apart: not side by side
+    assert quality.coupling(p, "USB_DP", "USB_DN", gap=1.0) == 1.0
+    assert quality.coupling(p, "USB_DN", "USB_DP", gap=1.0) == 0.67   # the 5 mm leg runs alone
+    assert quality.coupling(p, "CANH", "CANL") == 0.3                  # crossing: only near the crossing
+    assert quality.diff_pairs(p, [{"type": "diff_pair", "nets": ["USB_DP", "USB_DN"]}])[0]["coupled"] == 0.0
