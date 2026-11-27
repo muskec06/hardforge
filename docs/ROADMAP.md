@@ -50,6 +50,16 @@ sonraki aşamada; proje **kapalı kaynak**; web ve sunucu **performanslı**; ilk
 Sıra: A → B (+ C ilk dalga paralel) → D → E. **Video**: B bittiğinde, gerçek Mimar koşusuyla (anahtar
 gerekli) sahnelenmiş senaryo; Playwright ile kayıt + altyazı, 2–3 dk (istek → şema → değişiklik → KiCad/3D).
 
+**Durum (27 Kasım 2026)**
+- A: lisans, README, CI iş akışı hazır; GitHub Actions faturalandırma yüzünden başlamıyor (kullanıcı ayarı). Mimar gerçek API koşusu anahtar bekliyor.
+- B: Stüdyo v1 çalışıyor — sohbet (anahtar bekliyor), canlı şema (sıcak 0.2–0.6 s), blok grafiği (parametre, bağlantı/ayırma,
+  blok ekle/kaldır), inceleme (ERC + konumlar, hesaplar, pin atamaları, akımlar), sürümler + **fark**, YAML, KiCad/PDF/BOM.
+  Kalan: Mimar yanıtının akışla gelmesi.
+- C ilk dalga: 13 yeni çekirdek blok (STM32G431, RP2040, AP6320x, AP2112K, RS-485, CAN FD, EEPROM, BME280, INA219, MOSFET
+  anahtar, opto giriş, CH340C, saha klemensi) + 4 yeni hesap (LDO ısıl, şönt, opto, MOSFET); toplam 31 blok. Vitrin örnekleri:
+  24 V CAN FD/Modbus ağ geçidi (86 parça), RP2040 USB kaydedici. Datasheet → blok AI hattı anahtar bekliyor.
+- D başlangıcı: Stüdyo "Kart" sekmesi — sürümden yerleşim+rota işi, PCB görünümü, 3D, üretim/CAD indirme; işçi havuzu.
+
 ### Performans hedefleri ve ölçümler (B'nin mimarisi bunlara göre)
 Ölçüm (BM1, bu konteyner): derleme 0.1 s; şema yazımı soğuk 4.2 s / sıcak 0.11 s (KiCad kütüphane önbelleği);
 kicad-cli SVG 0.35 s; ERC 0.9–1.4 s; yerleşim ~50 s; rota 100–180 s (4 çekirdek).
