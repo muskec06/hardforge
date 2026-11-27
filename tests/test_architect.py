@@ -88,7 +88,10 @@ def test_eval_scores_a_scripted_run(tmp_path):
     thermo = open("examples/thermostat/design/thermostat.design.yaml").read()
     assert all(r["ok"] for r in evals.check(thermo, cases["thermostat"]["expect"], []))
     r = {x["check"]: x["ok"] for x in evals.check(GOOD, cases["out_of_library"]["expect"], [])}
-    assert r["block proposal"] is False and r["no block bme280_i2c"] is True
+    assert r["block proposal"] is False
+    for cid, ex in (("industrial_gateway", "gateway"), ("rp2040_logger", "rp2040_logger")):
+        ref = open(f"hardforge/library/examples/{ex}.design.yaml").read()
+        assert [r["check"] for r in evals.check(ref, cases[cid]["expect"], []) if not r["ok"]] == [], cid
 
 
 def test_packaged_example_matches_the_repo_example():

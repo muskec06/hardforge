@@ -29,11 +29,30 @@ cases:
       params: {crystal_hse: {freq: 8MHz}}
   - id: out_of_library
     request: >
-      ESP32-S3 ile bir hava istasyonu: BME280 basınç/nem sensörü I2C üzerinden, USB-C'den beslensin.
+      ESP32-S3 ile bir LoRa sensör düğümü: SX1276 LoRa radyo SPI üzerinden, USB-C'den beslensin.
     expect:
       blocks: [esp32s3_module, usb_c_device]
-      no_blocks: [bme280_i2c]
       proposals: true
+  - id: weather_station
+    request: >
+      ESP32-S3 ile bir hava istasyonu: BME280 basınç/nem sensörü I2C üzerinden, USB-C'den beslensin.
+    expect:
+      blocks: [esp32s3_module, usb_c_device, bme280_i2c]
+  - id: industrial_gateway
+    request: >
+      24V DC PLC panosu için CAN FD ↔ Modbus RTU ağ geçidi. STM32G4 kullan; 2 izole dijital giriş (24V),
+      2 MOSFET çıkış (valf, 1A), çıkış hattında akım ölçümü, ayarlar için EEPROM, SWD/UART konnektörü.
+    expect:
+      blocks: [stm32g431_min, canfd_tcan332, rs485_thvd1450, opto_input_pc817, mosfet_lowside,
+               ina219_monitor, eeprom_24lc02, header_uart_swd, buck_lmr36510]
+      count: {opto_input_pc817: 2, mosfet_lowside: 2}
+  - id: rp2040_logger
+    request: >
+      USB-C'den beslenen RP2040 tabanlı ortam kaydedici: sıcaklık/nem/basınç sensörü, kalibrasyon EEPROM'u,
+      iki durum LED'i, SWD konnektörü.
+    expect:
+      blocks: [rp2040_min, usb_c_device, bme280_i2c, eeprom_24lc02, status_led, ldo_ap2112k]
+      count: {status_led: 2}
   - id: mounting_holes
     request: >
       Termostat kartına dört köşeye M3 montaj deliği ekle; kart 60x45 mm.
