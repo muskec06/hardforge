@@ -6,6 +6,9 @@ POST /api/jobs                      {"design_yaml": "...", "route": true, "size"
                                     → 201 {"id", "status": "queued"}; 400 with compiler errors
 GET  /api/jobs/{id}                 → status (queued | running | done | failed), summary, file list
 GET  /api/jobs/{id}/files/{path}    → one output file (only inside the job's output directory)
+POST /api/register | /api/login | /api/logout   {"email", "password"} → login sets an HttpOnly session cookie
+                                    and returns {"token"} for API clients (Authorization: Bearer)
+GET  /api/me                        → user, plan usage this month, own jobs
 GET  /api/health                    → {"ok": true, "queued": n}
 GET  /                              → minimal page: paste a design, follow the job, see 2D/3D, download
 
@@ -28,6 +31,8 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
+
+from hardforge.service.accounts import Accounts, AuthError
 
 MAX_DESIGN_BYTES = 200_000
 
@@ -68,8 +73,8 @@ class JobStore:
             tmp.write_text(json.dumps(job, ensure_ascii=False, indent=1, default=str))
             tmp.replace(p)
 
-    def create(self, design_yaml: str, opts: dict) -> dict:
-        jid = uuid.uuid4().hex[:16]
+    def create(self, design_yaml: str, opts: dict, jid: Optional[str] = None) -> dict:
+        jid = jid or uuid.uuid4().hex[:16]
         d = self.dir(jid)
         (d / "out").mkdir(parents=True)
         (d / "design.yaml").write_text(design_yaml, encoding="utf-8")
@@ -111,14 +116,86 @@ def _files(out: Path) -> list[dict]:
             for p in sorted(out.rglob("*")) if p.is_file() and p.suffix in keep and "route_work" not in p.parts]
 
 
-def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool = True) -> Starlette:
+COOKIE = "hf_session"
+
+
+def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool = True,
+               auth: bool = True) -> Starlette:
+    """auth: accounts, sessions and plan quotas (accounts.py); False for a single local user."""
     store = JobStore(root)
     worker = Worker(store, runner or _default_runner)
+    accounts = None
+    if auth:
+        accounts = Accounts(Path(root) / "accounts.sqlite")
+
+    def token_of(request: Request) -> Optional[str]:
+        h = request.headers.get("authorization", "")
+        return h[7:].strip() if h.lower().startswith("bearer ") else request.cookies.get(COOKIE)
+
+    def user_of(request: Request):
+        """(user or None, error response or None). Without auth everything belongs to one local user."""
+        if accounts is None:
+            return {"id": 0, "email": "local", "plan": "local"}, None
+        u = accounts.user_for(token_of(request))
+        if u is None:
+            return None, JSONResponse({"error": "giriş gerekli"}, status_code=401)
+        return u, None
+
+    def json_only(request: Request):
+        # cookie sessions + JSON-only POSTs: a cross-site HTML form cannot send application/json
+        if not request.headers.get("content-type", "").startswith("application/json"):
+            return JSONResponse({"error": "Content-Type must be application/json"}, status_code=415)
+        return None
+
+    async def register(request: Request):
+        if (bad := json_only(request)) is not None:
+            return bad
+        body = await request.json()
+        try:
+            u = accounts.register(body.get("email", ""), body.get("password", ""))
+        except AuthError as e:
+            return JSONResponse({"error": str(e)}, status_code=e.status)
+        return JSONResponse(u, status_code=201)
+
+    async def login(request: Request):
+        if (bad := json_only(request)) is not None:
+            return bad
+        body = await request.json()
+        try:
+            token = accounts.login(body.get("email", ""), body.get("password", ""))
+        except AuthError as e:
+            return JSONResponse({"error": str(e)}, status_code=e.status)
+        r = JSONResponse({"token": token})
+        r.set_cookie(COOKIE, token, max_age=30 * 86400, httponly=True, samesite="strict",
+                     secure=request.url.scheme == "https")
+        return r
+
+    async def logout(request: Request):
+        t = token_of(request)
+        if t and accounts:
+            accounts.logout(t)
+        r = JSONResponse({"ok": True})
+        r.delete_cookie(COOKIE)
+        return r
+
+    async def me(request: Request):
+        u, err = user_of(request)
+        if err:
+            return err
+        if accounts is None:
+            return JSONResponse({"user": u, "usage": None, "jobs": []})
+        jobs = [{**j, "status": (store.read(j["id"]) or {}).get("status")} for j in accounts.jobs(u)]
+        return JSONResponse({"user": u, "usage": accounts.usage(u), "jobs": jobs})
 
     async def health(request: Request):
         return JSONResponse({"ok": True, "queued": worker.q.qsize()})
 
     async def create(request: Request):
+        u, err = user_of(request)
+        if err:
+            return err
+        if accounts is not None and (bad := json_only(request)) is not None:
+            return bad
         try:
             body = await request.json()
         except Exception:
@@ -136,22 +213,37 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         if size is not None and not (isinstance(size, list) and len(size) == 2
                                      and all(isinstance(v, (int, float)) and 5 <= v <= 500 for v in size)):
             return JSONResponse({"error": "size must be [w, h] in mm (5–500)"}, status_code=400)
-        job = store.create(text, {"route": bool(body.get("route", True)), "size": size})
+        route = bool(body.get("route", True))
+        jid = uuid.uuid4().hex[:16]
+        if accounts is not None:
+            import yaml
+            try:
+                name = str((yaml.safe_load(text) or {}).get("name", ""))[:80]
+                accounts.reserve_job(u, jid, name, route)
+            except AuthError as e:
+                return JSONResponse({"error": str(e)}, status_code=e.status)
+        job = store.create(text, {"route": route, "size": size}, jid=jid)
         worker.submit(job["id"])
         return JSONResponse({"id": job["id"], "status": job["status"],
                              "parts": rep.get("parts"), "nets": rep.get("nets")}, status_code=201)
 
     async def get(request: Request):
         jid = request.path_params["jid"]
+        u, err = user_of(request)
+        if err:
+            return err
         job = store.read(jid)
-        if job is None:
+        if job is None or (accounts is not None and not accounts.owns(u, jid)):
             return JSONResponse({"error": "no such job"}, status_code=404)
         out = store.dir(jid) / "out"
         return JSONResponse({**job, "files": _files(out) if job["status"] in ("done", "failed") else []})
 
     async def file(request: Request):
         jid, rel = request.path_params["jid"], request.path_params["path"]
-        if store.read(jid) is None:
+        u, err = user_of(request)
+        if err:
+            return err
+        if store.read(jid) is None or (accounts is not None and not accounts.owns(u, jid)):
             return JSONResponse({"error": "no such job"}, status_code=404)
         out = (store.dir(jid) / "out").resolve()
         p = (out / rel).resolve()
@@ -165,11 +257,15 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
     app = Starlette(routes=[
         Route("/", index),
         Route("/api/health", health),
+        Route("/api/register", register, methods=["POST"]),
+        Route("/api/login", login, methods=["POST"]),
+        Route("/api/logout", logout, methods=["POST"]),
+        Route("/api/me", me),
         Route("/api/jobs", create, methods=["POST"]),
         Route("/api/jobs/{jid}", get),
         Route("/api/jobs/{jid}/files/{path:path}", file),
     ])
-    app.state.store, app.state.worker = store, worker
+    app.state.store, app.state.worker, app.state.accounts = store, worker, accounts
     if start_worker:
         worker.start()
     return app

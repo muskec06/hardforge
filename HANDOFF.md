@@ -165,5 +165,10 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
 - EMC CRYSTAL: Crystal/XTAL/Resonator footprint'li her parça için osilatör izi toplamı ≤15 mm ve courtyard'ının altından
   başka sinyal izi geçmemesi. Kristal pinlerindeki ağlar addan bağımsız kritik ağ (RETURN_PATH). Termostat+kristal rotalı:
   Y1 14.1 mm, altında sinyal yok.
+- Hizmet hesapları (service/accounts.py, SQLite): kayıt/giriş/çıkış, scrypt parola, oturum belirteci (DB'de SHA-256),
+  HttpOnly+SameSite=strict çerez (tarayıcı) ya da Bearer (API); POST'lar yalnız application/json (CSRF). Planlar free
+  (5 iş/ay, rota yok) / pro (100, rota) / team (1000); kota ve rota hakkı iş oluştururken; işler sahibine özel (başkasına
+  404). /api/me: kullanım + projelerim. `hardforge serve [--no-auth]`, `hardforge account <e-posta> --plan pro` (yönetici).
+  Sayfa: giriş/kayıt, projelerim listesi, plan kullanımı. Playwright ile denendi (kayıt → iş → liste).
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) konnektör/röle/buton height_mm verisi (datasheet'ten); diff pair bağlaşık rota; termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.

@@ -25,7 +25,7 @@ def _wait(c, jid):
 
 
 def test_job_lifecycle_and_files(tmp_path):
-    c = TestClient(create_app(tmp_path, runner=fake_runner))
+    c = TestClient(create_app(tmp_path, runner=fake_runner, auth=False))
     r = c.post("/api/jobs", json={"design_yaml": GOOD, "route": False})
     assert r.status_code == 201 and r.json()["parts"] > 10
     j = _wait(c, r.json()["id"])
@@ -40,7 +40,7 @@ def test_job_lifecycle_and_files(tmp_path):
 
 
 def test_rejects_bad_input(tmp_path):
-    c = TestClient(create_app(tmp_path, runner=fake_runner, start_worker=False))
+    c = TestClient(create_app(tmp_path, runner=fake_runner, start_worker=False, auth=False))
     r = c.post("/api/jobs", json={"design_yaml": GOOD.replace("block: ldo_ams1117", "block: ldo_nope")})
     assert r.status_code == 400 and "ldo_nope" in str(r.json()["errors"])
     assert c.post("/api/jobs", json={}).status_code == 400
@@ -51,6 +51,44 @@ def test_rejects_bad_input(tmp_path):
 def test_runner_crash_marks_job_failed(tmp_path):
     def boom(design, out, opts):
         raise RuntimeError("kicad-cli missing")
-    c = TestClient(create_app(tmp_path, runner=boom))
+    c = TestClient(create_app(tmp_path, runner=boom, auth=False))
     j = _wait(c, c.post("/api/jobs", json={"design_yaml": GOOD}).json()["id"])
     assert j["status"] == "failed" and "kicad-cli missing" in j["error"]
+
+
+def test_accounts_sessions_ownership_and_quota(tmp_path):
+    from hardforge.service import accounts as A
+    app = create_app(tmp_path, runner=fake_runner)
+    c = TestClient(app)
+    assert c.post("/api/jobs", json={"design_yaml": GOOD}).status_code == 401           # login first
+    assert c.post("/api/register", json={"email": "a@b.co", "password": "short"}).status_code == 400
+    assert c.post("/api/register", json={"email": "a@b.co", "password": "longenough"}).status_code == 201
+    assert c.post("/api/register", json={"email": "A@b.co", "password": "longenough"}).status_code == 409
+    assert c.post("/api/login", json={"email": "a@b.co", "password": "wrongpass"}).status_code == 401
+    assert c.post("/api/register", content="email=x", headers={"content-type": "application/x-www-form-urlencoded"}).status_code == 415
+    r = c.post("/api/login", json={"email": "a@b.co", "password": "longenough"})
+    assert r.status_code == 200 and "hf_session" in r.cookies                         # browser: cookie
+    # free plan: no routing, 5 jobs a month
+    assert c.post("/api/jobs", json={"design_yaml": GOOD, "route": True}).status_code == 402
+    jid = c.post("/api/jobs", json={"design_yaml": GOOD, "route": False}).json()["id"]
+    assert _wait(c, jid)["status"] == "done"
+    me = c.get("/api/me").json()
+    assert me["usage"]["jobs_this_month"] == 1 and me["jobs"][0]["id"] == jid and me["jobs"][0]["name"] == "thermostat"
+    for _ in range(4):
+        assert c.post("/api/jobs", json={"design_yaml": GOOD, "route": False}).status_code == 201
+    assert c.post("/api/jobs", json={"design_yaml": GOOD, "route": False}).status_code == 429
+    # another user sees none of it (bearer token, no cookie)
+    other = TestClient(app)
+    other.post("/api/register", json={"email": "c@d.co", "password": "longenough"})
+    tok = other.post("/api/login", json={"email": "c@d.co", "password": "longenough"}).json()["token"]
+    other.cookies.clear()
+    h = {"Authorization": f"Bearer {tok}"}
+    assert other.get(f"/api/jobs/{jid}", headers=h).status_code == 404
+    assert other.get(f"/api/jobs/{jid}/files/fab/x-bom.csv", headers=h).status_code == 404
+    assert other.get("/api/me", headers=h).json()["jobs"] == []
+    # plan upgrade enables routing
+    app.state.accounts.set_plan(me["user"]["id"], "pro")
+    assert c.post("/api/jobs", json={"design_yaml": GOOD, "route": True}).status_code == 201
+    c.post("/api/logout")
+    assert c.get("/api/me").status_code == 401
+    assert A.PLANS["free"]["route"] is False

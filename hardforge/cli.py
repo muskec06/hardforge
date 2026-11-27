@@ -432,7 +432,25 @@ def cmd_serve(args) -> int:
     except ImportError as e:
         print(f"hata: {e} — pip install .[server]", file=sys.stderr)
         return 2
-    uvicorn.run(create_app(Path(args.root)), host=args.host, port=args.port, log_level="info")
+    uvicorn.run(create_app(Path(args.root), auth=not args.no_auth), host=args.host, port=args.port, log_level="info")
+    return 0
+
+
+def cmd_account(args) -> int:
+    from hardforge.service.accounts import Accounts, AuthError
+    acc = Accounts(Path(args.root) / "accounts.sqlite")
+    row = acc.db.execute("SELECT id, email, plan FROM users WHERE email = ?", (args.email.strip().lower(),)).fetchone()
+    if row is None:
+        print(f"hata: kullanıcı yok: {args.email}", file=sys.stderr)
+        return 1
+    if args.plan:
+        try:
+            acc.set_plan(row["id"], args.plan)
+        except AuthError as e:
+            print(f"hata: {e}", file=sys.stderr)
+            return 1
+    u = dict(acc.db.execute("SELECT id, email, plan FROM users WHERE id = ?", (row["id"],)).fetchone())
+    print(json.dumps({**u, "usage": acc.usage(u)}, ensure_ascii=False))
     return 0
 
 
@@ -593,7 +611,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--root", default="service_data", help="iş dizini")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8080)
+    p.add_argument("--no-auth", action="store_true", help="tek yerel kullanıcı: hesap/kota yok")
     p.set_defaults(fn=cmd_serve)
+    p = sub.add_parser("account", help="hizmet hesabı: plan göster/değiştir (yönetici)")
+    p.add_argument("email")
+    p.add_argument("--root", default="service_data")
+    p.add_argument("--plan", choices=["free", "pro", "team"])
+    p.set_defaults(fn=cmd_account)
     p = sub.add_parser("cad", help="rotalı karttan CAD paketi: KiCad projesi, STEP/GLB, PDF, ODB++, IPC-2581, netlist (zip)")
     p.add_argument("pcb", help="*.routed.kicad_pcb")
     p.add_argument("--sch", help="şema (varsayılan: kartın yanındaki <ad>.kicad_sch)")

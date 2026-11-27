@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HardForge</title>
-<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js">refreshMe();
+</script>
 <style>
 :root{--bg:#f3f5f1;--card:#fff;--ink:#18231d;--muted:#5b6a61;--rule:#d5ddd6;--accent:#b0622a;--ok:#1d7a46;--warn:#9a6400;--bad:#a3302a}
 @media (prefers-color-scheme:dark){:root{--bg:#111915;--card:#17221c;--ink:#e4ebe6;--muted:#9aaba1;--rule:#2c3b33;--accent:#e29a5f;--ok:#6fd398;--warn:#e7b65a;--bad:#f08a80;color-scheme:dark}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1100px;margin:0 auto;padding:24px 16px 64px;display:grid;gap:20px}
 h1{margin:0;font-size:26px}
@@ -16,6 +18,8 @@ h1{margin:0;font-size:26px}
 textarea{width:100%;min-height:260px;font:12.5px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:10px}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 button{font:inherit;padding:8px 16px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+input[type=email],input[type=password]{font:inherit;padding:7px 9px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+button.link{background:none;color:var(--accent);padding:0}
 button:disabled{opacity:.5;cursor:default}
 .status{font-family:ui-monospace,Menlo,monospace}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
@@ -28,8 +32,21 @@ pre{margin:0;white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace}
 </head>
 <body>
 <main>
-  <h1>HardForge</h1>
-  <section class="card">
+  <div class="row" style="justify-content:space-between"><h1>HardForge</h1><span id="who" class="status"></span></div>
+  <section class="card" id="auth" hidden>
+    <b>Giriş</b>
+    <div class="row">
+      <input id="email" type="email" placeholder="e-posta" autocomplete="username">
+      <input id="pw" type="password" placeholder="parola (en az 8)" autocomplete="current-password">
+      <button id="login">Giriş</button><button id="register">Hesap aç</button>
+      <span id="amsg" class="status"></span>
+    </div>
+  </section>
+  <section class="card" id="mine" hidden>
+    <div class="row" style="justify-content:space-between"><b>Projelerim</b><span id="usage" class="status"></span></div>
+    <ul id="joblist"></ul>
+  </section>
+  <section class="card" id="new" hidden>
     <label for="yaml"><b>Tasarım (YAML)</b> — blok + bağlantı; koordinat yok</label>
     <textarea id="yaml" spellcheck="false" placeholder="name: ornek&#10;blocks:&#10;  ..."></textarea>
     <div class="row">
@@ -50,6 +67,34 @@ pre{margin:0;white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace}
 const $ = (id) => document.getElementById(id);
 let timer = null;
 
+async function refreshMe() {
+  const r = await fetch("/api/me");
+  if (r.status === 401) { $("auth").hidden = false; $("mine").hidden = $("new").hidden = true; $("who").textContent = ""; return; }
+  const m = await r.json();
+  $("auth").hidden = true; $("new").hidden = false;
+  if (!m.usage) { $("mine").hidden = true; return; }               // local mode: no accounts
+  $("mine").hidden = false;
+  $("who").innerHTML = `${esc(m.user.email)} · ${esc(m.user.plan)} <button class="link" id="logout">çıkış</button>`;
+  $("logout").onclick = async () => { await fetch("/api/logout", {method: "POST"}); refreshMe(); };
+  $("usage").textContent = `bu ay ${m.usage.jobs_this_month}/${m.usage.jobs_per_month} iş` + (m.usage.route ? "" : " · rota pro planında");
+  $("route").checked = m.usage.route; $("route").disabled = !m.usage.route;
+  $("joblist").innerHTML = m.jobs.map(j => `<li><button class="link" data-id="${esc(j.id)}">${esc(j.name || j.id)}</button>
+    <span class="status">${new Date(j.created * 1000).toLocaleString()} · ${esc(j.status || "?")}</span></li>`).join("") || "<li>Henüz proje yok.</li>";
+  document.querySelectorAll("#joblist button").forEach(b => b.onclick = () => { $("result").hidden = false; $("jid").textContent = b.dataset.id; poll(b.dataset.id); });
+}
+
+async function auth(path) {
+  $("amsg").textContent = "";
+  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({email: $("email").value, password: $("pw").value})});
+  const j = await r.json();
+  if (!r.ok) { $("amsg").innerHTML = `<span class="bad">${esc(j.error)}</span>`; return; }
+  if (path === "/api/register") return auth("/api/login");
+  refreshMe();
+}
+$("login").onclick = () => auth("/api/login");
+$("register").onclick = () => auth("/api/register");
+
 function esc(s){return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 
 $("go").onclick = async () => {
@@ -65,7 +110,7 @@ $("go").onclick = async () => {
     }
     $("result").hidden = false; $("jid").textContent = j.id;
     $("msg").textContent = `${j.parts} parça, ${j.nets} ağ — kuyruğa alındı`;
-    poll(j.id);
+    poll(j.id); refreshMe();
   } catch (e) { $("msg").textContent = "Sunucuya ulaşılamadı: " + e; $("go").disabled = false; }
 };
 
@@ -76,7 +121,7 @@ async function poll(id) {
   $("st").innerHTML = `<span class="${cls}">${j.status}</span>`;
   if (j.status === "queued" || j.status === "running") { timer = setTimeout(() => poll(id), 3000); return; }
   $("go").disabled = false;
-  render(id, j);
+  render(id, j); refreshMe();
 }
 
 function render(id, j) {
@@ -97,6 +142,7 @@ function render(id, j) {
   const glb = files.find(f => f.path.endsWith(".glb"));
   $("mv").hidden = !glb; if (glb) $("mv").src = url(glb.path);
 }
+refreshMe();
 </script>
 </body>
 </html>

@@ -87,8 +87,10 @@ MVP dışı: ödeme, takım, özel kütüphane, fab sepet entegrasyonu, kendi su
 
 ## 7. Depodaki başlangıç noktası
 
-`hardforge/service/` — Starlette ile yerel iş API'si (MVP çekirdeği): iş oluştur, durum sorgula, çıktı
-indir; işler disk üstünde, tek işçi iş parçacığı. Kuyruk/depo/kimlik doğrulama sonraki adımda
+`hardforge/service/` — Starlette ile iş API'si (MVP çekirdeği): iş oluştur, durum sorgula, çıktı
+indir; işler disk üstünde, tek işçi iş parçacığı. Hesaplar (SQLite): kayıt/giriş, oturum çerezi ya da
+Bearer belirteci, plan kotası (free/pro/team), işler sahibine özel; basit web sayfası (giriş, projelerim,
+2D/3D sonuç, indirme). Ödeme yok: plan yönetici komutuyla değişir (`hardforge account`). Kuyruk/depo/kimlik doğrulama sonraki adımda
 Redis/Postgres/S3 ile değiştirilir; iş sözleşmesi (`JobSpec`, durum alanları) aynı kalır.
 
 ## Açık kararlar (kullanıcı)
