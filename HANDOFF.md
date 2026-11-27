@@ -114,7 +114,9 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   ÇÖZÜM — GND kurtarma turu (freeroute, en çok 2 tur): döküm sonrası pcbops `stranded` (ana döküme bağlanmayan adacıklardaki
   SMD pad'ler) → döküm öncesi karttan bu pad'lerin 1.5 mm çevresindeki sinyal bakırı sökülür → yalnız bu pad'lere kilitli
   via (pour fanout `only`) → Freerouting → genişletme + döküm yeniden. Açık azalır, hata artmazsa tutulur (routing.gnd_rescue).
-  Termostat: açık 3 → 0, DRC hata 0, 69 s; BM1 testleri geçiyor.
+  Termostat: açık 3 → 0, DRC hata 0, 69 s; BM1 testleri geçiyor. Kurtarma da rip turları gibi önce sökülen ağları rotalayıp
+  kilitler. BM1'de D3.2 (USB ESD) adacığı 2 koşuda kurtarılamadı ([1,0]→[1,0], geri alındı). Freerouting koşudan koşuya
+  değişken: aynı kodla termostat bir koşuda 3 açık, diğerinde 0; BM1 oturum başı kodla da 1 açık (USB_DP) verdi.
 - M1.5 değerlendirme seti: evals/architect_cases.yaml (5 vaka: termostat, 12V CAN düğümü, HSE kristal, kütüphane dışı
   BME280 → blok önerisi beklenir, 4 montaj deliği) + agent/evals.py (derlenir mi, beklenen/yasak bloklar, parametre
   [birimli sayısal eşitlik, blok varsayılanı dahil], adet, ağ sayısı, öneri). `hardforge architect-eval [--only id]`.

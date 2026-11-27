@@ -314,12 +314,14 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
         if not lost:
             break
         ripped = stage_pcb(f"gnd{rnd}_rip")
-        _ops("ripup", **{"in": str(pre), "out": str(ripped), "nets": [], "points": [(p["x"], p["y"]) for p in lost],
-                         "radius": 1.5, "keep": pour_net, "force": True})
+        rip = _ops("ripup", **{"in": str(pre), "out": str(ripped), "nets": [],
+                               "points": [(p["x"], p["y"]) for p in lost], "radius": 1.5, "keep": pour_net, "force": True})
         fan = stage_pcb(f"gnd{rnd}_fan")
         fv = _ops("pour", **{"in": str(ripped), "out": str(fan), "net": pour_net, "keepouts": keepouts or [],
                              "fab": fab, "fanout": True, "only": lost})
-        rr = autoroute(f"gnd{rnd}_rest", fan, no_pour, passes)
+        nets = [n.lstrip("/") for n in rip["nets"] if n and n != pour_net]
+        first = lock(autoroute(f"gnd{rnd}_first", fan, only_crit, passes, nets), f"gnd{rnd}_locked") if nets else fan
+        rr = autoroute(f"gnd{rnd}_rest", first, no_pour, passes)
         kept, s0, s1 = False, score(_drc(cur)), None
         if stages[-1].get("ok"):
             pre2 = lock(rr, f"gnd{rnd}_unlocked", False)
