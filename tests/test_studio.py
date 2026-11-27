@@ -96,6 +96,24 @@ def test_chat_runs_the_architect_in_edit_mode(tmp_path):
     assert "Current design:" in first and "Change request: LDO 5 V olsun" in first      # edit mode, not from scratch
 
 
+def test_chat_streams_architect_steps(tmp_path):
+    import json
+    from tests.test_architect import NS, Scripted, _call, _resp
+    edited = THERMO.replace('params: {vout: "3.3"}', 'params: {vout: "5.0"}')
+    client = Scripted([_resp([NS(type="text", text="Önce denetliyorum."), _call(1, "hf_check_design", yaml=edited)]),
+                       _resp([_call(2, "hf_submit_design", yaml=edited)]),
+                       _resp([NS(type="text", text="Tamam")], stop="end_turn")])
+    c = TestClient(create_app(tmp_path, start_worker=False, warm=False, architect_client=client))
+    _login(c)
+    did = c.post("/api/designs", json={"name": "t", "design_yaml": THERMO}).json()["id"]
+    r = c.post(f"/api/designs/{did}/chat?stream=1", json={"message": "LDO 5 V olsun"})
+    assert r.headers["content-type"].startswith("application/x-ndjson")
+    evs = [json.loads(line) for line in r.text.splitlines() if line.strip()]
+    assert [e["type"] for e in evs] == ["text", "tool", "tool", "done"]
+    assert evs[1]["tool"] == "hf_check_design" and evs[1]["ok"] is True and evs[1]["parts"] > 10
+    assert evs[-1]["status"] == 201 and evs[-1]["version"]["n"] == 2
+
+
 def test_chat_without_credentials(tmp_path, monkeypatch):
     from hardforge.service import app as A
     monkeypatch.setattr(A, "architect_available", lambda: False)

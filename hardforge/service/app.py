@@ -31,7 +31,7 @@ from typing import Callable, Optional
 
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse
+from starlette.responses import FileResponse, JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware import Middleware
 from starlette.middleware.gzip import GZipMiddleware
@@ -443,19 +443,47 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         if not isinstance(msg, str) or not msg.strip() or len(msg) > MAX_REQUEST_CHARS:
             return JSONResponse({"error": "message (string) is required"}, status_code=400)
         cur = studio.version(did)
+        stream = request.query_params.get("stream") == "1"
+        events: "queue.Queue[Optional[dict]]" = queue.Queue()
 
         def run():
             import tempfile
             from hardforge.agent.architect import Architect
             with tempfile.TemporaryDirectory() as td:
                 out = Path(td) / "design.yaml"
-                res = Architect(out, client=architect_client).run(msg, base=cur["yaml"] if cur else None)
+                res = Architect(out, client=architect_client, on_event=events.put if stream else None).run(
+                    msg, base=cur["yaml"] if cur else None)
                 text = out.read_text() if res.status == "ok" else None
             info = {"status": res.status, "summary": res.summary, "turns": res.turns, "checks": res.checks,
                     "proposals": res.proposals, "usage": res.usage, "error": res.error}
             if text is None:
                 return info, None
             return info, studio.add_version(did, text, "architect", msg[:300])
+        if stream:
+            # NDJSON: {"type": "text"|"tool", ...} while the architect works, then one {"type": "done", ...}
+            def worker_thread():
+                try:
+                    info, v = run()
+                    done = {"type": "done", "architect": info, "status": 201 if v else 422}
+                    if v is not None:
+                        done["version"] = version_view(did, studio.version(did, v["n"]))
+                    events.put(done)
+                except EditError as ex:
+                    events.put({"type": "done", "status": ex.status, "error": str(ex), "errors": ex.errors or []})
+                except Exception as ex:                     # API/network failure: report, never hang the stream
+                    events.put({"type": "done", "status": 502, "error": f"{type(ex).__name__}: {ex}"})
+                events.put(None)
+
+            threading.Thread(target=worker_thread, daemon=True).start()
+
+            async def gen():
+                while True:
+                    ev = await run_in_threadpool(events.get)
+                    if ev is None:
+                        break
+                    yield json.dumps(ev, ensure_ascii=False, default=str) + "\n"
+            return StreamingResponse(gen(), media_type="application/x-ndjson",
+                                     headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
         try:
             info, v = await run_in_threadpool(run)
         except EditError as ex:

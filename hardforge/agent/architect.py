@@ -135,10 +135,28 @@ def _block_info(name: str) -> dict:
     return info
 
 
+def _step_info(name: str, args, result: str) -> dict:
+    """A short, display-safe digest of one tool step."""
+    try:
+        if name in ("hf_check_design", "hf_submit_design"):
+            r = json.loads(result)
+            errs = r.get("errors") or []
+            return {"ok": bool(r.get("ok")), "parts": r.get("parts"), "nets": r.get("nets"),
+                    "errors": [f"{e.get('path')}: {e.get('message')}" for e in errs[:3]]}
+        if name == "hf_block_info":
+            return {"block": str(dict(args).get("name", ""))[:80]}
+        if name == "hf_propose_block":
+            return {"why": str(dict(args).get("why", ""))[:200]}
+    except Exception:
+        pass
+    return {}
+
+
 class Architect:
     def __init__(self, out: Path, client=None, model: str = MODEL, max_turns: int = MAX_TURNS,
-                 effort: str = "high", log=None):
+                 effort: str = "high", log=None, on_event=None):
         self.out = Path(out)
+        self.on_event = on_event or (lambda ev: None)     # live progress for the studio (tool steps, text)
         self.model, self.max_turns, self.effort = model, max_turns, effort
         self.log = log or (lambda *_: None)
         if client is None:
@@ -217,9 +235,13 @@ class Architect:
             if not calls:
                 break
             results = []
+            for b in resp.content:
+                if b.type == "text" and b.text.strip():
+                    self.on_event({"type": "text", "turn": turn, "text": b.text.strip()[:600]})
             for c in calls:
                 text, err = self.run_tool(c.name, dict(c.input))
                 self.log(turn, c.name, err)
+                self.on_event({"type": "tool", "turn": turn, "tool": c.name, "error": err, **_step_info(c.name, c.input, text)})
                 results.append({"type": "tool_result", "tool_use_id": c.id, "content": text,
                                 **({"is_error": True} if err else {})})
             messages.append({"role": "user", "content": results})

@@ -52,6 +52,7 @@ aside,section{min-height:0}
 .msg{padding:8px 10px;border-radius:6px;background:var(--panel2);white-space:pre-wrap}
 .msg.me{background:#24302a;align-self:flex-end;max-width:90%}
 .msg.sys{background:none;border:1px dashed var(--rule);color:var(--muted);font-size:12.5px}
+.steps{display:grid;gap:3px;margin-top:6px;white-space:normal;color:var(--ink)}
 .diff{white-space:normal;margin-top:4px;display:grid;gap:2px;color:var(--fg,#ddd)}
 #versions button.ghost{background:none;border:1px solid var(--rule);color:var(--muted);padding:0 6px;margin-left:auto;cursor:pointer}
 #chatform{display:grid;gap:6px;padding:10px 14px;border-top:1px solid var(--rule)}
@@ -573,13 +574,39 @@ $("chatform").onsubmit = async (ev) => {
   ev.preventDefault();
   const text = $("chatin").value.trim(); if (!text || !S.design) return;
   say(esc(text), "me"); $("chatin").value = ""; $("send").disabled = true;
-  const wait = say("Mimar çalışıyor: blokları seçiyor, tasarımı derleyip denetliyor…", "sys");
+  const box = say(`<b>Mimar çalışıyor…</b><div class="steps"></div>`, "sys");
+  const steps = box.querySelector(".steps"), t0 = performance.now();
+  const step = (html) => { const d = document.createElement("div"); d.innerHTML = html; steps.append(d); $("log").scrollTop = 1e9; };
+  const NAMES = {hf_list_blocks: "kütüphaneyi tarıyor", hf_block_info: "blok inceliyor", hf_check_design: "derleme denetimi",
+                 hf_submit_design: "tasarımı gönderdi", hf_propose_block: "yeni blok önerdi"};
   try {
-    const r = await api(`/api/designs/${S.design}/chat`, {method: "POST", body: {message: text}});
-    wait.remove();
-    say(esc(r.architect.summary || "Tamamlandı.") + `\n<span class="src">${r.architect.turns} tur · ${r.architect.checks} denetim · v${r.version.n}</span>`);
-    await refreshVersions(); show(r.version); sayDiff(r.version.n);
-  } catch (e) { wait.remove(); say(e.data?.architect ? esc(e.data.architect.error || e.message) : errText(e), "sys"); }
+    const r = await fetch(`/api/designs/${S.design}/chat?stream=1`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({message: text})});
+    if (r.status === 401) { $("overlay").hidden = false; throw new Error("giriş gerekli"); }
+    if (!r.ok || !(r.headers.get("content-type") || "").includes("ndjson")) { const d = await r.json().catch(() => ({})); const e = new Error(d.error || r.statusText); e.data = d; throw e; }
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "", done = null;
+    for (;;) {
+      const {value, done: end} = await rd.read(); if (end) break;
+      buf += dec.decode(value, {stream: true});
+      let k; while ((k = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, k); buf = buf.slice(k + 1); if (!line.trim()) continue;
+        const e = JSON.parse(line);
+        if (e.type === "text") step(`<span class="muted">${esc(e.text)}</span>`);
+        else if (e.type === "tool") {
+          const name = NAMES[e.tool] || e.tool;
+          const extra = e.block ? ` ${esc(e.block)}` : e.why ? ` — ${esc(e.why)}` : e.ok === true ? ` <span class="ok">✔ ${e.parts} parça, ${e.nets} ağ</span>`
+            : e.ok === false ? ` <span class="bad">✖ ${(e.errors || []).map(esc).join(" · ")}</span>` : "";
+          step(`<span class="mono">${e.turn}·</span> ${name}${extra}`);
+        } else if (e.type === "done") done = e;
+      }
+    }
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    box.querySelector("b").textContent = `Mimar · ${secs} s`;
+    if (!done) throw new Error("bağlantı kesildi");
+    if (done.version) {
+      say(esc(done.architect.summary || "Tamamlandı.") + `\n<span class="src">${done.architect.turns} tur · ${done.architect.checks} denetim · v${done.version.n}</span>`);
+      await refreshVersions(); show(done.version); sayDiff(done.version.n);
+    } else say(esc(done.architect?.error || done.error || "Mimar tasarım üretemedi"), "sys");
+  } catch (e) { say(errText(e), "sys"); }
   $("send").disabled = !S.architect;
 };
 $("chatin").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("chatform").requestSubmit(); });

@@ -56,7 +56,7 @@ gerekli) sahnelenmiş senaryo; Playwright ile kayıt + altyazı, 2–3 dk (istek
   blok ekle/kaldır), inceleme (ERC + konumlar, hesaplar, pin atamaları, akımlar), sürümler + **fark**, YAML, KiCad/PDF/BOM.
   Kalan: Mimar yanıtının akışla gelmesi.
 - C ilk dalga: 13 yeni çekirdek blok (STM32G431, RP2040, AP6320x, AP2112K, RS-485, CAN FD, EEPROM, BME280, INA219, MOSFET
-  anahtar, opto giriş, CH340C, saha klemensi) + 4 yeni hesap (LDO ısıl, şönt, opto, MOSFET); toplam 31 blok. Vitrin örnekleri:
+  anahtar, opto giriş, CH340C, saha klemensi) + 4 yeni hesap (LDO ısıl, şönt, opto, MOSFET); toplam 30 blok. Vitrin örnekleri:
   24 V CAN FD/Modbus ağ geçidi (86 parça), RP2040 USB kaydedici. Datasheet → blok AI hattı anahtar bekliyor.
 - D başlangıcı: Stüdyo "Kart" sekmesi — sürümden yerleşim+rota işi, PCB görünümü, 3D, üretim/CAD indirme; işçi havuzu.
 
