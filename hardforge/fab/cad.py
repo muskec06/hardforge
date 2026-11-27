@@ -33,6 +33,44 @@ def _can_render() -> bool:
     return bool(os.environ.get("DISPLAY")) or shutil.which("xvfb-run") is not None
 
 
+def _model_root() -> Path | None:
+    import os
+    for v in ("KICAD9_3DMODEL_DIR", "KICAD8_3DMODEL_DIR"):
+        if os.environ.get(v) and Path(os.environ[v]).is_dir():
+            return Path(os.environ[v])
+    d = Path("/usr/share/kicad/3dmodels")
+    return d if d.is_dir() else None
+
+
+def substitute_models(board: Path) -> list[dict]:
+    """Point footprints whose 3D model file is missing from the KiCad library at a sibling model with the same
+    body: same package name up to the exposed-pad suffix (QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm → …_EP5.15x5.15mm).
+    The pad size under the body does not show in 3D. Edits the board file in place; returns what was swapped."""
+    root = _model_root()
+    if root is None:
+        return []
+    text = Path(board).read_text(encoding="utf-8")
+    out, done = [], {}
+    for m in re.finditer(r'\(model "(\$\{KICAD\d*_3DMODEL_DIR\}/([^"/]+\.3dshapes)/([^"/]+)\.(step|wrl))"', text):
+        full, libdir, stem, _ = m.groups()
+        if full in done or (root / libdir / f"{stem}.step").exists() or (root / libdir / f"{stem}.wrl").exists():
+            continue
+        base = re.split(r"_EP[\d.]+x[\d.]+mm", stem)[0]
+        if base == stem:
+            continue
+        cands = sorted(p for p in (root / libdir).glob(f"{base}_EP*.step") if "ThermalVias" not in p.name)
+        if not cands:
+            continue
+        new = full.rsplit("/", 1)[0] + "/" + cands[0].name
+        done[full] = new
+        out.append({"from": f"{stem}", "to": cands[0].stem})
+    for a, b in done.items():
+        text = text.replace(f'(model "{a}"', f'(model "{b}"')
+    if done:
+        Path(board).write_text(text, encoding="utf-8")
+    return out
+
+
 def tint_glb(path: Path, rgb=(0.13, 0.13, 0.14)) -> int:
     """KiCad's GLB leaves 3D-model bodies without a material (web viewers draw them white). Give those
     primitives a matte dark plastic; returns how many were tinted."""
@@ -85,6 +123,10 @@ def package(pcb: Path, sch: Path, out_dir: Path, name: str | None = None, render
             shutil.copy(src, k / f"{name}{ext}")
     files["kicad"] = sorted(p.name for p in k.iterdir())
     board = k / f"{name}.kicad_pcb"
+    subs = substitute_models(board)
+    if subs:
+        warnings.append({"type": "MODEL_SUBSTITUTED", "models": subs,
+                         "fix": "KiCad kütüphanesinde bu footprint'in 3D modeli yok; aynı gövdeli kardeş model kullanıldı"})
 
     def run(key: str, out: Path, *args: str, xvfb: bool = False):
         try:

@@ -86,3 +86,19 @@ def test_tint_glb_gives_bodies_a_material(tmp_path):
     assert [pr.get("material") for pr in out["meshes"][0]["primitives"]] == [0, 1]
     assert data[20 + jlen + 4:20 + jlen + 8] == b"BIN\0"
     assert tint_glb(p) == 0
+
+
+def test_substitute_missing_3d_model_with_same_body_sibling(tmp_path, monkeypatch):
+    from hardforge.fab.cad import substitute_models
+    lib = tmp_path / "3d" / "Package_DFN_QFN.3dshapes"
+    lib.mkdir(parents=True)
+    (lib / "QFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm.step").write_text("x")
+    (lib / "QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm.step").write_text("x")
+    monkeypatch.setenv("KICAD9_3DMODEL_DIR", str(tmp_path / "3d"))
+    pcb = tmp_path / "b.kicad_pcb"
+    pcb.write_text('(model "${KICAD9_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm.step"\n'
+                   '(model "${KICAD9_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm.step"\n')
+    assert substitute_models(pcb) == [{"from": "QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm",
+                                       "to": "QFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm"}]
+    t = pcb.read_text()
+    assert "EP5.15x5.15mm.step" in t and "EP5.6x5.6mm" not in t and "QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm.step" in t

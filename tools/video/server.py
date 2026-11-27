@@ -103,7 +103,17 @@ def cached_runner(cache: Path, delay: float):
                 shutil.copy(p, d)
         rep = cache / "report.json"
         import json
-        return json.loads(rep.read_text()) if rep.exists() else {"status": "ok"}
+        if not rep.exists():
+            return {"status": "ok"}
+        r = json.loads(rep.read_text())
+        if "metrics" not in r:                      # a full `hardforge pcb --json` report: same digest as a job
+            from hardforge.agent.place_tools import _compact
+            c = _compact(r)
+            for k in ("routing", "fab", "cad", "emc"):
+                if r.get(k) and k not in c:
+                    c[k] = r[k]
+            r = c
+        return r
     return run
 
 
