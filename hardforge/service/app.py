@@ -447,6 +447,26 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
             return err(ex)
         return FileResponse(svg, media_type="image/svg+xml", headers={"Cache-Control": "private, max-age=86400"})
 
+    async def blocks(request: Request):
+        """The block library for the graph editor's palette."""
+        from hardforge.circuit.library import default_library
+        lib = default_library()
+        return JSONResponse({"blocks": [lib.block(n).summary() for n in sorted(lib.blocks)]},
+                            headers={"Cache-Control": "public, max-age=3600"})
+
+    async def version_export(request: Request):
+        u, did, e = design_of(request)
+        if e:
+            return e
+        v = studio.version(did, int(request.path_params["n"]))
+        if v is None:
+            return JSONResponse({"error": "no such version"}, status_code=404)
+        try:
+            p = await run_in_threadpool(studio.export, v["yaml"], request.path_params["kind"])
+        except EditError as ex:
+            return err(ex)
+        return FileResponse(p, filename=p.name)
+
     async def version_review(request: Request):
         u, did, e = design_of(request)
         if e:
@@ -467,7 +487,9 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         Route("/api/login", login, methods=["POST"]),
         Route("/api/logout", logout, methods=["POST"]),
         Route("/api/me", me),
+        Route("/api/blocks", blocks),
         Route("/api/designs", designs_list, methods=["GET", "POST"]),
+        Route("/api/designs/{did}/versions/{n:int}/export/{kind}", version_export),
         Route("/api/designs/{did}", design_get),
         Route("/api/designs/{did}/versions", version_add, methods=["POST"]),
         Route("/api/designs/{did}/versions/{n:int}", version_get),

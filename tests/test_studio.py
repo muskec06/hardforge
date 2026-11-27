@@ -48,6 +48,12 @@ def test_studio_versions_edits_preview_review(tmp_path):
     rev = c.get(f"/api/designs/{did}/versions/2/review").json()
     assert rev["erc"]["errors"] == 0 and rev["summary"]["parts"] > 10
     assert any(x["fn"] == "led.current" for x in rev["summary"]["calcs"])
+    for kind, magic in (("kicad", b"PK"), ("pdf", b"%PDF"), ("bom", b'"Refs"')):
+        r = c.get(f"/api/designs/{did}/versions/2/export/{kind}")
+        assert r.status_code == 200 and r.content.startswith(magic), kind
+    assert c.get(f"/api/designs/{did}/versions/2/export/exe").status_code == 404
+    pal = c.get("/api/blocks").json()["blocks"]
+    assert len(pal) >= 17 and {"name", "title", "ports", "params"} <= set(pal[0])
     # undo = an old version saved again as a new one
     old = c.get(f"/api/designs/{did}/versions/1").json()["yaml"]
     assert c.post(f"/api/designs/{did}/versions", json={"design_yaml": old, "note": "geri al"}).json()["n"] == 3

@@ -238,6 +238,38 @@ class Studio:
             out.rename(svg)
         return svg
 
+    def export(self, text: str, kind: str) -> Path:
+        """Download for the schematic stage: kicad (zip: .kicad_sch + .kicad_pro), pdf, bom (CSV)."""
+        import zipfile
+        svg = self.preview(text)
+        d = svg.parent
+        sch = next(d.glob("*.kicad_sch"))
+        name = sch.stem
+        if kind == "kicad":
+            out = d / f"{name}-kicad.zip"
+            if not out.exists():
+                pro = sch.with_suffix(".kicad_pro")
+                if not pro.exists():
+                    pro.write_text(json.dumps({"meta": {"filename": pro.name, "version": 3}}))
+                with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+                    for f in (sch, pro):
+                        z.write(f, f"{name}/{f.name}")
+            return out
+        if kind == "pdf":
+            out = d / f"{name}.pdf"
+            cmd = ["sch", "export", "pdf", "-o", str(out), str(sch)]
+        elif kind == "bom":
+            out = d / f"{name}-bom.csv"
+            cmd = ["sch", "export", "bom", "-o", str(out), "--fields", "Reference,Value,Footprint,MPN,${QUANTITY}",
+                   "--labels", "Refs,Value,Footprint,MPN,Qty", "--group-by", "Value,Footprint,MPN", str(sch)]
+        else:
+            raise EditError(f"unknown export {kind}", status=404)
+        if not out.exists():
+            r = subprocess.run(["kicad-cli", *cmd], capture_output=True, text=True, timeout=120)
+            if r.returncode != 0 or not out.exists():
+                raise EditError(f"dışa aktarım başarısız: {(r.stderr or r.stdout)[-300:]}", status=500)
+        return out
+
     def review(self, text: str) -> dict:
         """ERC on the cached schematic (back lane: ~1 s)."""
         svg = self.preview(text)
