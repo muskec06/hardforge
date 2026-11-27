@@ -205,7 +205,7 @@ Faz sırası A (CI/lisans/README/Mimar gerçek API) → B (Stüdyo v1) + C ilk d
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) konnektör/röle/buton height_mm verisi (datasheet'ten); diff pair bağlaşık rota; termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.
 OTURUM 27 Kasım (Faz B tamam, C ilk iki dalga, D başlangıcı):
-- Kütüphane 37 blok / 70 parça. Dalga 1: stm32g431_min (FDCAN PA11/12; PB8-BOOT0 çekili → FDCAN/I2C adayı değil; PG10=NRST),
+- Kütüphane 37 blok / 61 katalog parçası. Dalga 1: stm32g431_min (FDCAN PA11/12; PB8-BOOT0 çekili → FDCAN/I2C adayı değil; PG10=NRST),
   rp2040_min (W25Q128 flash, 12 MHz, USB 27 Ω, BOOTSEL/RESET, 0402 pasifler), buck_ap6320x, ldo_ap2112k, rs485_thvd1450,
   canfd_tcan332 (bölünmüş sonlandırma), eeprom_24lc02, bme280_i2c, ina219_monitor, mosfet_lowside, opto_input_pc817,
   usb_uart_ch340c, terminal_3pin_lv (terminal_3pin şebeke klemensidir: 3 mm HV açıklık zorlar!). Dalga 2: esp32c3_module,
