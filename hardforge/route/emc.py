@@ -9,6 +9,8 @@ on small 2-layer boards. They are design guidance, not a compliance test: certif
                 within ESD_MM (straight line): a long stub radiates the discharge into the board
   EDGE_STITCH   ground vias along the board edge no further apart than STITCH_MM
   EDGE_SIGNAL   critical signals keep EDGE_MM from the board edge (fringing fields radiate at the edge)
+  CRYSTAL       crystal nets stay short (≤ XTAL_MM of track) and no other signal runs under the crystal
+                (its courtyard, either layer): stray coupling pulls the frequency and radiates the clock
   HV_CLEARANCE  copper of a high-voltage net (relay contacts, mains terminals) keeps its clearance from all
                 other copper, ground pour included (pads of one footprint excepted: the part's own spacing)
 
@@ -27,6 +29,7 @@ ESD_MM = 10.0
 STITCH_MM = 10.0
 EDGE_MM = 1.0
 EDGE_BAND_MM = 3.0
+XTAL_MM = 15.0
 GAP_MM = 1.0            # a stretch without reference plane longer than this fails RETURN_PATH
 PROTECTION = re.compile(r"USBLC6|NUP2105|SMAJ|SMBJ|SMCJ|PESD|TPD\d|ESD|PRTR5V|SP05|TVS", re.I)
 
@@ -148,6 +151,21 @@ def run(a: dict) -> dict:
                 checks.append({"code": "EDGE_SIGNAL", "net": net, "ok": False, "edge_mm": round(d, 2),
                                "at": [round(x, 1), round(y, 1)]})
                 break
+    # CRYSTAL
+    for f in fps:
+        if not re.search(r"Crystal|XTAL|Resonator", f.GetFPID().GetLibItemName().wx_str(), re.I):
+            continue
+        nets = {p.GetNetCode() for p in f.Pads() if p.GetNetCode() > 0 and p.GetNetCode() != gcode}
+        length = sum(_mm(t.GetLength()) for t in b.GetTracks()
+                     if t.Type() == pcbnew.PCB_TRACE_T and t.GetNetCode() in nets)
+        box = f.GetCourtyard(pcbnew.F_CrtYd).BBox() if f.GetCourtyard(pcbnew.F_CrtYd).OutlineCount() \
+            else f.GetBoundingBox(False)
+        under = sorted({t.GetNetname().lstrip("/") for t in b.GetTracks()
+                        if t.Type() == pcbnew.PCB_TRACE_T and t.GetNetCode() not in nets | {gcode}
+                        and t.GetEffectiveShape(t.GetLayer()).Collide(pcbnew.SHAPE_RECT(box), 0)})
+        checks.append({"code": "CRYSTAL", "part": f.GetReference(), "track_mm": round(length, 1),
+                       "limit_mm": XTAL_MM, "signals_under": under, "ok": length <= XTAL_MM and not under})
+
     # HV_CLEARANCE
     for name, clr in sorted((a.get("hv") or {}).items()):
         n = b.FindNet(name) or b.FindNet("/" + name.lstrip("/"))
@@ -205,8 +223,12 @@ def critical_nets(sp: dict, compiled) -> list[str]:
     """Nets whose return path matters: differential pairs, crystal / clock nets, switch nodes."""
     out = {n for r in sp.get("rules", []) if r.get("type") == "diff_pair" for n in r.get("nets", [])}
     out |= {r.get("net") for r in sp.get("rules", []) if r.get("type") == "noisy" and r.get("net")}
-    for n in compiled.board.nets:
+    for n, net in compiled.board.nets.items():
         if re.search(r"(^|[/_])(SW|XIN|XOUT|OSC|CLK|SCK|SCLK|XTAL)\b", n, re.I):
+            out.add(n)
+        elif not re.search(r"GND", n, re.I) and any(          # whatever the net is called: crystal pins
+                re.search(r"Crystal|XTAL|Resonator", compiled.parts[p.ref].footprint, re.I)
+                for p in net.nodes if p.ref in compiled.parts):
             out.add(n)
     return sorted(x.lstrip("/") for x in out if x)
 

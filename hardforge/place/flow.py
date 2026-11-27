@@ -353,6 +353,10 @@ def _emc_text(c: dict) -> str:
     if t == "EDGE_STITCH":
         gaps = {w["side"]: w["gaps_over_mm"] for w in c["sides"] if w["gaps_over_mm"]}
         return f"edge ground vias further apart than {c['limit_mm']} mm {gaps}: add stitching vias along the edge"
+    if t == "CRYSTAL":
+        return (f"crystal {c['part']}: {c['track_mm']} mm of oscillator track (limit {c['limit_mm']})"
+                + (f", signals under it: {', '.join(c['signals_under'])}" if c["signals_under"] else "")
+                + ": move it next to the MCU's OSC pins and keep other tracks out from under it")
     if t == "HV_CLEARANCE":
         return (f"high-voltage net {c['net']} is closer than {c['clearance_mm']} mm to {', '.join(c['too_close'])}: "
                 f"move those parts / tracks away or put the relay and its terminal at a board edge of their own")

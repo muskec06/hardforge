@@ -167,3 +167,20 @@ def test_high_voltage_class_and_check(tmp_path):
     e = emc.check(pcb, [], hv=r.hv)
     hvc = [c for c in e["checks"] if c["code"] == "HV_CLEARANCE"]
     assert len(hvc) == 3 and all("too_close" in c for c in hvc)
+
+
+def test_crystal_check(tmp_path):
+    import yaml
+    from hardforge.circuit.compiler import Design, compile_design
+    from hardforge.eda.kicad_pcb import write_pcb
+    from hardforge.place.spec import build_spec
+    from hardforge.route import emc
+    d = yaml.safe_load(open("examples/thermostat/design/thermostat.design.yaml").read())
+    d["blocks"]["xtal"] = {"block": "crystal_hse", "ports": {"GND": "GND"}}
+    d["connections"].update({"HSE_IN": ["mcu.PD0", "xtal.XIN"], "HSE_OUT": ["mcu.PD1", "xtal.XOUT"]})
+    cd = compile_design(Design(**d))
+    assert {"HSE_IN", "HSE_OUT"} <= set(emc.critical_nets(build_spec(cd), cd))    # by the crystal, not the name
+    pcb = tmp_path / "x.kicad_pcb"
+    write_pcb(cd, pcb)
+    c = [x for x in emc.check(pcb, [])["checks"] if x["code"] == "CRYSTAL"]
+    assert len(c) == 1 and c[0]["part"].startswith("Y") and c[0]["ok"]              # no tracks yet
