@@ -1,0 +1,25 @@
+# Termostat — blok tabanlı tasarım (AI Mimar'ın üreteceği biçim).
+name: thermostat
+description: STM32F103 + TMP102 sıcaklık sensörü + 5V röle ile ısıtıcı kontrolü, USART2 debug.
+blocks:
+  pwr_in: {block: conn_power_2pin,   ports: {VIN: +5V, GND: GND}}
+  ldo:    {block: ldo_ams1117,       params: {vout: "3.3"}, ports: {VIN: +5V, VOUT: +3V3, GND: GND}}
+  mcu:    {block: stm32f103c8_min,   ports: {VDD: +3V3, GND: GND}}
+  temp:   {block: tmp102_i2c,        params: {addr_strap: GND}, ports: {VCC: +3V3, GND: GND}}
+  heater: {block: relay_lowside_npn, ports: {VCOIL: +5V, GND: GND}}
+  led:    {block: status_led,        ports: {GND: GND}}
+  dbg:    {block: header_uart_swd,   ports: {GND: GND}}
+  load:   {block: terminal_3pin}
+connections:
+  I2C1_SCL:   [mcu.@I2C1_SCL, temp.SCL]
+  I2C1_SDA:   [mcu.@I2C1_SDA, temp.SDA]
+  RELAY_CTRL: [mcu.PA5, heater.CTRL]
+  STATUS_LED: [mcu.PC13, led.CTRL]
+  UART2_TX:   [mcu.@USART2_TX, dbg.TX]
+  UART2_RX:   [mcu.@USART2_RX, dbg.RX]
+  NRST:       [mcu.NRST, dbg.NRST]
+  SWDIO:      [mcu.@SWDIO, dbg.SWDIO]
+  SWCLK:      [mcu.@SWCLK, dbg.SWCLK]
+  HEATER_COM: [heater.COM, load.P1]
+  HEATER_NO:  [heater.NO, load.P2]
+  HEATER_NC:  [heater.NC, load.P3]

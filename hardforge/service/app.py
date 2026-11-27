@@ -33,7 +33,10 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
-from starlette.routing import Route
+from starlette.middleware import Middleware
+from starlette.middleware.gzip import GZipMiddleware
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
 
 from hardforge.service.accounts import Accounts, AuthError
 
@@ -143,6 +146,15 @@ def _files(out: Path) -> list[dict]:
 
 
 COOKIE = "hf_session"
+
+
+class _Static(StaticFiles):
+    """Static files with long browser caching for versioned vendor bundles (file names carry the version)."""
+    async def get_response(self, path, scope):
+        r = await super().get_response(path, scope)
+        if path.startswith("vendor/") and r.status_code == 200:
+            r.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return r
 
 
 def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool = True,
@@ -454,6 +466,20 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         return JSONResponse({"blocks": [lib.block(n).summary() for n in sorted(lib.blocks)]},
                             headers={"Cache-Control": "public, max-age=3600"})
 
+    async def examples(request: Request):
+        """Reference designs to start from (shipped with the package)."""
+        import yaml as _y
+        d = Path(__file__).resolve().parents[1] / "library" / "examples"
+        out = []
+        for p in sorted(d.glob("*.design.yaml")):
+            text = p.read_text()
+            meta = _y.safe_load(text) or {}
+            out.append({"name": meta.get("name", p.stem), "description": meta.get("description", ""), "yaml": text})
+        return JSONResponse({"examples": out}, headers={"Cache-Control": "public, max-age=3600"})
+
+    async def studio_page(request: Request):
+        return FileResponse(Path(__file__).parent / "static" / "studio.html")
+
     async def version_export(request: Request):
         u, did, e = design_of(request)
         if e:
@@ -480,14 +506,17 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
             return err(ex)
         return JSONResponse({**rev, "summary": v["summary"]})
 
-    app = Starlette(routes=[
+    app = Starlette(middleware=[Middleware(GZipMiddleware, minimum_size=1024)], routes=[
         Route("/", index),
         Route("/api/health", health),
         Route("/api/register", register, methods=["POST"]),
         Route("/api/login", login, methods=["POST"]),
         Route("/api/logout", logout, methods=["POST"]),
         Route("/api/me", me),
+        Route("/studio", studio_page),
+        Mount("/static", app=_Static(directory=str(Path(__file__).parent / "static")), name="static"),
         Route("/api/blocks", blocks),
+        Route("/api/examples", examples),
         Route("/api/designs", designs_list, methods=["GET", "POST"]),
         Route("/api/designs/{did}/versions/{n:int}/export/{kind}", version_export),
         Route("/api/designs/{did}", design_get),

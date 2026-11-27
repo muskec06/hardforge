@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HardForge Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="/static/vendor/cytoscape-3.30.2.min.js"></script>
+<script src="/static/vendor/svg-pan-zoom-3.6.1.min.js"></script>
+<style>
+:root{
+  --bg:#0f1512; --panel:#151d19; --panel2:#1b2520; --rule:#28352e; --ink:#e3ebe6; --muted:#8fa197;
+  --accent:#e0965a; --accent-ink:#1a120b; --ok:#6fd398; --warn:#e7b65a; --bad:#f08a80; --sel:#7cc0ff;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:13.5px/1.5 var(--sans);display:grid;grid-template-rows:48px 1fr;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--rule);padding:6px 11px;border-radius:4px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 8px;min-width:0}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+.mono{font-family:var(--mono);font-size:12px}
+.muted{color:var(--muted)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+
+header{display:flex;align-items:center;gap:16px;padding:0 16px;border-bottom:1px solid var(--rule);background:var(--panel)}
+.logo{font-weight:600;letter-spacing:.02em}.logo b{color:var(--accent)}
+#dname{font-weight:500}
+header .sp{flex:1}
+.pill{font:500 11px var(--mono);padding:3px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--rule)}
+
+main{display:grid;grid-template-columns:300px minmax(0,1fr) 340px;min-height:0}
+aside,section{min-height:0}
+.col{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--rule);background:var(--panel)}
+.col.right{border-right:0;border-left:1px solid var(--rule)}
+.box{padding:12px 14px;border-bottom:1px solid var(--rule)}
+.box h3{margin:0 0 8px;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.scroll{overflow:auto;min-height:0}
+
+#designs{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+#designs li button{width:100%;text-align:left;background:none;border:0;padding:6px 8px}
+#designs li button.on{background:var(--panel2);color:var(--accent)}
+#chat{flex:1;display:flex;flex-direction:column;min-height:0}
+#log{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.msg{padding:8px 10px;border-radius:6px;background:var(--panel2);white-space:pre-wrap}
+.msg.me{background:#24302a;align-self:flex-end;max-width:90%}
+.msg.sys{background:none;border:1px dashed var(--rule);color:var(--muted);font-size:12.5px}
+#chatform{display:grid;gap:6px;padding:10px 14px;border-top:1px solid var(--rule)}
+#chatin{min-height:64px;resize:vertical}
+
+.center{display:grid;grid-template-rows:minmax(0,1.35fr) minmax(0,1fr);min-height:0}
+.pane{position:relative;min-height:0;border-bottom:1px solid var(--rule)}
+.pane .bar{position:absolute;top:8px;left:10px;right:10px;display:flex;gap:6px;align-items:center;z-index:2;pointer-events:none}
+.pane .bar > *{pointer-events:auto}
+.pane .bar .title{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--bg);padding:3px 6px;border-radius:3px}
+#sch{position:absolute;inset:0;background:#f5f4ee;overflow:hidden}
+#sch svg{width:100%;height:100%}
+#schload{position:absolute;right:12px;bottom:10px;font:12px var(--mono);color:#555;z-index:2}
+#graph{position:absolute;inset:0;background:var(--bg)}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:24px}
+
+dl.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0}
+dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;font-family:var(--mono);font-size:12px;text-align:right;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+td{padding:3px 0;vertical-align:top} td:last-child{text-align:right;font-family:var(--mono);font-size:12px}
+.calc{border-top:1px solid var(--rule);padding:6px 0}
+.calc b{font-weight:500}
+.form{display:grid;gap:6px}
+.form label{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:center}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#versions{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:12.5px}
+#versions li{display:flex;gap:8px;align-items:baseline;padding:3px 0}
+#versions li button{background:none;border:0;padding:0;color:var(--sel)}
+#versions li.cur button{color:var(--accent);font-weight:600}
+.src{font:11px var(--mono);color:var(--muted)}
+.errs{font:12px var(--mono);color:var(--bad);white-space:pre-wrap;margin:6px 0 0}
+
+#overlay{position:fixed;inset:0;background:rgba(5,8,6,.72);display:grid;place-items:center;z-index:10}
+.dialog{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:20px;width:min(440px,92vw);display:grid;gap:10px}
+.dialog h2{margin:0;font-size:18px}
+#yamlbox{position:fixed;inset:60px 10% 40px;background:var(--panel);border:1px solid var(--rule);border-radius:8px;z-index:9;display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:14px}
+#yamltext{width:100%;height:100%;font:12.5px/1.5 var(--mono);resize:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Hard<b>Forge</b> <span class="muted">Studio</span></div>
+  <span id="dname" class="muted">—</span>
+  <span id="vpill" class="pill" hidden></span>
+  <span class="sp"></span>
+  <span id="aipill" class="pill"></span>
+  <span id="who" class="mono muted"></span>
+</header>
+
+<main>
+  <aside class="col">
+    <div class="box">
+      <h3>Tasarımlar</h3>
+      <ul id="designs"></ul>
+      <div class="row" style="margin-top:8px">
+        <button id="newblank">Yeni</button>
+        <select id="examplesel"><option value="">Örnekten başla…</option></select>
+      </div>
+    </div>
+    <div id="chat">
+      <div id="log" aria-live="polite"></div>
+      <form id="chatform">
+        <textarea id="chatin" placeholder="Ne istediğinizi yazın: “3.3 V hattı 1.5 A olsun”, “CAN yerine RS-485 ekle”…"></textarea>
+        <div class="row"><button class="primary" id="send" type="submit">Gönder</button><span id="chatnote" class="muted"></span></div>
+      </form>
+    </div>
+  </aside>
+
+  <section class="center">
+    <div class="pane">
+      <div class="bar"><span class="title">Şema</span><span class="sp" style="flex:1"></span>
+        <button id="fit" title="Sığdır">⤢</button></div>
+      <div id="sch"><div class="empty" id="schempty">Bir tasarım açın ya da örnekten başlayın.</div></div>
+      <div id="schload"></div>
+    </div>
+    <div class="pane">
+      <div class="bar"><span class="title">Blok grafiği</span><span class="sp" style="flex:1"></span>
+        <span id="graphtip" class="mono muted" style="background:var(--bg);padding:2px 6px;border-radius:3px"></span>
+        <select id="palette" aria-label="Blok ekle" style="max-width:220px"><option value="">+ Blok ekle…</option></select>
+        <button id="showyaml">YAML</button></div>
+      <div id="graph"></div>
+    </div>
+  </section>
+
+  <aside class="col right scroll">
+    <div class="box" id="inspector" hidden>
+      <h3 id="insptitle">Blok</h3>
+      <div id="inspbody" class="form"></div>
+      <div class="errs" id="insperr"></div>
+    </div>
+    <div class="box">
+      <h3>İnceleme</h3>
+      <dl class="kv" id="stats"><dt>Durum</dt><dd>—</dd></dl>
+      <div id="calcs"></div>
+      <div id="warns"></div>
+    </div>
+    <div class="box">
+      <h3>Sürümler</h3>
+      <ul id="versions"></ul>
+    </div>
+    <div class="box">
+      <h3>İndir</h3>
+      <div class="row" id="downloads"><span class="muted">—</span></div>
+    </div>
+  </aside>
+</main>
+
+<div id="overlay" hidden>
+  <form class="dialog" id="loginform">
+    <h2>HardForge Studio</h2>
+    <p class="muted" style="margin:0">Devam etmek için giriş yapın ya da hesap açın.</p>
+    <input id="email" type="email" placeholder="e-posta" autocomplete="username" required>
+    <input id="pw" type="password" placeholder="parola (en az 8 karakter)" autocomplete="current-password" required>
+    <div class="row"><button class="primary" id="login" type="submit">Giriş</button><button id="register" type="button">Hesap aç</button></div>
+    <div class="errs" id="loginerr"></div>
+  </form>
+</div>
+
+<div id="yamlbox" hidden>
+  <div class="row"><b>Tasarım YAML</b><span class="muted">— düzenleyip yeni sürüm olarak kaydedebilirsiniz</span></div>
+  <textarea id="yamltext" spellcheck="false"></textarea>
+  <div class="row"><button class="primary" id="yamlsave">Yeni sürüm olarak kaydet</button><button id="yamlclose">Kapat</button><span class="errs" id="yamlerr"></span></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const S = {design: null, view: null, blocks: [], cy: null, pz: null, architect: false, selected: null};
+
+async function api(path, opts = {}) {
+  const o = {...opts, headers: {...(opts.body ? {"Content-Type": "application/json"} : {}), ...(opts.headers || {})}};
+  if (o.body && typeof o.body !== "string") o.body = JSON.stringify(o.body);
+  const r = await fetch(path, o);
+  if (r.status === 401) { $("overlay").hidden = false; throw new Error("giriş gerekli"); }
+  const ct = r.headers.get("content-type") || "";
+  const data = ct.includes("json") ? await r.json() : await r.text();
+  if (!r.ok) { const e = new Error(data.error || r.statusText); e.data = data; e.status = r.status; throw e; }
+  return data;
+}
+function say(text, cls = "") { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = text; $("log").append(d); $("log").scrollTop = 1e9; return d; }
+function errText(e) { return esc(e.message) + (e.data && e.data.errors && e.data.errors.length ? "\n" + e.data.errors.map(x => `${esc(x.path)}: ${esc(x.message)}`).join("\n") : ""); }
+
+/* ---------- auth */
+async function boot() {
+  let me;
+  try { me = await api("/api/me"); } catch { return; }
+  $("overlay").hidden = true;
+  $("who").textContent = me.user.email === "local" ? "" : me.user.email;
+  const h = await api("/api/health");
+  S.architect = h.architect;
+  $("aipill").textContent = h.architect ? "AI Mimar: hazır" : "AI Mimar: anahtar bekliyor";
+  $("aipill").className = "pill " + (h.architect ? "ok" : "warn");
+  $("chatnote").textContent = h.architect ? "" : "AI Mimar bu sunucuda henüz etkin değil; blok grafiği ve YAML ile çalışabilirsiniz.";
+  $("send").disabled = !h.architect;
+  S.blocks = (await api("/api/blocks")).blocks;
+  $("palette").innerHTML = `<option value="">+ Blok ekle…</option>` + S.blocks.map(b => `<option value="${esc(b.name)}">${esc(b.title || b.name)}</option>`).join("");
+  const ex = (await api("/api/examples")).examples;
+  S.examples = ex;
+  $("examplesel").innerHTML = `<option value="">Örnekten başla…</option>` + ex.map((e, i) => `<option value="${i}">${esc(e.name)}</option>`).join("");
+  await listDesigns();
+  if (!S.design) say("Hoş geldiniz. Soldan bir örnekle başlayın ya da yeni tasarım açıp ne istediğinizi yazın.", "sys");
+}
+async function auth(path) {
+  $("loginerr").textContent = "";
+  try {
+    await api(path, {method: "POST", body: {email: $("email").value, password: $("pw").value}});
+    if (path.endsWith("register")) await api("/api/login", {method: "POST", body: {email: $("email").value, password: $("pw").value}});
+    boot();
+  } catch (e) { $("loginerr").textContent = e.message; }
+}
+$("loginform").onsubmit = (e) => { e.preventDefault(); auth("/api/login"); };
+$("register").onclick = () => auth("/api/register");
+
+/* ---------- designs */
+async function listDesigns() {
+  const ds = (await api("/api/designs")).designs;
+  $("designs").innerHTML = ds.map(d => `<li><button data-id="${esc(d.id)}" class="${S.design === d.id ? "on" : ""}">${esc(d.name)} <span class="src">v${d.versions || 0}</span></button></li>`).join("") || `<li class="muted">Henüz tasarım yok.</li>`;
+  document.querySelectorAll("#designs button").forEach(b => b.onclick = () => openDesign(b.dataset.id));
+}
+$("newblank").onclick = async () => {
+  const name = prompt("Tasarım adı", "yeni_kart"); if (!name) return;
+  const d = await api("/api/designs", {method: "POST", body: {name}});
+  S.design = d.id; await listDesigns(); await openDesign(d.id);
+  say("Boş tasarım açıldı. İsteğinizi yazın ya da blok grafiğinden blok ekleyin.", "sys");
+};
+$("examplesel").onchange = async () => {
+  const e = S.examples[$("examplesel").value]; $("examplesel").value = ""; if (!e) return;
+  const t0 = performance.now();
+  const d = await api("/api/designs", {method: "POST", body: {name: e.name, design_yaml: e.yaml}});
+  await listDesigns(); await openDesign(d.id);
+  say(`“${esc(e.name)}” örneği yüklendi: ${esc(e.description)}`, "sys");
+};
+async function openDesign(id, n) {
+  S.design = id;
+  document.querySelectorAll("#designs button").forEach(b => b.classList.toggle("on", b.dataset.id === id));
+  const info = await api(`/api/designs/${id}`);
+  S.versions = info.versions;
+  const view = n ? await api(`/api/designs/${id}/versions/${n}`) : info.latest;
+  $("dname").textContent = (document.querySelector(`#designs button[data-id="${id}"]`)?.firstChild?.textContent || "").trim();
+  if (!view) { clearViews(); renderVersions(); return; }
+  show(view);
+}
+function clearViews() {
+  S.view = null; $("vpill").hidden = true; $("sch").innerHTML = `<div class="empty">Henüz sürüm yok.</div>`;
+  if (S.cy) S.cy.elements().remove(); $("stats").innerHTML = ""; $("calcs").innerHTML = ""; $("warns").innerHTML = ""; $("downloads").innerHTML = `<span class="muted">—</span>`;
+}
+function show(view) {
+  S.view = view;
+  $("vpill").hidden = false; $("vpill").textContent = `v${view.n} · ${view.source === "architect" ? "AI" : view.source === "graph_edit" ? "grafik" : "YAML"}`;
+  loadSchematic(view); drawGraph(view); renderSummary(view.summary); renderVersions(); loadReview(view);
+  const base = `/api/designs/${S.design}/versions/${view.n}/export/`;
+  $("downloads").innerHTML = `<a href="${base}kicad"><button>KiCad</button></a><a href="${base}pdf"><button>PDF</button></a><a href="${base}bom"><button>BOM</button></a>`;
+}
+
+/* ---------- schematic */
+async function loadSchematic(view) {
+  const t0 = performance.now();
+  $("schload").textContent = "çiziliyor…";
+  const txt = await api(view.schematic);
+  $("sch").innerHTML = txt;
+  const svg = $("sch").querySelector("svg");
+  svg.removeAttribute("width"); svg.removeAttribute("height");
+  if (S.pz) try { S.pz.destroy(); } catch {}
+  S.pz = svgPanZoom(svg, {zoomScaleSensitivity: 0.3, minZoom: 0.5, maxZoom: 40, fit: true, center: true, dblClickZoomEnabled: true});
+  $("schload").textContent = `${Math.round(performance.now() - t0)} ms`;
+}
+$("fit").onclick = () => { if (S.pz) { S.pz.resize(); S.pz.fit(); S.pz.center(); } };
+
+/* ---------- graph */
+const isRail = (net, n) => /^(GND|AGND|PGND)$/i.test(net) || net.startsWith("+") || /^(VBUS|VIN|VBAT)/i.test(net) || n > 6;
+function drawGraph(view) {
+  const g = view.graph;
+  const els = [];
+  const rails = {};
+  for (const e of g.edges) {
+    const insts = [...new Set(e.endpoints.map(x => x.split(".")[0]))];
+    if (isRail(e.net, insts.length)) { insts.forEach(i => (rails[i] = rails[i] || []).push(e.net)); continue; }
+    if (insts.length === 2) {                       // point-to-point signal: one labelled edge
+      els.push({data: {id: `e:${e.net}`, source: insts[0], target: insts[1], label: e.net}});
+    } else if (insts.length > 2) {                  // shared signal: a small net node
+      els.push({data: {id: "net:" + e.net, label: e.net, kind: "net"}});
+      insts.forEach(i => els.push({data: {id: `e:${e.net}:${i}`, source: i, target: "net:" + e.net}}));
+    }
+  }
+  // parallel edges between the same two blocks collapse into one with all net names
+  const pair = {};
+  for (const el of els.filter(x => x.data.source && x.data.label)) {
+    const k = [el.data.source, el.data.target].sort().join("|");
+    if (pair[k]) { pair[k].data.label += "\n" + el.data.label; el.drop = true; } else pair[k] = el;
+  }
+  const keep = els.filter(x => !x.drop);
+  for (const n of g.nodes) {
+    const r = (rails[n.id] || []).filter((x, i, a) => a.indexOf(x) === i);
+    keep.push({data: {id: n.id, label: `${n.id}\n${n.title || n.block}`, rails: r.length ? "⏚ " + r.join(" · ") : "", kind: "block"}});
+  }
+  if (!S.cy) {
+    S.cy = cytoscape({container: $("graph"), wheelSensitivity: 0.25, minZoom: 0.3, maxZoom: 3, style: [
+      {selector: "node[kind='block']", style: {"shape": "round-rectangle", "background-color": "#1f2b25", "border-color": "#3b4c43", "border-width": 1,
+        "label": "data(label)", "color": "#e3ebe6", "font-family": "IBM Plex Sans, sans-serif", "font-size": 13, "text-wrap": "wrap",
+        "text-max-width": 210, "text-valign": "center", "width": "label", "height": "label", "padding": 14}},
+      {selector: "node[kind='net']", style: {"shape": "diamond", "width": 12, "height": 12, "background-color": "#e0965a",
+        "label": "data(label)", "color": "#d7b190", "font-family": "IBM Plex Mono, monospace", "font-size": 11, "text-valign": "top", "text-margin-y": -4}},
+      {selector: "edge", style: {"width": 1.5, "line-color": "#56695e", "curve-style": "bezier", "label": "data(label)", "text-wrap": "wrap",
+        "font-family": "IBM Plex Mono, monospace", "font-size": 10.5, "color": "#d7b190", "text-background-color": "#0f1512",
+        "text-background-opacity": 1, "text-background-padding": 2}},
+      {selector: "node:selected", style: {"border-color": "#7cc0ff", "border-width": 2.5}},
+    ]});
+    S.cy.on("tap", "node[kind='block']", ev => inspect(ev.target.id()));
+    S.cy.on("tap", ev => { if (ev.target === S.cy) { $("inspector").hidden = true; S.selected = null; } });
+    S.cy.on("mouseover", "node[kind='block']", ev => { $("graphtip").textContent = ev.target.data("rails") || ""; });
+    S.cy.on("mouseout", "node", () => { $("graphtip").textContent = ""; });
+  }
+  const pos = {}; S.cy.nodes().forEach(n => pos[n.id()] = {...n.position()});
+  S.cy.elements().remove(); S.cy.add(keep);
+  const known = S.cy.nodes().every(n => pos[n.id()]);
+  if (known) { S.cy.nodes().forEach(n => n.position(pos[n.id()])); }
+  else {
+    // blocks on a grid in design order (power → MCU → peripherals reads left to right), shared-net nodes
+    // at the centre of their blocks: stable, readable, no node far off for a "fit" to zoom out to
+    const blocks = S.cy.nodes("[kind='block']");
+    const cols = Math.max(2, Math.ceil(Math.sqrt(blocks.length * 1.8)));
+    blocks.layout({name: "grid", cols, avoidOverlap: true, avoidOverlapPadding: 60, condense: false, padding: 30,
+                   sort: (a, b) => g.nodes.findIndex(n => n.id === a.id()) - g.nodes.findIndex(n => n.id === b.id()),
+                   animate: false}).run();
+    S.cy.nodes("[kind='net']").forEach(n => {
+      const nb = n.neighborhood("node"); let x = 0, y = 0;
+      nb.forEach(m => { x += m.position("x"); y += m.position("y"); });
+      n.position({x: x / nb.length, y: y / nb.length + 18});
+    });
+  }
+  S.cy.fit(null, 30);
+  if (S.selected && g.nodes.some(n => n.id === S.selected)) inspect(S.selected);
+}
+
+/* ---------- inspector (graph edits) */
+function inspect(id) {
+  S.selected = id;
+  const n = S.view.graph.nodes.find(x => x.id === id);
+  $("inspector").hidden = false; $("insperr").textContent = "";
+  $("insptitle").textContent = `${n.id} · ${n.block}`;
+  const params = Object.entries(n.params || {});
+  $("inspbody").innerHTML =
+    `<div class="muted" style="font-size:12.5px">${esc(n.title)}${n.parts.length ? " — " + esc(n.parts.join(", ")) : ""}</div>` +
+    params.map(([k, v]) => `<label><span class="mono">${esc(k)}</span><input data-k="${esc(k)}" value="${esc(v)}"></label>`).join("") +
+    `<div class="row"><button class="primary" id="applyp" ${params.length ? "" : "disabled"}>Parametreleri uygula</button><button id="delb">Bloğu kaldır</button></div>`;
+  $("applyp").onclick = () => {
+    const ops = [...$("inspbody").querySelectorAll("input[data-k]")].filter(i => String(n.params[i.dataset.k]) !== i.value)
+      .map(i => ({op: "set_param", id, key: i.dataset.k, value: i.value}));
+    if (ops.length) edit(ops, `${id}: ${ops.map(o => o.key + "=" + o.value).join(", ")}`);
+  };
+  $("delb").onclick = () => edit([{op: "remove_block", id}], `${id} kaldırıldı`);
+}
+$("palette").onchange = () => {
+  const b = S.blocks.find(x => x.name === $("palette").value); $("palette").value = ""; if (!b || !S.design) return;
+  const taken = new Set((S.view?.graph.nodes || []).map(n => n.id));
+  let id = b.name.split("_")[0]; for (let i = 2; taken.has(id); i++) id = b.name.split("_")[0] + i;
+  const nets = [...new Set((S.view?.graph.edges || []).map(e => e.net))];
+  $("inspector").hidden = false; $("insperr").textContent = ""; $("insptitle").textContent = `Yeni blok · ${b.name}`;
+  $("inspbody").innerHTML = `<div class="muted" style="font-size:12.5px">${esc(b.title)}</div>
+    <label><span>Ad</span><input id="nbid" value="${esc(id)}"></label>
+    ${Object.keys(b.ports || {}).map(p => `<label><span class="mono">${esc(p)}</span><input data-port="${esc(p)}" list="netlist" placeholder="ağ (boş = bağlama)"></label>`).join("")}
+    <datalist id="netlist">${nets.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+    <div class="row"><button class="primary" id="addb">Ekle</button></div>`;
+  $("addb").onclick = () => {
+    const nid = $("nbid").value.trim();
+    const ops = [{op: "add_block", id: nid, block: b.name}];
+    $("inspbody").querySelectorAll("input[data-port]").forEach(i => { if (i.value.trim()) ops.push({op: "set_port", id: nid, port: i.dataset.port, net: i.value.trim()}); });
+    edit(ops, `${nid} (${b.name}) eklendi`);
+  };
+};
+async function edit(ops, note) {
+  $("insperr").textContent = "";
+  try {
+    const v = await api(`/api/designs/${S.design}/edit`, {method: "POST", body: {ops, note}});
+    say(`Grafik düzenlemesi → v${v.n}: ${esc(note)}`, "sys"); await refreshVersions(); show(v);
+  } catch (e) { $("insperr").textContent = "Uygulanmadı — " + e.message + (e.data?.errors ? "\n" + e.data.errors.map(x => `${x.path}: ${x.message}`).join("\n") : ""); }
+}
+
+/* ---------- review */
+function renderSummary(s) {
+  $("stats").innerHTML = `<dt>Parça</dt><dd>${s.parts}</dd><dt>Ağ</dt><dd>${s.nets}</dd><dt>ERC</dt><dd id="ercv" class="muted">…</dd>`;
+  const pins = Object.entries(s.pin_assignments || {});
+  if (pins.length) $("stats").innerHTML += `<dt>Pin ataması</dt><dd>${pins.map(([k, v]) => `${esc(k.split(".").pop())}→${esc(v)}`).join(" ")}</dd>`;
+  const cur = Object.entries(s.currents || {}).filter(([, a]) => a >= 0.3);
+  if (cur.length) $("stats").innerHTML += `<dt>Akım</dt><dd>${cur.map(([n, a]) => `${esc(n)} ${a} A`).join(" · ")}</dd>`;
+  $("calcs").innerHTML = (s.calcs || []).slice(0, 8).map(c => `<div class="calc"><b>${esc(c.block)}</b> <span class="mono muted">${esc(c.fn)}</span>
+    <table>${Object.entries(c.result).map(([k, v]) => `<tr><td class="muted">${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>
+    ${(c.warnings || []).map(w => `<div class="warn">${esc(w)}</div>`).join("")}</div>`).join("");
+  $("warns").innerHTML = (s.warnings || []).map(w => `<div class="warn" style="font-size:12.5px">▲ ${esc(w.path)}: ${esc(w.message)}</div>`).join("");
+}
+async function loadReview(view) {
+  try {
+    const r = await api(`/api/designs/${S.design}/versions/${view.n}/review`);
+    if (S.view !== view) return;
+    const e = r.erc;
+    $("ercv").className = e.errors ? "bad" : e.warnings ? "warn" : "ok";
+    $("ercv").textContent = e.errors ? `${e.errors} hata, ${e.warnings} uyarı` : e.warnings ? `temiz · ${e.warnings} uyarı` : "temiz";
+  } catch { $("ercv").textContent = "—"; }
+}
+
+/* ---------- versions */
+async function refreshVersions() { S.versions = (await api(`/api/designs/${S.design}`)).versions; listDesigns(); }
+function renderVersions() {
+  const cur = S.view?.n;
+  $("versions").innerHTML = (S.versions || []).slice().reverse().map(v => `<li class="${v.n === cur ? "cur" : ""}"><button data-n="${v.n}">v${v.n}</button>
+    <span class="src">${v.source === "architect" ? "AI" : v.source === "graph_edit" ? "grafik" : "YAML"}</span><span class="muted">${esc(v.note)}</span>
+    ${v.n !== cur ? "" : ""}</li>`).join("") || `<li class="muted">—</li>`;
+  document.querySelectorAll("#versions button[data-n]").forEach(b => b.onclick = () => openDesign(S.design, +b.dataset.n));
+  const latest = S.versions?.length ? S.versions[S.versions.length - 1].n : null;
+  if (cur && latest && cur !== latest) {
+    const li = document.createElement("li");
+    li.innerHTML = `<button id="restore">v${cur}'e dön (yeni sürüm)</button>`;
+    $("versions").prepend(li);
+    $("restore").onclick = async () => {
+      const v = await api(`/api/designs/${S.design}/versions`, {method: "POST", body: {design_yaml: S.view.yaml, note: `v${cur}'e dönüldü`}});
+      say(`v${cur}'e dönüldü → v${v.n}`, "sys"); await refreshVersions(); show(v);
+    };
+  }
+}
+
+/* ---------- yaml */
+$("showyaml").onclick = () => { if (!S.design) return; $("yamltext").value = S.view?.yaml || "name: yeni_kart\nblocks: {}\n"; $("yamlerr").textContent = ""; $("yamlbox").hidden = false; };
+$("yamlclose").onclick = () => $("yamlbox").hidden = true;
+$("yamlsave").onclick = async () => {
+  try {
+    const v = await api(`/api/designs/${S.design}/versions`, {method: "POST", body: {design_yaml: $("yamltext").value, note: "YAML düzenlemesi"}});
+    $("yamlbox").hidden = true; say(`YAML kaydedildi → v${v.n}`, "sys"); await refreshVersions(); show(v);
+  } catch (e) { $("yamlerr").textContent = errText(e); }
+};
+
+/* ---------- chat (AI architect, edit mode) */
+$("chatform").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const text = $("chatin").value.trim(); if (!text || !S.design) return;
+  say(esc(text), "me"); $("chatin").value = ""; $("send").disabled = true;
+  const wait = say("Mimar çalışıyor: blokları seçiyor, tasarımı derleyip denetliyor…", "sys");
+  try {
+    const r = await api(`/api/designs/${S.design}/chat`, {method: "POST", body: {message: text}});
+    wait.remove();
+    say(esc(r.architect.summary || "Tamamlandı.") + `\n<span class="src">${r.architect.turns} tur · ${r.architect.checks} denetim · v${r.version.n}</span>`);
+    await refreshVersions(); show(r.version);
+  } catch (e) { wait.remove(); say(e.data?.architect ? esc(e.data.architect.error || e.message) : errText(e), "sys"); }
+  $("send").disabled = !S.architect;
+};
+$("chatin").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("chatform").requestSubmit(); });
+
+boot();
+</script>
+</body>
+</html>

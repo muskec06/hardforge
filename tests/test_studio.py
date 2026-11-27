@@ -88,3 +88,14 @@ def test_chat_without_credentials(tmp_path, monkeypatch):
     _login(c)
     did = c.post("/api/designs", json={"name": "t", "design_yaml": THERMO}).json()["id"]
     assert c.post(f"/api/designs/{did}/chat", json={"message": "x"}).status_code == 503
+
+
+def test_studio_page_and_bundled_libraries(tmp_path):
+    c = TestClient(create_app(tmp_path, start_worker=False, warm=False))
+    page = c.get("/studio").text
+    assert "HardForge" in page and "/static/vendor/cytoscape-3.30.2.min.js" in page and "cdnjs" not in page
+    js = c.get("/static/vendor/svg-pan-zoom-3.6.1.min.js", headers={"Accept-Encoding": "gzip"})
+    assert js.status_code == 200 and "immutable" in js.headers["cache-control"]
+    assert js.headers.get("content-encoding") == "gzip"
+    ex = c.get("/api/examples").json()["examples"]
+    assert {e["name"] for e in ex} >= {"bm1_esp32s3_can", "thermostat"}

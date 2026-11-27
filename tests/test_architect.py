@@ -95,3 +95,7 @@ def test_packaged_example_matches_the_repo_example():
     """The system prompt's example ships inside the package; keep it equal to examples/."""
     from hardforge.agent.architect import _example
     assert _example() == open("examples/bm1_esp32s3_can/design/bm1.design.yaml").read() != ""
+
+    import pathlib
+    pkg = pathlib.Path("hardforge/library/examples/thermostat.design.yaml").read_text()
+    assert pkg == open("examples/thermostat/design/thermostat.design.yaml").read()

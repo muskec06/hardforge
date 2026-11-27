@@ -195,5 +195,12 @@ Faz sırası A (CI/lisans/README/Mimar gerçek API) → B (Stüdyo v1) + C ilk d
   katalogdaki 17 sembol kütüphanesi + 31 footprint'i açılışta yükler, 7 s → ilk önizleme 4.3 s yerine 0.38–0.48 s), inceleme
   (ERC + hesaplar + pin atamaları + akımlar), Mimar düzenleme kipi (Architect.run(request, base=yaml)). API: /api/designs…
   (bkz. STUDIO.md); /chat 503 anahtarsız. tests/test_studio.py.
+- Stüdyo arayüzü (/studio, static/studio.html, derleme adımı yok): giriş, tasarımlar + örnekten başla (/api/examples:
+  paket içi bm1 + thermostat), sohbet (Mimar düzenleme kipi; anahtarsızsa kapalı ve gerekçeli), şema (inline SVG +
+  svg-pan-zoom), blok grafiği (Cytoscape; tasarım sırasıyla ızgara; iki uçlu sinyal = etiketli kenar, çok uçlu = ağ düğümü,
+  güç/toprak rayları düğüm ipucunda), seçili blok parametre düzenleme / kaldırma, paletten blok ekleme (port→ağ formu),
+  inceleme (parça/ağ/ERC/pin/akım/hesaplar/uyarılar), sürümler (geri dön = yeni sürüm), YAML düzenleme, indir (KiCad/PDF/BOM).
+  Kütüphaneler pakete gömülü (static/vendor, MIT/BSD-2, NOTICE), /static uzun önbellek; GZip ara katmanı. Playwright ölçümü
+  (sıcak sunucu): örnekten açılış 0.3–1.1 s, şema 0.2–0.65 s, grafik düzenlemesi → yeni sürüm ~0.2 s.
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) konnektör/röle/buton height_mm verisi (datasheet'ten); diff pair bağlaşık rota; termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.
