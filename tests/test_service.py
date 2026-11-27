@@ -142,3 +142,16 @@ def test_studio_board_job_linked_to_a_version(tmp_path):
     other.post("/api/login", json={"email": "z@z.co", "password": "longenough"})
     assert other.get(f"/api/designs/{did}/boards").status_code == 404
     assert other.get(f"/api/jobs/{boards[0]['job']}").status_code == 404
+
+
+def test_restart_requeues_queued_and_fails_interrupted_jobs(tmp_path):
+    from hardforge.service.app import JobStore
+    st = JobStore(tmp_path)
+    q = st.create(GOOD, {"route": False})
+    r = st.create(GOOD, {"route": False})
+    r["status"] = "running"
+    st.write(r)
+    c = TestClient(create_app(tmp_path, runner=fake_runner, auth=False, warm=False))
+    assert _wait(c, q["id"])["status"] == "done"
+    j = c.get(f"/api/jobs/{r['id']}").json()
+    assert j["status"] == "failed" and "restarted" in j["error"]

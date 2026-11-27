@@ -9,6 +9,8 @@ docker build -t hardforge --build-arg WITH_3D=0 .    # modelsiz: STEP'te parça 
 docker run -d -p 8080:8080 -v hf-data:/data -e ANTHROPIC_API_KEY=... --name hardforge hardforge
 ```
 
+- `HF_WORKERS=2`: aynı anda iki kart işi (bir iş tüm çekirdekleri kullanır; ≥ 8 çekirdekli sunucuda anlamlı).
+  Sunucu yeniden başlarsa kuyruktaki işler kaldığı yerden sürer, yarıda kalanlar "başarısız" işaretlenir.
 - `/data`: işler (`jobs/`) ve hesap veritabanı (`accounts.sqlite`). Yedeklenecek tek yer.
 - `ANTHROPIC_API_KEY` verilmezse hizmet çalışır, ama doğal dil istekleri 503 döner (yalnız YAML).
 - Plan değiştirme (yönetici): `docker exec hardforge hardforge account kisi@ornek.com --root /data --plan pro`

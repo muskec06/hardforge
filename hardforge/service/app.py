@@ -102,6 +102,10 @@ class JobStore:
             tmp.write_text(json.dumps(job, ensure_ascii=False, indent=1, default=str))
             tmp.replace(p)
 
+    def unfinished(self) -> list[dict]:
+        jobs = [self.read(p.parent.name) for p in self.root.glob("*/job.json")]
+        return sorted((j for j in jobs if j and j["status"] in ("queued", "running")), key=lambda j: j["created"])
+
     def create(self, design_yaml: str, opts: dict, jid: Optional[str] = None) -> dict:
         jid = jid or uuid.uuid4().hex[:16]
         d = self.dir(jid)
@@ -113,9 +117,13 @@ class JobStore:
 
 
 class Worker(threading.Thread):
-    def __init__(self, store: JobStore, runner: Callable[[Path, Path, dict], dict]):
+    """Runs board jobs from a queue. Several workers may share one queue (HF_WORKERS); a board job
+    already uses every core (placement seeds, router variants), so more workers pay off only on
+    machines with spare cores per job."""
+    def __init__(self, store: JobStore, runner: Callable[[Path, Path, dict], dict],
+                 q: Optional[queue.Queue] = None):
         super().__init__(daemon=True)
-        self.store, self.runner, self.q = store, runner, queue.Queue()
+        self.store, self.runner, self.q = store, runner, q if q is not None else queue.Queue()
 
     def submit(self, jid: str) -> None:
         self.q.put(jid)
@@ -164,7 +172,10 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
     without it the server's own credentials are used, if any."""
     import functools
     store = JobStore(root)
-    worker = Worker(store, runner or functools.partial(_default_runner, client=architect_client))
+    import os
+    run_fn = runner or functools.partial(_default_runner, client=architect_client)
+    worker = Worker(store, run_fn)
+    pool = [worker] + [Worker(store, run_fn, worker.q) for _ in range(max(1, int(os.environ.get("HF_WORKERS", "1"))) - 1)]
     can_architect = architect_client is not None or architect_available()
     accounts = None
     if auth:
@@ -593,7 +604,14 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
     ])
     app.state.store, app.state.worker, app.state.accounts, app.state.studio = store, worker, accounts, studio
     if start_worker:
-        worker.start()
+        for job in store.unfinished():           # after a restart: queued jobs run, interrupted ones fail
+            if job["status"] == "running":
+                job.update(status="failed", error="server restarted while the job was running", finished=time.time())
+                store.write(job)
+            else:
+                worker.submit(job["id"])
+        for w in pool:
+            w.start()
     if warm:                                     # KiCad libraries into memory: first preview 4 s → 0.4 s
         threading.Thread(target=studio.warm, daemon=True).start()
     return app
