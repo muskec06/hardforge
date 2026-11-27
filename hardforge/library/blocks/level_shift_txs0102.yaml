@@ -1,0 +1,31 @@
+name: level_shift_txs0102
+title: 2 bit seviye dönüştürücü (TXS0102, ör. 3.3 V ↔ 5 V I2C)
+description: >
+  Çift yönlü, otomatik yön algılamalı; I2C ve açık-drenaj hatlarla uyumlu (dahili 10k pull-up'lar
+  her iki yanda). VCCA düşük taraf (1.65–3.6 V), VCCB yüksek taraf (2.3–5.5 V), VCCA ≤ VCCB.
+  OE 10k ile VCCA'ya (her zaman açık). Her besleme 100 nF.
+ports:
+  VCCA: power_in
+  VCCB: power_in
+  GND: ground
+  A1: signal
+  A2: signal
+  B1: signal
+  B2: signal
+parts:
+  U: {part: TXS0102DCU}
+  C_A: {part: C, value: 100nF}
+  C_B: {part: C, value: 100nF}
+  R_OE: {part: R, value: 10k}
+nets:
+  VCCA: [U.VCCA, C_A.1, R_OE.1]
+  VCCB: [U.VCCB, C_B.1]
+  GND: [U.GND, C_A.2, C_B.2]
+  OE: [U.OE, R_OE.2]
+  A1: [U.A1]
+  A2: [U.A2]
+  B1: [U.B1]
+  B2: [U.B2]
+placement:
+  - {rule: near, part: C_A, to: U.VCCA, max_mm: 2}
+  - {rule: near, part: C_B, to: U.VCCB, max_mm: 2}

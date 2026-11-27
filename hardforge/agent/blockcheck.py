@@ -18,6 +18,7 @@ curated library passes:
 from __future__ import annotations
 
 import copy
+import re
 import tempfile
 from pathlib import Path
 from typing import Optional
@@ -91,13 +92,16 @@ def _check_block(block_yaml, parts_yaml, erc, lib) -> dict:
     if errs:
         return _report(checks, blk, new_parts)
 
-    # 4) decoupling on power inputs
-    caps = {pr.ref for pr in [p for n in cd.board.nets.values() for p in n.nodes] if pr.ref.startswith("C")}
+    # 4) decoupling: an IC supply pin on a power_in port's net needs a capacitor in the block
+    from hardforge.core.model import PinType
     for port, d in blk.ports.items():
         if d.type != "power_in":
             continue
         net = cd.board.nets.get(port)
-        has = net is not None and any(p.ref in caps for p in net.nodes)
+        if net is None or not any(p.type == PinType.POWER_IN and not p.ref.startswith(("C", "R", "D", "J"))
+                                  for p in net.nodes):
+            continue                                  # pass-through supply (switch, load, pull-up only)
+        has = any(p.ref.startswith("C") for p in net.nodes)
         checks.append(_check(f"decoupling {port}", has, "kondansatör var" if has else
                              "bu güç girişinde blok içinde kondansatör yok", severity="warning"))
 
@@ -113,11 +117,11 @@ def _check_block(block_yaml, parts_yaml, erc, lib) -> dict:
 
     # 6) ERC on the harness schematic
     if erc:
-        checks.append(_erc(cd))
+        checks.append(_erc(cd, set(blk.ports)))
     return _report(checks, blk, new_parts)
 
 
-def _erc(cd) -> dict:
+def _erc(cd, ports: set = frozenset()) -> dict:
     from hardforge.eda import kicad_cli
     if not kicad_cli.available():
         return _check("erc", True, "kicad-cli yok: atlandı", severity="ok")
@@ -133,7 +137,18 @@ def _erc(cd) -> dict:
         if not out.exists():
             return _check("erc", False, "ERC çalışmadı")
         viol = [v for s in json.loads(out.read_text()).get("sheets", []) for v in s.get("violations", [])]
-    errs = [v for v in viol if v.get("severity") == "error"]
+    pin_net = {(p.ref, p.pin): n for n, net in cd.board.nets.items() for p in net.nodes}
+
+    def external(v) -> bool:
+        """'not driven' on a port's net: in a real design another block drives it."""
+        if "not driven" not in (v.get("description") or ""):
+            return False
+        for it in v.get("items", []):
+            m = re.match(r"Symbol (\S+) Pin (\S+)", it.get("description", ""))
+            if m and pin_net.get((m.group(1), m.group(2))) in ports:
+                return True
+        return False
+    errs = [v for v in viol if v.get("severity") == "error" and not external(v)]
     detail = "; ".join(f"{v.get('description')} ({', '.join(i.get('description', '') for i in v.get('items', [])[:2])})"
                        for v in errs[:4])
     return _check("erc", not errs, detail or f"0 hata, {len(viol)} uyarı")

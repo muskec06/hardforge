@@ -62,3 +62,23 @@ def mosfet_lowside(i_load: float, rds_on: float, vgs: float, vgs_th_max: float =
     if tj > 115:
         warn.append(f"MOSFET junction ≈ {tj:.0f} °C at {fmt_value(i_load, 'A')} — add copper or a larger FET")
     return {"p_fet": p, "tj": tj, "warnings": warn}
+
+
+def charger_prog(i_chg: float, k: float = 1000.0, series: str = "E24") -> dict:
+    """MCP73831 PROG resistor: I_REG (mA) = 1000 V / R_PROG (kΩ), rounded up (never above the target)."""
+    ideal = k / (i_chg * 1000) * 1000          # Ω
+    r = snap(ideal, series, "up")
+    i = k / (r / 1000) / 1000
+    warn = [] if 0.015 <= i <= 0.5 else [f"charge current {fmt_value(i, 'A')} outside 15–500 mA"]
+    return {"r_prog": r, "r_prog_ideal": ideal, "i_chg_actual": i, "warnings": warn}
+
+
+def drv_ilim(i_trip: float, k: float = 64e3, series: str = "E24") -> dict:
+    """DRV8871 current limit: I_TRIP (A) = 64 kΩ·A / R_ILIM, rounded up (trip at or below target)."""
+    ideal = k / i_trip
+    r = snap(ideal, series, "up")
+    i = k / r
+    warn = [] if i <= 3.6 else [f"trip current {i:.2f} A exceeds the 3.6 A peak rating"]
+    if r < 15e3:
+        warn.append("R_ILIM below 15 kΩ is outside the datasheet's recommended range")
+    return {"r_ilim": r, "r_ilim_ideal": ideal, "i_trip_actual": i, "warnings": warn}

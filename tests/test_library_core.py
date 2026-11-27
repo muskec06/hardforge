@@ -46,7 +46,7 @@ def test_opto_input_splits_power():
 EXAMPLES = Path(__file__).parents[1] / "hardforge" / "library" / "examples"
 
 
-@pytest.mark.parametrize("name", ["gateway", "rp2040_logger"])
+@pytest.mark.parametrize("name", ["gateway", "rp2040_logger", "esp32c3_tracker"])
 def test_flagship_examples_compile_clean(name):
     cd = compile_design(EXAMPLES / f"{name}.design.yaml")
     assert [str(i) for i in cd.issues] == []
@@ -71,9 +71,24 @@ def test_rp2040_same_name_pins_all_connected():
 
 
 @pytest.mark.parametrize("path", [DATA / "core_wave1.design.yaml", EXAMPLES / "gateway.design.yaml",
-                                  EXAMPLES / "rp2040_logger.design.yaml"])
+                                  EXAMPLES / "rp2040_logger.design.yaml", EXAMPLES / "esp32c3_tracker.design.yaml"])
 def test_block_placement_rules_are_valid(path):
     from hardforge.place import spec as pspec
     cd = compile_design(path)
     errors = [f.message for f in pspec.validate(pspec.build_spec(cd), cd) if f.severity == "error"]
     assert errors == []
+
+
+def test_wave2_calcs():
+    r = calc.run("charger.prog", {"i_chg": 0.5})
+    assert r["r_prog"] == 2000 and r["i_chg_actual"] == pytest.approx(0.5)
+    r = calc.run("drv.ilim", {"i_trip": 2})
+    assert r["r_ilim"] == 33000 and r["i_trip_actual"] <= 2
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", sorted(p.stem for p in (EXAMPLES.parent / "blocks").glob("*.yaml")))
+def test_every_block_passes_the_gate_with_erc(name):
+    from hardforge.agent.blockcheck import check_block
+    r = check_block((EXAMPLES.parent / "blocks" / f"{name}.yaml").read_text())
+    assert r["ok"] and r["warnings"] == 0, [c for c in r["checks"] if not c["ok"]]

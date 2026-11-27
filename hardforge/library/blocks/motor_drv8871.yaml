@@ -1,0 +1,48 @@
+name: motor_drv8871
+title: Fırçalı DC motor sürücü (DRV8871, 6.5–45 V, akım sınırlı)
+description: >
+  TI DRV8871 H-köprüsü; IN1/IN2 PWM ile ileri/geri/fren. Akım sınırı I_TRIP = 64 kΩ·A / R_ILIM.
+  VM'de 100 nF + 2× 10 µF/50 V seramik + elektrolitik toplu kondansatör (datasheet: VM'de ≥ 47 µF
+  toplu). Alt ped GND'ye termal vialarla. IN1/IN2 dahili pull-down'lı (MCU resetinde motor durur).
+params:
+  i_trip: {default: 2, doc: "akım sınırı (A), ≤ 3.6"}
+  r_ilim: {default: auto}
+  vm_max: {default: 24, doc: "motor besleme gerilimi (V)"}
+  c_bulk: {default: 47uF/50V}
+calc:
+  - fn: drv.ilim
+    args: {i_trip: "{i_trip}"}
+    set: {r_ilim: r_ilim}
+    doc: "R_ILIM = 64 kΩ·A / I_TRIP (yukarı yuvarlanır: sınır hedefin altında kalır)"
+ports:
+  VM: power_in
+  GND: ground
+  IN1: signal
+  IN2: signal
+  OUT1: power_out
+  OUT2: power_out
+parts:
+  U: {part: DRV8871DDA}
+  C_HF: {part: C, value: 100nF/50V}
+  C_VM1: {part: C_1206, value: 10uF/50V}
+  C_VM2: {part: C_1206, value: 10uF/50V}
+  C_BULK: {part: C_Elec_8x10, value: "{c_bulk}"}
+  R_ILIM: {part: R, value: "{r_ilim}"}
+nets:
+  VM: [U.VM, C_HF.1, C_VM1.1, C_VM2.1, C_BULK.1]
+  GND: [U.GND, C_HF.2, C_VM1.2, C_VM2.2, C_BULK.2, R_ILIM.2]
+  ILIM: [U.ILIM, R_ILIM.1]
+  IN1: [U.IN1]
+  IN2: [U.IN2]
+  OUT1: [U.OUT1]
+  OUT2: [U.OUT2]
+currents:
+  VM: "{i_trip}"
+  OUT1: "{i_trip}"
+  OUT2: "{i_trip}"
+placement:
+  - {rule: near, part: C_HF, to: U.VM, max_mm: 2}
+  - {rule: near, part: C_VM1, to: U.VM, max_mm: 4}
+  - {rule: near, part: R_ILIM, to: U.ILIM, max_mm: 4}
+  - {rule: thermal, part: U}
+  - {rule: noisy, parts: [U], net: OUT1}

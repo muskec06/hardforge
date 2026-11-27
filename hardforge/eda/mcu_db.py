@@ -144,7 +144,17 @@ RP2040 = McuInfo(
     renode_platform="platforms/cpus/rp2040.repl", wokwi_board="board-pi-pico", flash_kb=16384, ram_kb=264,
 )
 
-MCUS = [STM32F103, STM32G431, RP2040, ESP32S3, ESP32, NRF52840]
+_C3_GPIO = [*range(0, 11), 18, 19, 20, 21]
+ESP32C3 = McuInfo(
+    family="ESP32-C3", match=("ESP32-C3",), core="riscv32-imc",
+    power_pins=("3V3",), ground_pins=("GND",),
+    alt={**{f"IO{n}": ["GPIO", "I2C", "UART", "SPI", "PWM", "TWAI"] for n in _C3_GPIO if n not in (18, 19, 20, 21)},
+         "IO18": ["GPIO", "USB_DN"], "IO19": ["GPIO", "USB_DP"],
+         "IO20/RXD": ["GPIO", "UART0_RX"], "IO21/TXD": ["GPIO", "UART0_TX"]},
+    flash_kb=4096, ram_kb=400, gpio_matrix=True,
+)
+
+MCUS = [STM32F103, STM32G431, RP2040, ESP32S3, ESP32C3, ESP32, NRF52840]
 
 
 def find_mcu(comp: Component) -> Optional[McuInfo]:

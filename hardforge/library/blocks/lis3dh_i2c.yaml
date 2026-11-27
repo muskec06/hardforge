@@ -1,0 +1,36 @@
+name: lis3dh_i2c
+title: LIS3DH 3 eksen ivmeölçer (I2C)
+description: >
+  CS VDD_IO'ya (I2C kipi). SDO/SA0 adres, 0 Ω seçim direnciyle: GND 0x18, VDD 0x19 (montajda değiştirilebilir). VDD 100 nF + 10 µF, VDD_IO 100 nF
+  (datasheet). INT1/INT2 port; ADC1–3 yardımcı analog girişleri GND'ye.
+params:
+  addr: {default: GND, choices: [GND, VDD]}
+  pullups: {default: false, type: bool}
+  r_pullup: {default: 4.7k}
+ports:
+  VDD: power_in
+  GND: ground
+  SCL: signal
+  SDA: signal
+  INT1: {type: signal, optional: true, if_unbound: no_connect}
+  INT2: {type: signal, optional: true, if_unbound: no_connect}
+parts:
+  U: {part: LIS3DH}
+  C_VDD: {part: C, value: 100nF}
+  C_BULK: {part: C_0805, value: 10uF}
+  C_IO: {part: C, value: 100nF}
+  R_ADDR: {part: R, value: "0"}
+  R_SCL: {part: R, value: "{r_pullup}", when: "{pullups}"}
+  R_SDA: {part: R, value: "{r_pullup}", when: "{pullups}"}
+nets:
+  VDD: [U.VDD, U.VDD_IO, U.CS, C_VDD.1, C_BULK.1, C_IO.1, R_SCL.1, R_SDA.1]
+  GND: [U.GND, U.ADC1, U.ADC2, U.ADC3, C_VDD.2, C_BULK.2, C_IO.2]
+  SCL: [U.SPC, R_SCL.2]
+  SDA: [U.SDI, R_SDA.2]
+  INT1: [U.INT1]
+  INT2: [U.INT2]
+  SA0: [U.SDO, R_ADDR.1]
+  "{addr}": [R_ADDR.2]
+placement:
+  - {rule: near, part: C_VDD, to: U.VDD, max_mm: 2}
+  - {rule: near, part: C_IO, to: U.VDD_IO, max_mm: 2}

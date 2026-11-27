@@ -1,0 +1,24 @@
+# Pilli ESP32-C3 hareket/ortam kaydedici — USB-C şarj, Li-Po, ivmeölçer, nem/sıcaklık.
+name: esp32c3_tracker
+description: >
+  Li-Po pille çalışan ESP32-C3 (Wi-Fi/BLE) kaydedici. USB-C'den şarj (MCP73831, 200 mA) ve doğrudan
+  USB-JTAG/CDC programlama; pil 3.0–4.2 V'tan AP2112K ile 3.3 V (düşüm ~0.25 V: pil ≈ 3.55 V altında 3.3 V hattı
+  düşer, yazılım pil gerilimini izler). LIS3DH ivmeölçer (uyandırma kesmesi), SHT31 nem/sıcaklık, durum LED'i.
+board:
+  size: [50, 30]
+blocks:
+  usb:     {block: usb_c_device,           ports: {VBUS: VBUS, GND: GND}}
+  charger: {block: liion_charger_mcp73831, params: {i_chg: 0.2}, ports: {VIN: VBUS, VBAT: VBAT, GND: GND}}
+  bat:     {block: conn_power_2pin,        ports: {VIN: VBAT, GND: GND}}
+  ldo:     {block: ldo_ap2112k,            params: {vin_max: 4.2, iout: 300mA}, ports: {VIN: VBAT, VOUT: +3V3, GND: GND}}
+  mcu:     {block: esp32c3_module,         ports: {VDD: +3V3, GND: GND}}
+  accel:   {block: lis3dh_i2c,             params: {pullups: true}, ports: {VDD: +3V3, GND: GND}}
+  rh:      {block: sht31_i2c,              params: {pullups: false}, ports: {VDD: +3V3, GND: GND}}
+  led:     {block: status_led,             ports: {GND: GND}}
+connections:
+  USB_DP:  [usb.DP, mcu.IO19]
+  USB_DN:  [usb.DN, mcu.IO18]
+  I2C_SDA: [mcu.IO4, accel.SDA, rh.SDA]
+  I2C_SCL: [mcu.IO5, accel.SCL, rh.SCL]
+  ACC_INT: [mcu.IO3, accel.INT1]
+  LED:     [mcu.IO10, led.CTRL]

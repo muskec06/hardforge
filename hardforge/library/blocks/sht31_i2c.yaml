@@ -1,0 +1,33 @@
+name: sht31_i2c
+title: SHT31 nem / sıcaklık sensörü (I2C)
+description: >
+  Sensirion SHT31-DIS: ADDR GND = 0x44, VDD = 0x45. nRESET 10k ile VDD'ye (datasheet önerisi);
+  R pini (7) ve alt ped VSS'ye. VDD'de 100 nF. ALERT isteğe bağlı port. Isı kaynaklarından uzak ve
+  kart kesiğiyle ısıl ayrım önerilir.
+params:
+  addr: {default: GND, choices: [GND, VDD], doc: "ADDR: GND = 0x44, VDD = 0x45"}
+  pullups: {default: true, type: bool}
+  r_pullup: {default: 4.7k}
+ports:
+  VDD: power_in
+  GND: ground
+  SCL: signal
+  SDA: signal
+  ALERT: {type: signal, optional: true, if_unbound: no_connect}
+parts:
+  U: {part: SHT31-DIS}
+  C_DEC: {part: C, value: 100nF}
+  R_RST: {part: R, value: 10k}
+  R_SCL: {part: R, value: "{r_pullup}", when: "{pullups}"}
+  R_SDA: {part: R, value: "{r_pullup}", when: "{pullups}"}
+nets:
+  VDD: [U.VDD, C_DEC.1, R_RST.1, R_SCL.1, R_SDA.1]
+  GND: [U.VSS, U.R, C_DEC.2]
+  RST: [U.nRESET, R_RST.2]
+  SCL: [U.SCL, R_SCL.2]
+  SDA: [U.SDA, R_SDA.2]
+  ALERT: [U.ALERT]
+  "{addr}": [U.ADDR]
+placement:
+  - {rule: near, part: C_DEC, to: U.VDD, max_mm: 2}
+  - {rule: thermal_isolate, part: U, from_rule: heat_sources, min_mm: 10}

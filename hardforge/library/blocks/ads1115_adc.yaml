@@ -1,0 +1,44 @@
+name: ads1115_adc
+title: ADS1115 16 bit 4 kanallı ADC (I2C)
+description: >
+  ADDR ile adres: GND 0x48, VDD 0x49, SDA 0x4A, SCL 0x4B. VDD 100 nF (datasheet). Her girişte
+  1k + 100 nF RC süzgeç (örnekleme gürültüsünü ve ESD akımını sınırlar). ALERT/RDY açık drenaj,
+  10k pull-up ile. Girişler GND − 0.3 V … VDD + 0.3 V aralığında kalmalı.
+params:
+  addr: {default: GND, choices: [GND, VDD, SDA, SCL]}
+  filter: {default: true, type: bool, doc: "girişlerde 1k + 100 nF RC süzgeç"}
+  pullups: {default: false, type: bool}
+  r_pullup: {default: 4.7k}
+ports:
+  VDD: power_in
+  GND: ground
+  SCL: signal
+  SDA: signal
+  AIN0: signal
+  AIN1: {type: signal, optional: true, if_unbound: no_connect}
+  AIN2: {type: signal, optional: true, if_unbound: no_connect}
+  AIN3: {type: signal, optional: true, if_unbound: no_connect}
+  ALERT: {type: signal, optional: true, if_unbound: no_connect}
+parts:
+  U: {part: ADS1115IDGS}
+  C_DEC: {part: C, value: 100nF}
+  R_AL: {part: R, value: 10k}
+  R_F0: {part: R, value: 1k, when: "{filter}"}
+  C_F0: {part: C, value: 100nF, when: "{filter}"}
+  R_SCL: {part: R, value: "{r_pullup}", when: "{pullups}"}
+  R_SDA: {part: R, value: "{r_pullup}", when: "{pullups}"}
+nets:
+  VDD: [U.VDD, C_DEC.1, R_AL.1, R_SCL.1, R_SDA.1]
+  GND: [U.GND, C_DEC.2, C_F0.2]
+  SCL: [U.SCL, R_SCL.2]
+  SDA: [U.SDA, R_SDA.2]
+  AIN0: [R_F0.1]
+  A0_F: [R_F0.2, C_F0.1, U.AIN0]
+  AIN1: [U.AIN1]
+  AIN2: [U.AIN2]
+  AIN3: [U.AIN3]
+  ALERT: [U.ALERT/RDY, R_AL.2]
+  "{addr}": [U.ADDR]
+placement:
+  - {rule: near, part: C_DEC, to: U.VDD, max_mm: 2}
+  - {rule: near, part: C_F0, to: U.AIN0, max_mm: 3}

@@ -1,0 +1,44 @@
+name: liion_charger_mcp73831
+title: Tek hücre Li-ion/Li-Po şarj (MCP73831, ≤ 500 mA) + durum LED'i
+description: >
+  USB 5 V'tan doğrusal şarj, 4.20 V sonlandırma. VDD ve VBAT'ta 4.7 µF (datasheet). PROG direnci
+  I_REG (mA) = 1000 / R_PROG (kΩ). STAT: şarj sırasında düşük → kırmızı LED yanar. Isıl: (VDD − VBAT) × I;
+  500 mA'de SOT-23-5 ısınır (θJA 230 K/W); entegre ısıl regülasyonla akımı kendisi düşürür, kart bakırı önerilir.
+params:
+  i_chg: {default: 0.2, doc: "şarj akımı (A), 15–500 mA"}
+  r_prog: {default: auto, doc: "auto → i_chg'den"}
+calc:
+  - fn: charger.prog
+    args: {i_chg: "{i_chg}"}
+    set: {r_prog: r_prog}
+    doc: "R_PROG = 1000 V / I_REG"
+  - fn: ldo.thermal
+    args: {vin_max: 5.25, vout: 3.5, iout: "{i_chg}", theta_ja: 230, t_amb: 30}
+    doc: "en kötü (boş hücre 3.5 V) ısıl yük"
+ports:
+  VIN: power_in
+  VBAT: power_out
+  GND: ground
+  STAT: {type: signal, optional: true, if_unbound: no_connect}
+parts:
+  U: {part: MCP73831-2-OT}
+  C_IN: {part: C_0805, value: 4.7uF}
+  C_BAT: {part: C_0805, value: 4.7uF}
+  R_PROG: {part: R, value: "{r_prog}"}
+  R_LED: {part: R, value: "470"}
+  D_CHG: {part: LED}
+nets:
+  VIN: [U.V_DD, C_IN.1, R_LED.1]
+  VBAT: [U.V_BAT, C_BAT.1]
+  GND: [U.V_SS, C_IN.2, C_BAT.2, R_PROG.2]
+  PROG: [U.PROG, R_PROG.1]
+  LED_A: [R_LED.2, D_CHG.A]
+  STAT: [U.STAT, D_CHG.K]
+currents:
+  VIN: "{i_chg}"
+  VBAT: "{i_chg}"
+placement:
+  - {rule: near, part: C_IN, to: U.V_DD, max_mm: 3}
+  - {rule: near, part: C_BAT, to: U.V_BAT, max_mm: 3}
+  - {rule: near, part: R_PROG, to: U.PROG, max_mm: 4}
+  - {rule: thermal, part: U}
