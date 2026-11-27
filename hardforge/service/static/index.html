@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HardForge</title>
 <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js">refreshMe();
+fetch("/api/health").then(r => r.json()).then(h => {
+  if (!h.architect) { $("req").disabled = true; $("reqnote").textContent = "AI Mimar bu sunucuda henüz etkin değil (API anahtarı yok) — şimdilik tasarım YAML'ı gönderin."; }
+});
 </script>
 <style>
 :root{--bg:#f3f5f1;--card:#fff;--ink:#18231d;--muted:#5b6a61;--rule:#d5ddd6;--accent:#b0622a;--ok:#1d7a46;--warn:#9a6400;--bad:#a3302a}
@@ -47,7 +50,10 @@ pre{margin:0;white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace}
     <ul id="joblist"></ul>
   </section>
   <section class="card" id="new" hidden>
-    <label for="yaml"><b>Tasarım (YAML)</b> — blok + bağlantı; koordinat yok</label>
+    <label for="req"><b>İstek</b> — ne yapmak istediğinizi yazın; AI Mimar tasarımı çıkarır</label>
+    <textarea id="req" style="min-height:90px;font-family:inherit" placeholder="Örn: 12 V araç aküsünden beslenen ESP32-S3 CAN düğümü, USB-C ile programlanabilsin…"></textarea>
+    <span id="reqnote" class="status"></span>
+    <label for="yaml"><b>ya da Tasarım (YAML)</b> — blok + bağlantı; koordinat yok</label>
     <textarea id="yaml" spellcheck="false" placeholder="name: ornek&#10;blocks:&#10;  ..."></textarea>
     <div class="row">
       <label><input type="checkbox" id="route" checked> Rota + üretim + CAD paketi (birkaç dakika)</label>
@@ -101,7 +107,9 @@ $("go").onclick = async () => {
   $("msg").textContent = ""; $("go").disabled = true;
   try {
     const r = await fetch("/api/jobs", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({design_yaml: $("yaml").value, route: $("route").checked})});
+      body: JSON.stringify($("req").value.trim() && !$("yaml").value.trim()
+        ? {request: $("req").value, route: $("route").checked}
+        : {design_yaml: $("yaml").value, route: $("route").checked})});
     const j = await r.json();
     if (!r.ok) {
       $("msg").innerHTML = `<span class="bad">${esc(j.error)}</span>` +
@@ -109,7 +117,7 @@ $("go").onclick = async () => {
       $("go").disabled = false; return;
     }
     $("result").hidden = false; $("jid").textContent = j.id;
-    $("msg").textContent = `${j.parts} parça, ${j.nets} ağ — kuyruğa alındı`;
+    $("msg").textContent = j.parts ? `${j.parts} parça, ${j.nets} ağ — kuyruğa alındı` : "Mimar çalışıyor — kuyruğa alındı";
     poll(j.id); refreshMe();
   } catch (e) { $("msg").textContent = "Sunucuya ulaşılamadı: " + e; $("go").disabled = false; }
 };
@@ -129,6 +137,8 @@ function render(id, j) {
   const lines = [];
   if (j.error) lines.push(`<span class="bad">${esc(j.error)}</span>`);
   if (s.status) lines.push(`Durum: <b>${esc(s.status)}</b>`);
+  if (s.architect) lines.push(`Mimar: ${esc(s.architect.status)}, ${s.architect.turns} tur` +
+    (s.architect.summary ? `<pre>${esc(s.architect.summary)}</pre>` : "") + (s.architect.error ? ` — <span class="bad">${esc(s.architect.error)}</span>` : ""));
   if (s.metrics) lines.push(`İnceleme ${esc(s.metrics.review)}, rotalanabilirlik ${esc(s.metrics.routable)}`);
   if (s.routing) lines.push(`Rota: açık ${esc(s.routing.unconnected)}, DRC hata ${esc(s.routing.errors)}`);
   if (s.emc) lines.push(`EMC: ${s.emc.passed}/${s.emc.total} kontrol`);
@@ -143,6 +153,9 @@ function render(id, j) {
   $("mv").hidden = !glb; if (glb) $("mv").src = url(glb.path);
 }
 refreshMe();
+fetch("/api/health").then(r => r.json()).then(h => {
+  if (!h.architect) { $("req").disabled = true; $("reqnote").textContent = "AI Mimar bu sunucuda henüz etkin değil (API anahtarı yok) — şimdilik tasarım YAML'ı gönderin."; }
+});
 </script>
 </body>
 </html>

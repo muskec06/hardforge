@@ -92,3 +92,32 @@ def test_accounts_sessions_ownership_and_quota(tmp_path):
     c.post("/api/logout")
     assert c.get("/api/me").status_code == 401
     assert A.PLANS["free"]["route"] is False
+
+
+def test_natural_language_job_runs_the_architect(tmp_path, monkeypatch):
+    """A request job: the (scripted) architect writes the design, then the flow runs on it."""
+    from tests.test_architect import GOOD as BM1_YAML, Scripted, _call, _resp, NS
+    from hardforge.agent import place_tools
+    from hardforge.place import flow
+    seen = {}
+
+    def fake_flow(design, **kw):
+        seen["design"] = design.read_text()
+        return {"status": "ok"}
+    monkeypatch.setattr(flow, "run", fake_flow)
+    monkeypatch.setattr(place_tools, "_compact", lambda rep: dict(rep))
+    client = Scripted([_resp([_call(1, "hf_submit_design", yaml=BM1_YAML)]),
+                       _resp([NS(type="text", text="BM1 tasarlandı")], stop="end_turn")])
+    c = TestClient(create_app(tmp_path, auth=False, architect_client=client))
+    assert c.get("/api/health").json()["architect"] is True
+    j = _wait(c, c.post("/api/jobs", json={"request": "ESP32 CAN adaptörü", "route": False}).json()["id"])
+    assert j["status"] == "done" and j["summary"]["architect"]["summary"] == "BM1 tasarlandı"
+    assert "bm1_esp32s3_can" in seen["design"]
+
+
+def test_request_without_credentials_is_refused(tmp_path, monkeypatch):
+    from hardforge.service import app as A
+    monkeypatch.setattr(A, "architect_available", lambda: False)
+    c = TestClient(create_app(tmp_path, auth=False, start_worker=False))
+    r = c.post("/api/jobs", json={"request": "bir kart"})
+    assert r.status_code == 503 and "API" in r.json()["error"]

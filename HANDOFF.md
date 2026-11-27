@@ -170,5 +170,8 @@ Açık: hiyerarşik çıktı; hiyerarşisiz tasarımlarda bağlantıya göre gru
   (5 iş/ay, rota yok) / pro (100, rota) / team (1000); kota ve rota hakkı iş oluştururken; işler sahibine özel (başkasına
   404). /api/me: kullanım + projelerim. `hardforge serve [--no-auth]`, `hardforge account <e-posta> --plan pro` (yönetici).
   Sayfa: giriş/kayıt, projelerim listesi, plan kullanımı. Playwright ile denendi (kayıt → iş → liste).
+  Doğal dil işi: POST /api/jobs {"request": "..."} → işçi önce Architect (design.yaml'ı yazar) sonra flow; özet "architect"
+  (durum, tur, özet, öneriler, token). Sunucuda Anthropic kimliği yoksa 503 + sayfada istek kutusu kapalı ve gerekçeli.
+  create_app(architect_client=...) testte sahte istemci.
 Onay 3 (şema) + onay 4 (PCB yerleşimi) bekliyor. Next (öncelik): 1) LCSC numaralarını doğrulanmış kaynakla doldur (JLC parça listesi);
   2) konnektör/röle/buton height_mm verisi (datasheet'ten); diff pair bağlaşık rota; termostat rotası temiz; +3V3 dar kalan uzunluk (13 mm); 3) M1.5: `hardforge architect-eval` gerçek API ile koş, puana göre istem ayarı.

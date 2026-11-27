@@ -3,6 +3,8 @@
     hardforge serve --root /var/hardforge --port 8080
 
 POST /api/jobs                      {"design_yaml": "...", "route": true, "size": [w, h]?}
+                                    or {"request": "Türkçe istek"} — the AI architect writes the design first
+                                    (503 when the server has no Anthropic credentials)
                                     → 201 {"id", "status": "queued"}; 400 with compiler errors
 GET  /api/jobs/{id}                 → status (queued | running | done | failed), summary, file list
 GET  /api/jobs/{id}/files/{path}    → one output file (only inside the job's output directory)
@@ -37,14 +39,37 @@ from hardforge.service.accounts import Accounts, AuthError
 MAX_DESIGN_BYTES = 200_000
 
 
-def _default_runner(design: Path, out: Path, opts: dict) -> dict:
+MAX_REQUEST_CHARS = 4000
+
+
+def architect_available() -> bool:
+    """The AI architect needs Anthropic credentials on the server (never from the browser)."""
+    import os
+    try:
+        import anthropic  # noqa: F401
+    except ImportError:
+        return False
+    return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+
+
+def _default_runner(design: Path, out: Path, opts: dict, client=None) -> dict:
     from hardforge.agent.place_tools import _compact
     from hardforge.place import flow
+    architect = None
+    if opts.get("request"):                    # natural-language job: the architect writes the design first
+        from hardforge.agent.architect import Architect
+        res = Architect(design, client=client).run(opts["request"])
+        architect = {"status": res.status, "summary": res.summary, "turns": res.turns, "checks": res.checks,
+                     "proposals": res.proposals, "usage": res.usage, "error": res.error}
+        if res.status != "ok":
+            return {"status": "invalid", "stage": "architect", "architect": architect}
     rep = flow.run(design, out_dir=out, route=bool(opts.get("route", True)),
                    size=tuple(opts["size"]) if opts.get("size") else None)
     if rep.get("status") == "invalid":
-        return rep
+        return {**rep, **({"architect": architect} if architect else {})}
     out_ = _compact(rep)
+    if architect:
+        out_["architect"] = architect
     for k in ("routing", "fab", "cad", "emc"):           # keep what the result page shows
         if rep.get(k) and k not in out_:
             out_[k] = rep[k]
@@ -120,10 +145,14 @@ COOKIE = "hf_session"
 
 
 def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool = True,
-               auth: bool = True) -> Starlette:
-    """auth: accounts, sessions and plan quotas (accounts.py); False for a single local user."""
+               auth: bool = True, architect_client=None) -> Starlette:
+    """auth: accounts, sessions and plan quotas (accounts.py); False for a single local user.
+    architect_client: an Anthropic client for natural-language jobs (tests inject a scripted one);
+    without it the server's own credentials are used, if any."""
+    import functools
     store = JobStore(root)
-    worker = Worker(store, runner or _default_runner)
+    worker = Worker(store, runner or functools.partial(_default_runner, client=architect_client))
+    can_architect = architect_client is not None or architect_available()
     accounts = None
     if auth:
         accounts = Accounts(Path(root) / "accounts.sqlite")
@@ -188,7 +217,7 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         return JSONResponse({"user": u, "usage": accounts.usage(u), "jobs": jobs})
 
     async def health(request: Request):
-        return JSONResponse({"ok": True, "queued": worker.q.qsize()})
+        return JSONResponse({"ok": True, "queued": worker.q.qsize(), "architect": can_architect})
 
     async def create(request: Request):
         u, err = user_of(request)
@@ -200,15 +229,27 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
             body = await request.json()
         except Exception:
             return JSONResponse({"error": "body must be JSON"}, status_code=400)
-        text = body.get("design_yaml") if isinstance(body, dict) else None
-        if not isinstance(text, str) or not text.strip():
-            return JSONResponse({"error": "design_yaml (string) is required"}, status_code=400)
-        if len(text.encode()) > MAX_DESIGN_BYTES:
-            return JSONResponse({"error": f"design_yaml over {MAX_DESIGN_BYTES} bytes"}, status_code=413)
-        from hardforge.agent.architect import _compile      # same gate as the AI architect
-        _, rep = _compile(text)
-        if not rep["ok"]:
-            return JSONResponse({"error": "design does not compile", "errors": rep["errors"]}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "body must be a JSON object"}, status_code=400)
+        text, req = body.get("design_yaml"), body.get("request")
+        rep: dict = {}
+        if isinstance(req, str) and req.strip() and not text:
+            if not can_architect:
+                return JSONResponse({"error": "AI Mimar bu sunucuda yapılandırılmamış (API anahtarı yok); "
+                                              "tasarım YAML'ı gönderin"}, status_code=503)
+            if len(req) > MAX_REQUEST_CHARS:
+                return JSONResponse({"error": f"request over {MAX_REQUEST_CHARS} characters"}, status_code=413)
+            text = ""
+        else:
+            req = None
+            if not isinstance(text, str) or not text.strip():
+                return JSONResponse({"error": "design_yaml or request (string) is required"}, status_code=400)
+            if len(text.encode()) > MAX_DESIGN_BYTES:
+                return JSONResponse({"error": f"design_yaml over {MAX_DESIGN_BYTES} bytes"}, status_code=413)
+            from hardforge.agent.architect import _compile      # same gate as the AI architect
+            _, rep = _compile(text)
+            if not rep["ok"]:
+                return JSONResponse({"error": "design does not compile", "errors": rep["errors"]}, status_code=400)
         size = body.get("size")
         if size is not None and not (isinstance(size, list) and len(size) == 2
                                      and all(isinstance(v, (int, float)) and 5 <= v <= 500 for v in size)):
@@ -218,11 +259,11 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         if accounts is not None:
             import yaml
             try:
-                name = str((yaml.safe_load(text) or {}).get("name", ""))[:80]
+                name = req.strip()[:60] if req else str((yaml.safe_load(text) or {}).get("name", ""))[:80]
                 accounts.reserve_job(u, jid, name, route)
             except AuthError as e:
                 return JSONResponse({"error": str(e)}, status_code=e.status)
-        job = store.create(text, {"route": route, "size": size}, jid=jid)
+        job = store.create(text, {"route": route, "size": size, **({"request": req} if req else {})}, jid=jid)
         worker.submit(job["id"])
         return JSONResponse({"id": job["id"], "status": job["status"],
                              "parts": rep.get("parts"), "nets": rep.get("nets")}, status_code=201)
