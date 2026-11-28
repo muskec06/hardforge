@@ -174,7 +174,9 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
           critical: Optional[list[str]] = None, pour_net: str = "GND", passes: int = 20,
           timeout: int = 240, pour_rounds: int = 3, rip_rounds: int = 2, rip_radius: float = 2.5,
           work: Optional[Path] = None, fanout: bool = True, widths: Optional[dict] = None,
-          pairs: Optional[list[dict]] = None, heat: Optional[list[dict]] = None) -> dict:
+          pairs: Optional[list[dict]] = None, heat: Optional[list[dict]] = None, crystal: str = "full") -> dict:
+    """crystal: track-only keep-out under crystals (pcbops.crystal_rects): "full" (far layer + pad gaps),
+    "far" (far layer only) or "off"."""
     if not available():
         return {"ok": False, "error": f"Freerouting not available (java + {DEFAULT_JAR} or ${JAR_ENV}); "
                                       f"download: {JAR_URL}"}
@@ -201,7 +203,7 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
         ses.unlink(missing_ok=True)
         prep = stage_pcb(name + "_in")
         info = _ops("prepare", **{"in": str(src), "out": str(prep), "dsn": str(dsn), "keepouts": keepouts or [],
-                                  "pour_net": pour_net, "critical": crit or [],
+                                  "pour_net": pour_net, "critical": crit or [], "crystal": crystal,
                                   "edge_clearance": float(fab.get("rules", {}).get("min_copper_edge_clearance", 0.3)),
                                   "route_width": float(fab.get("netclasses", {}).get("Default", {}).get("track_width", 0.2))})
         ignore = ignore_fn(info["classes"])
@@ -372,7 +374,9 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
 GND_RESCUE_ROUNDS = 2
 
 
-VARIANTS = ({"fanout": True}, {"fanout": False})
+# The crystal keep-out stops foreign tracks under the crystal (gateway: 3 signals → 0) but can lengthen the
+# crystal's own tracks (RP2040 logger: 22.8 mm vs. ≤15 without): one variant with it, one without.
+VARIANTS = ({"fanout": True, "crystal": "full"}, {"fanout": False, "crystal": "off"})
 
 
 # optional second wave (escalate=ESCALATION), run only when the first leaves open connections or

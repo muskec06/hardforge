@@ -138,13 +138,13 @@ def _neckdown(dsn: str, b, min_width: float, clearance: float = 0.2, route_width
 XTAL_FP = re.compile(r"Crystal|XTAL|Resonator", re.I)
 
 
-def crystal_rects(b, clearance=0.2):
+def crystal_rects(b, clearance=0.2, only=None):
     """Copper areas under a crystal where no foreign track may run (EMC CRYSTAL): the whole courtyard on
     the far layer, and on the crystal's own layer the gap between its pads (the pads themselves and the
     tracks leaving them stay reachable). Returns [(layer, x0, y0, x1, y1)] in mm."""
     out = []
     for f in b.GetFootprints():
-        if not XTAL_FP.search(f.GetFPID().GetLibItemName().wx_str()):
+        if not XTAL_FP.search(f.GetFPID().GetLibItemName().wx_str()) or (only and f.GetReference() != only):
             continue
         side = f.GetLayer()
         cy = f.GetCourtyard(pcbnew.B_CrtYd if side == pcbnew.B_Cu else pcbnew.F_CrtYd)
@@ -166,9 +166,10 @@ def crystal_rects(b, clearance=0.2):
     return out
 
 
-def _crystal_keepouts(b):
+def _crystal_keepouts(b, own_layer=True):
     """Track-only rule areas: the ground pour and stitching vias still go under the crystal."""
-    for layer, x0, y0, x1, y1 in crystal_rects(b):
+    rects = crystal_rects(b)
+    for layer, x0, y0, x1, y1 in (rects if own_layer else rects[:1]):
         z = pcbnew.ZONE(b)
         z.SetIsRuleArea(True)
         z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(False); z.SetDoNotAllowCopperPour(False)
@@ -183,8 +184,9 @@ def prepare(a):
     b = pcbnew.LoadBoard(a["in"])
     if not any(z.GetZoneName() in ("antenna_keepout", "edge_keepout") for z in b.Zones()):
         _keepouts(b, a.get("keepouts") or [])
-        if a.get("crystal", True):
-            _crystal_keepouts(b)
+        mode = a.get("crystal", "full")
+        if mode in ("full", "far"):
+            _crystal_keepouts(b, own_layer=mode == "full")
         e = float(a.get("edge_clearance", 0.3)) + 0.05     # Freerouting only keeps the class clearance
         if e > 0:
             bb = b.GetBoardEdgesBoundingBox()
@@ -527,6 +529,27 @@ def pour(a):
                     continue
                 v, _ = try_via(x, y, rings=near)
                 fenced += v is not None
+            # a blocked fence point leaves a ~2×fence gap: try more spots inside every gap over 1.6×fence
+            ux, uy = (x1 - x0) / L, (y1 - y0) / L
+            for _ in range(3):
+                pos = sorted([0.0, L] + [
+                    (pcbnew.ToMM(t.GetPosition().x) - x0) * ux + (pcbnew.ToMM(t.GetPosition().y) - y0) * uy
+                    for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T and t.GetNetCode() == net.GetNetCode()
+                    and abs((pcbnew.ToMM(t.GetPosition().x) - x0) * uy - (pcbnew.ToMM(t.GetPosition().y) - y0) * ux) <= 3.0 - ins])   # emc EDGE_BAND_MM
+                gaps = [(a_, b_) for a_, b_ in zip(pos, pos[1:]) if b_ - a_ > 1.6 * fence]
+                added = 0
+                for a_, b_ in gaps:
+                    for f in (0.5, 0.35, 0.65, 0.2, 0.8):
+                        d = a_ + (b_ - a_) * f
+                        x, y = x0 + ux * d, y0 + uy * d
+                        if not _pour_here(b, net, x, y):
+                            continue
+                        v, _ = try_via(x, y, rings=near)
+                        if v is not None:
+                            fenced += 1; added += 1
+                            break
+                if not added:
+                    break
     _fill(b)
     conn = b.GetConnectivity()
     after = conn.GetUnconnectedCount(True)

@@ -10,7 +10,7 @@ on small 2-layer boards. They are design guidance, not a compliance test: certif
   EDGE_STITCH   ground vias along the board edge no further apart than STITCH_MM
   EDGE_SIGNAL   critical signals keep EDGE_MM from the board edge (fringing fields radiate at the edge)
   CRYSTAL       crystal nets stay short (≤ XTAL_MM of track) and no other signal runs under the crystal
-                (its courtyard, either layer): stray coupling pulls the frequency and radiates the clock;
+                (its courtyard on the far layer, between its pads on its own layer): stray coupling pulls the frequency and radiates the clock;
                 prevented at routing by track-only rule areas (pcbops.crystal_rects)
   HV_CLEARANCE  copper of a high-voltage net (relay contacts, mains terminals) keeps its clearance from all
                 other copper, ground pour included (pads of one footprint excepted: the part's own spacing)
@@ -152,18 +152,21 @@ def run(a: dict) -> dict:
                 checks.append({"code": "EDGE_SIGNAL", "net": net, "ok": False, "edge_mm": round(d, 2),
                                "at": [round(x, 1), round(y, 1)]})
                 break
-    # CRYSTAL
+    # CRYSTAL: "under" = the courtyard on the far layer, the gaps between the pads on the crystal's own layer
+    from hardforge.route.pcbops import crystal_rects
     for f in fps:
         if not re.search(r"Crystal|XTAL|Resonator", f.GetFPID().GetLibItemName().wx_str(), re.I):
             continue
         nets = {p.GetNetCode() for p in f.Pads() if p.GetNetCode() > 0 and p.GetNetCode() != gcode}
         length = sum(_mm(t.GetLength()) for t in b.GetTracks()
                      if t.Type() == pcbnew.PCB_TRACE_T and t.GetNetCode() in nets)
-        box = f.GetCourtyard(pcbnew.F_CrtYd).BBox() if f.GetCourtyard(pcbnew.F_CrtYd).OutlineCount() \
-            else f.GetBoundingBox(False)
+        areas = [(layer, pcbnew.SHAPE_RECT(pcbnew.VECTOR2I(pcbnew.FromMM(x0), pcbnew.FromMM(y0)),
+                                           pcbnew.FromMM(x1 - x0), pcbnew.FromMM(y1 - y0)))
+                 for layer, x0, y0, x1, y1 in crystal_rects(b, only=f.GetReference(), clearance=0.0)]
         under = sorted({t.GetNetname().lstrip("/") for t in b.GetTracks()
                         if t.Type() == pcbnew.PCB_TRACE_T and t.GetNetCode() not in nets | {gcode}
-                        and t.GetEffectiveShape(t.GetLayer()).Collide(pcbnew.SHAPE_RECT(box), 0)})
+                        and any(t.GetLayer() == layer and t.GetEffectiveShape(layer).Collide(r, 0)
+                                for layer, r in areas)})
         checks.append({"code": "CRYSTAL", "part": f.GetReference(), "track_mm": round(length, 1),
                        "limit_mm": XTAL_MM, "signals_under": under, "ok": length <= XTAL_MM and not under})
 
