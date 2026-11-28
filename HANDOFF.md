@@ -1,3 +1,29 @@
+# HardForge — devir notu
+
+## ▶ YENİ OTURUM BURADAN BAŞLAR (28 Kasım 2026 itibarıyla)
+Okuma sırası: bu bölüm → docs/ROADMAP.md (durum + "Kalan") → docs/STUDIO.md → aşağıdaki oturum notları (ayrıntı/tarihçe).
+Kurulum (konteyner geçici; her yeni oturumda):
+  add-apt-repository -y ppa:kicad/kicad-9.0-releases && apt-get install -y --no-install-recommends kicad kicad-symbols kicad-footprints librsvg2-bin
+  apt-get install -y --no-install-recommends kicad-packages3d openjdk-21-jre xvfb   # 3D/STEP, Freerouting
+  mkdir -p ~/.config/kicad/9.0 && cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/9.0/
+  pip install -e .[dev,server,ai] && hardforge route-install
+  Hızlı test: python -m pytest -q -m "not slow"   (~3 dk) · Rota: tests/test_route.py (~5 dk) · Yavaş: -m slow
+Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
+  docker/ca/*.crt commit etme; YAML'ı yamlio ile oku (NO/NC tuzağı).
+Durum özeti:
+  - Kütüphane 42 blok (Faz C dalga 1–3), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
+  - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
+    (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
+  - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.
+  - 4 katman (jlcpcb_4layer: In1 GND düzlemi). gateway örneği 4K: 1–2 açık, DRC 0, EMC 11/11; analog_datalogger 3 açık, DRC 0.
+Sıradaki işler (öncelik):
+  1) Yerleşim: STM32G431'de NRST izi OSC_OUT ile kristal arasından geçiyor → kristal OSC pinlerinin dışa bakan tarafına (yön farkında
+     yerleşim kuralı); "≤3 mm" denemesi kötüleştirdi (aşağıda). Yoğun kartlarda kalan 1–3 açık bağlantı.
+  2) Gerçek API ile: architect-eval (evals/architect_cases.yaml, 8 vaka), Blok Ustası (W5500, MAX31865), gerçek tanıtım videosu
+     (tools/video, --rehearsal olmadan).
+  3) Kullanıcıdan beklenen: ANTHROPIC_API_KEY (ortam sırrı), GitHub billing (CI), LCSC numaraları, barındırma/fiyat kararları.
+
+## Oturum notları (eskiden yeniye)
 Session uses runbrief
 Goal: HardForge — heyvector.co benzeri, doğal dilden KiCad ŞEMA + üretime uygun PCB YERLEŞİMİ. Adım adım; her adımda şema/PCB görünümü göster + onay al. Kullanıcı Türkçe yazıyor. İlerleme commit'lerle (ileride birkaç repoya bölünebilir).
 Plan: docs/ROADMAP.md + Claude Docs "HardForge — Proje Planı" https://claude.ai/artifact/JstDrGrDmkC9eWAcBLUctE (her adımda güncelle).
