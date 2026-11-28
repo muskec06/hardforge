@@ -4,8 +4,8 @@ Rule-of-thumb checks that catch the layout mistakes behind most radiated-emissio
 on small 2-layer boards. They are design guidance, not a compliance test: certification needs a lab.
 
   RETURN_PATH   a critical signal (differential pairs, clocks, crystal, switch node) must have ground
-                (not measured within PIN_MM of the net's own through-hole pads: a connector pin's antipad)
                 copper on the other layer under it; reports the share and the longest stretch without
+                (not measured within PIN_MM of the net's own through-hole pads: a connector pin's antipad)
   ESD_DISTANCE  every connector pin that has an ESD/TVS part on its net must reach that part's pad
                 within ESD_MM (straight line): a long stub radiates the discharge into the board
   EDGE_STITCH   ground vias along the board edge no further apart than STITCH_MM
