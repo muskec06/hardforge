@@ -4,6 +4,7 @@ Rule-of-thumb checks that catch the layout mistakes behind most radiated-emissio
 on small 2-layer boards. They are design guidance, not a compliance test: certification needs a lab.
 
   RETURN_PATH   a critical signal (differential pairs, clocks, crystal, switch node) must have ground
+                (not measured within PIN_MM of the net's own through-hole pads: a connector pin's antipad)
                 copper on the other layer under it; reports the share and the longest stretch without
   ESD_DISTANCE  every connector pin that has an ESD/TVS part on its net must reach that part's pad
                 within ESD_MM (straight line): a long stub radiates the discharge into the board
@@ -31,6 +32,7 @@ STITCH_MM = 10.0
 EDGE_MM = 1.0
 EDGE_BAND_MM = 3.0
 XTAL_MM = 15.0
+PIN_MM = 0.6            # around a net's own through-hole pad (antipad) RETURN_PATH is not measured
 GAP_MM = 1.0            # a stretch without reference plane longer than this fails RETURN_PATH
 PROTECTION = re.compile(r"USBLC6|NUP2105|SMAJ|SMBJ|SMCJ|PESD|TPD\d|ESD|PRTR5V|SP05|TVS", re.I)
 
@@ -68,6 +70,13 @@ def run(a: dict) -> dict:
         done.add(n.GetNetCode())
         net = n.GetNetname().lstrip("/")
         total = bare = longest = run_ = 0.0
+        # the track entering its own through-hole pad (a connector pin) crosses the pad's antipad:
+        # no plane is possible there, so those samples are not counted
+        own_th = [p for p in b.GetPads() if p.GetNetCode() == n.GetNetCode() and p.GetDrillSizeX() > 0]
+
+        def at_own_pin(x, y) -> bool:
+            pt = pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y))
+            return any(p.HitTest(pt, pcbnew.FromMM(PIN_MM)) for p in own_th)
         for t in b.GetTracks():
             if t.Type() != pcbnew.PCB_TRACE_T or t.GetNetCode() != n.GetNetCode():
                 continue
@@ -76,6 +85,8 @@ def run(a: dict) -> dict:
             for i in range(k):
                 f = (i + 0.5) / k
                 x, y = _mm(s.x) + f * (_mm(e.x) - _mm(s.x)), _mm(s.y) + f * (_mm(e.y) - _mm(s.y))
+                if own_th and at_own_pin(x, y):
+                    continue
                 total += L / k
                 if ground_under(x, y, t.GetLayer()):
                     run_ = 0.0
