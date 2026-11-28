@@ -1,0 +1,39 @@
+# Reference design for the analog_datalogger Architect eval case (evals/architect_cases.yaml).
+name: analog_datalogger
+description: 24 V panoda iki 4-20 mA girişli, RTC'li, RS-232'li, Hall akım ölçümlü kayıt cihazı (STM32G431).
+board:
+  layers: 4
+blocks:
+  pwr_in:  {block: conn_power_2pin, ports: {VIN: VIN_24V, GND: GND}}
+  prot:    {block: input_protection_auto, params: {fuse: 1A, tvs: SMAJ33A}, ports: {VIN: VIN_24V, VOUT: +24V, GND: GND}}
+  buck:    {block: buck_lmr36510, params: {vin_min: 18, vin_max: 32, iout: 0.6}, ports: {VIN: +24V, VOUT: +3V3, GND: GND}}
+  mcu:     {block: stm32g431_min, ports: {VDD: +3V3, GND: GND}}
+  ai1:     {block: current_loop_4_20ma, ports: {GND: GND}}
+  ai2:     {block: current_loop_4_20ma, ports: {GND: GND}}
+  ai_term: {block: terminal_3pin_lv, ports: {P3: +24V}}
+  rtc:     {block: rtc_ds3231m, params: {pullups: true}, ports: {VCC: +3V3, GND: GND}}
+  rs232:   {block: rs232_max3232, ports: {VCC: +3V3, GND: GND}}
+  com:     {block: terminal_3pin_lv, ports: {P3: GND}}
+  hall:    {block: current_hall_acs722, params: {i_max: 4}, ports: {VCC: +3V3, GND: GND}}
+  mot:     {block: terminal_3pin_lv, ports: {P3: GND}}
+  dbg:     {block: header_uart_swd, ports: {GND: GND}}
+connections:
+  AI1_IN:   [ai1.IN, ai_term.P1]
+  AI2_IN:   [ai2.IN, ai_term.P2]
+  AI1:      [ai1.AIN, mcu.@ADC12_IN1]
+  AI2:      [ai2.AIN, mcu.@ADC12_IN2]
+  I_MOT:    [hall.VOUT, mcu.@ADC1_IN15]
+  MOT_IN:   [hall.IP_IN, mot.P1]
+  MOT_OUT:  [hall.IP_OUT, mot.P2]
+  I2C_SCL:  [mcu.@I2C1_SCL, rtc.SCL]
+  I2C_SDA:  [mcu.@I2C1_SDA, rtc.SDA]
+  RTC_INT:  [rtc.INT, mcu.PB1]
+  COM_TX:   [mcu.@USART3_TX, rs232.TXD]
+  COM_RX:   [mcu.@USART3_RX, rs232.RXD]
+  RS232_TX: [rs232.RS_TX, com.P1]
+  RS232_RX: [rs232.RS_RX, com.P2]
+  DBG_TX:   [mcu.@USART1_TX, dbg.RX]
+  DBG_RX:   [mcu.@USART1_RX, dbg.TX]
+  NRST:     [mcu.NRST, dbg.NRST]
+  SWDIO:    [mcu.@SWDIO, dbg.SWDIO]
+  SWCLK:    [mcu.@SWCLK, dbg.SWCLK]

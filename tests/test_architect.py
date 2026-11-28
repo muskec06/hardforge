@@ -92,6 +92,9 @@ def test_eval_scores_a_scripted_run(tmp_path):
     for cid, ex in (("industrial_gateway", "gateway"), ("rp2040_logger", "rp2040_logger")):
         ref = open(f"hardforge/library/examples/{ex}.design.yaml").read()
         assert [r["check"] for r in evals.check(ref, cases[cid]["expect"], []) if not r["ok"]] == [], cid
+    ref = open("tests/data/analog_datalogger.design.yaml").read()
+    assert [r["check"] for r in evals.check(ref, cases["analog_datalogger"]["expect"], []) if not r["ok"]] == []
+    assert not evals.check(ref.replace("layers: 4", "layers: 2"), cases["analog_datalogger"]["expect"], [])[-1]["ok"]
 
 
 def test_packaged_example_matches_the_repo_example():

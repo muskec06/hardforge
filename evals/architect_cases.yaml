@@ -60,3 +60,12 @@ cases:
     expect:
       blocks: [mounting_hole_m3, stm32f103c8_min, tmp102_i2c]
       count: {mounting_hole_m3: 4}
+  - id: analog_datalogger
+    request: >
+      24V panoda çalışan analog kayıt cihazı: iki adet 4-20 mA sensör girişi, pil yedekli saat,
+      eski SCADA için RS-232 portu, motor hattı akımını (en fazla 4 A) izole ölçen Hall sensörü. STM32G4 kullan,
+      kart 4 katman olsun.
+    expect:
+      blocks: [stm32g431_min, current_loop_4_20ma, rtc_ds3231m, rs232_max3232, current_hall_acs722, buck_lmr36510]
+      count: {current_loop_4_20ma: 2}
+      board: {layers: 4}

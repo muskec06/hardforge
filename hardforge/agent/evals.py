@@ -59,6 +59,9 @@ def check(design_text: Optional[str], expect: dict, proposals: list[str]) -> lis
         for k, v in ps.items():
             ok = any(_same(g.get(k, ""), v) for g in got)
             out.append({"check": f"{t}.{k} = {v}", "ok": ok, "detail": [g.get(k) for g in got]})
+    for k, v in (expect.get("board") or {}).items():
+        got = (data.get("board") or {}).get(k)
+        out.append({"check": f"board.{k} = {v}", "ok": got == v, "detail": got})
     if "nets_min" in expect and cd is not None and rep["ok"]:
         n = len(cd.board.nets)
         out.append({"check": f"≥{expect['nets_min']} nets", "ok": n >= expect["nets_min"], "detail": n})
