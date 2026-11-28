@@ -540,7 +540,7 @@ $("layers").onchange = () => S.view && edit([{op: "set_board", layers: +$("layer
 
 /* ---------- library browser */
 const CATS = [["Mikrodenetleyici", /(_min|_module)$/], ["Güç", /buck|ldo|charger|protection|power/],
-  ["Haberleşme", /can|rs485|rs232|usb|uart|level/], ["Algılayıcı ve ölçüm", /bme|sht|lis3|tmp1|ina2|ads1|crystal|eeprom|loop|rtc/],
+  ["Haberleşme", /can|rs485|rs232|usb|uart|level/], ["Algılayıcı ve ölçüm", /bme|sht|lis3|tmp1|ina2|ads1|crystal|eeprom|loop|rtc|hall/],
   ["Sürücü ve gösterge", /mosfet|relay|motor|led|opto/], ["Bağlantı ve mekanik", /terminal|conn|header|obd|hole/]];
 function renderLib() {
   const q = $("libq").value.trim().toLowerCase();

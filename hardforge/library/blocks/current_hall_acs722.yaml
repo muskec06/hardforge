@@ -1,0 +1,36 @@
+name: current_hall_acs722
+title: Hall etkili akım ölçümü ±5 A (ACS722, 3.3 V)
+description: >
+  Ölçülen akım IP+ → IP− arasındaki 0.65 mΩ'luk bakır yoldan geçer; devreye seri girer, kayıp 5 A'de
+  ~16 mW. Çıkış VCC/2 ± 264 mV/A (3.3 V'ta 0.33…2.97 V, iki yönlü), doğrudan 3.3 V ADC'ye. BW_SEL:
+  GND → 80 kHz, VCC → 20 kHz (daha az gürültü). Çıkışta 1k + 1 nF süzgeç (veri sayfasının en büyük
+  yük kapasitesinin altında). Yalıtım yalnız işlevseldir: SOIC-8 sürünme mesafesi şebeke için yetmez,
+  60 V DC'ye kadar kullanın. Akım yolu izleri geniş tutulur (currents:).
+params:
+  i_max: {default: 5, doc: "yoldan geçen en yüksek akım (A), ≤ 5"}
+  bw: {default: GND, choices: [GND, VCC], doc: "GND = 80 kHz, VCC = 20 kHz"}
+ports:
+  VCC: power_in
+  GND: ground
+  IP_IN: passive
+  IP_OUT: passive
+  VOUT: signal
+parts:
+  U: {part: ACS722LLCTR-05AB}
+  C_VCC: {part: C, value: 100nF}
+  R_F: {part: R, value: 1k}
+  C_F: {part: C, value: 1nF}
+nets:
+  VCC: [U.VCC, C_VCC.1]
+  GND: [U.GND, C_VCC.2, C_F.2]
+  IP_IN: [U.IP+]
+  IP_OUT: [U.IP-]
+  VIOUT: [U.VIOUT, R_F.1]
+  VOUT: [R_F.2, C_F.1]
+  "{bw}": [U.BW_SEL]
+currents:
+  IP_IN: "{i_max}"
+  IP_OUT: "{i_max}"
+placement:
+  - {rule: near, part: C_VCC, to: U.VCC, max_mm: 2}
+  - {rule: near, part: R_F, to: U.VIOUT, max_mm: 3}

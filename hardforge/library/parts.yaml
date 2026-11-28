@@ -534,3 +534,11 @@ CR2032_Holder:
   mpn: "3034"
   description: CR2032 SMD pil yuvası (Keystone 3034)
   pins: ["1 + passive", "2 - passive"]
+
+ACS722LLCTR-05AB:
+  symbol: Sensor_Current:ACS722xLCTR-05AB
+  footprint: Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+  prefix: U
+  mpn: ACS722LLCTR-05AB-T
+  description: Hall akım sensörü ±5 A, 3.3 V, 264 mV/A, sıfır = VCC/2, 0.65 mΩ yol, işlevsel yalıtım
+  pins: ["1 IP+ passive", "2 IP+ passive", "3 IP- passive", "4 IP- passive", "5 GND power_in", "6 BW_SEL input", "7 VIOUT output", "8 VCC power_in"]
