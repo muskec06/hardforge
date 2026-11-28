@@ -732,17 +732,30 @@ def widen(a):
                         "longest_narrow_mm": round(longest, 2)}
     # 2) copper straps: where the track could not be widened, a same-net zone along it (above the ground pour
     #    in priority) takes whatever room there is; its fill / length is the effective width
-    zones = [(n, s, need, L, _strap(b, s, STRAP_SPREAD * need)) for n, s, need, L in pending]
-    if zones:
+    rects = [(n, s, need, L, _strap_rect(s, STRAP_SPREAD * need)) for n, s, need, L in pending]
+    zones = {}                                  # one zone per (net, layer): overlapping zones of one priority are a DRC error
+    for k, (n, s, need, L, poly) in enumerate(rects):
+        key = (s.GetNetCode(), s.GetLayer())
+        if key not in zones:
+            zones[key] = (s, pcbnew.SHAPE_POLY_SET(poly))
+        else:
+            zones[key][1].BooleanAdd(poly)
+    prio = {code: 20 + i for i, code in enumerate(sorted({c for c, _ in zones}))}   # distinct per net
+    made = {key: _strap_zone(b, s, poly, prio[key[0]]) for key, (s, poly) in zones.items()}
+    if made:
         _fill(b)
-        changed += len(zones)
+        changed += len(made)
     kept = 0
-    for n, s, need, L, z in zones:
-        # the strap reaches STRAP_SPREAD·need/2 past each end: count the fill over the extended length
-        eff = z.GetFilledArea() / 1e12 / (L + STRAP_SPREAD * need) if z.IsFilled() else 0.0
+    for n, s, need, L, poly in rects:
+        z = made[(s.GetNetCode(), s.GetLayer())]
+        got = pcbnew.SHAPE_POLY_SET(z.GetFilledPolysList(s.GetLayer())) if z.IsFilled() else None
+        if got is not None:
+            got.BooleanIntersection(poly)
+        # the rectangle reaches STRAP_SPREAD·need/2 past each end: divide by the extended length
+        eff = (got.Area() / 1e12 / (L + STRAP_SPREAD * need)) if got is not None else 0.0
         eff = max(eff, pcbnew.ToMM(s.GetWidth()))
         r = report[n]
-        r["strap_zones"] = r.get("strap_zones", 0) + 1
+        r["strap_zones"] = len({k for k in made if b.FindNet(n) and k[0] == b.FindNet(n).GetNetCode()})
         r["strap_min_mm"] = round(min(r.get("strap_min_mm", eff), eff), 2)
         if eff + 1e-6 < need * 0.9:
             r["narrow_mm"] = round(r["narrow_mm"] + L, 2)
@@ -775,22 +788,27 @@ def _near_fine_pad(s, b, code, need, r=0.6) -> bool:
     return False
 
 
-def _strap(b, s, width):
-    """Same-net zone around a track segment: a rectangle `width` wide, ends extended by width/2."""
+def _strap_rect(s, width):
+    """A rectangle `width` wide around a track segment, ends extended by width/2 (nm polygon)."""
     import math
-    x0, y0 = pcbnew.ToMM(s.GetStart().x), pcbnew.ToMM(s.GetStart().y)
-    x1, y1 = pcbnew.ToMM(s.GetEnd().x), pcbnew.ToMM(s.GetEnd().y)
-    L = math.hypot(x1 - x0, y1 - y0) or 1e-6
+    x0, y0, x1, y1 = s.GetStart().x, s.GetStart().y, s.GetEnd().x, s.GetEnd().y
+    L = math.hypot(x1 - x0, y1 - y0) or 1.0
     ux, uy = (x1 - x0) / L, (y1 - y0) / L
-    h = width / 2
-    pts = [(x0 - ux * h - uy * h, y0 - uy * h + ux * h), (x1 + ux * h - uy * h, y1 + uy * h + ux * h),
-           (x1 + ux * h + uy * h, y1 + uy * h - ux * h), (x0 - ux * h + uy * h, y0 - uy * h - ux * h)]
+    h = MM(width / 2)
+    poly = pcbnew.SHAPE_POLY_SET()
+    poly.NewOutline()
+    for x, y in ((x0 - ux * h - uy * h, y0 - uy * h + ux * h), (x1 + ux * h - uy * h, y1 + uy * h + ux * h),
+                 (x1 + ux * h + uy * h, y1 + uy * h - ux * h), (x0 - ux * h + uy * h, y0 - uy * h - ux * h)):
+        poly.Append(int(x), int(y))
+    return poly
+
+
+def _strap_zone(b, s, poly, priority):
+    """Same-net copper zone over the union of a net's strap rectangles on one layer, above the ground pour."""
     z = pcbnew.ZONE(b)
     z.SetLayer(s.GetLayer()); z.SetNet(s.GetNet())
-    o = z.Outline(); o.NewOutline()
-    for x, y in pts:
-        o.Append(MM(x), MM(y))
-    z.SetAssignedPriority(1)
+    z.Outline().Append(poly)
+    z.SetAssignedPriority(priority)
     z.SetMinThickness(MM(0.2))
     z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
     z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)

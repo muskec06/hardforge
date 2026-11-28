@@ -70,7 +70,7 @@ def test_bm1_routes_without_open_connections(tmp_path):
     # (each time somewhere else), so one is tolerated; copper errors are not
     assert rt["unconnected"] <= 1, rt
     assert set(rt["violations"]) <= {"lib_footprint_mismatch", "silk_edge_clearance"}, rt["violations"]
-    assert rt["pour"][0]["vias"] > 10 and len(rt["variants"]) == 2 and not rt["router_failed"]
+    assert rt["pour"][0]["vias"] > 10 and len(rt["variants"]) == len(freeroute.VARIANTS) and not rt["router_failed"]
     d = kicad_cli.pcb_drc(tmp_path / "bm1_esp32s3_can.routed.kicad_pcb")
     assert not d["schematic_parity"] and len(d["unconnected_items"]) == rt["unconnected"]
     assert rep["cad"]["status"] != "partial"     # the KiCad project ships either way
@@ -233,7 +233,8 @@ def test_copper_strap_where_a_track_cannot_widen(tmp_path):
     def track(net, y, w, x0=5, x1=35):
         t = pcbnew.PCB_TRACK(b); t.SetLayer(pcbnew.F_Cu); t.SetWidth(MM(w)); t.SetNet(nets[net])
         t.SetStart(pcbnew.VECTOR2I(MM(x0), MM(y))); t.SetEnd(pcbnew.VECTOR2I(MM(x1), MM(y))); b.Add(t)
-    track("PWR", 15, 0.2)
+    track("PWR", 15, 0.2, 5, 20)
+    track("PWR", 15, 0.2, 20, 35)              # two segments: their straps overlap → one zone (DRC: zones_intersect)
     track("SIG", 14.4, 0.2, 8, 32)             # 0.4 mm gap above, clear of the PWR pads: no room to widen in place
     src = tmp_path / "s.kicad_pcb"
     b.Save(str(src))
@@ -241,5 +242,7 @@ def test_copper_strap_where_a_track_cannot_widen(tmp_path):
     args = {"in": str(src), "out": str(tmp_path / "w.kicad_pcb"), "widths": w, "keepouts": [], "clearance": 0.2, "edge": 0.3}
     off = freeroute._ops("widen", **args, straps=False)["nets"]["PWR"]
     on = freeroute._ops("widen", **args)["nets"]["PWR"]
-    assert off["longest_narrow_mm"] > 20 and off["strap_zones"] == 0
+    assert off["narrow_mm"] > 25 and off["strap_zones"] == 0
     assert on["strap_zones"] == 1 and on["narrow_mm"] == 0 and on["strap_min_mm"] >= 1.35
+    z = [z for z in pcbnew.LoadBoard(str(tmp_path / "w.kicad_pcb")).Zones() if z.GetZoneName() == "strap_PWR"]
+    assert len(z) == 1

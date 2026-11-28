@@ -377,6 +377,8 @@ GND_RESCUE_ROUNDS = 2
 # The crystal keep-out stops foreign tracks under the crystal (gateway: 3 signals → 0) but can lengthen the
 # crystal's own tracks (RP2040 logger: 22.8 mm vs. ≤15 without): one variant with it, one without.
 VARIANTS = ({"fanout": True, "crystal": "full"}, {"fanout": False, "crystal": "off"})
+# A third start (fanout, no crystal keep-out) was measured on 4 cores: datalogger 3 open either way, routing
+# 190 → 295 s from CPU contention; gateway best-of-3 1 open vs 1–2. Not worth the time: two variants.
 
 
 # optional second wave (escalate=ESCALATION), run only when the first leaves open connections or
