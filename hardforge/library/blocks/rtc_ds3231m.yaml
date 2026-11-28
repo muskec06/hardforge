@@ -1,0 +1,37 @@
+name: rtc_ds3231m
+title: Pil yedekli gerçek zaman saati (DS3231M, CR2032)
+description: >
+  I2C adresi 0x68. Dahili MEMS rezonatör: kristal ve yük kondansatörü yok, ±5 ppm (yılda ~2.6 dk).
+  Ana besleme kesilince CR2032'ye geçer (zaman tutma ~2 µA → yıllarca). VCC ve VBAT 100 nF.
+  nINT/SQW ve 32KHZ açık drenaj: kullanılırsa MCU iç pull-up'ı ya da harici direnç gerekir. nRST iç
+  50k ile çekili; bağlanmazsa boş kalır. I2C pull-up'ları başka blokta yoksa pullups: true.
+params:
+  pullups: {default: false, type: bool}
+  r_pullup: {default: 4.7k}
+ports:
+  VCC: power_in
+  GND: ground
+  SCL: signal
+  SDA: signal
+  INT: {type: signal, optional: true, if_unbound: no_connect}
+  CLK32K: {type: signal, optional: true, if_unbound: no_connect}
+  RST: {type: signal, optional: true, if_unbound: no_connect}
+parts:
+  U: {part: DS3231MZ}
+  C_VCC: {part: C, value: 100nF}
+  C_BAT: {part: C, value: 100nF}
+  BT: {part: CR2032_Holder, value: CR2032}
+  R_SCL: {part: R, value: "{r_pullup}", when: "{pullups}"}
+  R_SDA: {part: R, value: "{r_pullup}", when: "{pullups}"}
+nets:
+  VCC: [U.VCC, C_VCC.1, R_SCL.1, R_SDA.1]
+  GND: [U.GND, C_VCC.2, C_BAT.2, BT.2]
+  VBAT: [U.VBAT, C_BAT.1, BT.1]
+  SCL: [U.SCL, R_SCL.2]
+  SDA: [U.SDA, R_SDA.2]
+  INT: [U.nINT/SQW]
+  CLK32K: [U.32KHZ]
+  RST: [U.nRST]
+placement:
+  - {rule: near, part: C_VCC, to: U.VCC, max_mm: 2}
+  - {rule: near, part: C_BAT, to: U.VBAT, max_mm: 3}

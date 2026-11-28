@@ -518,3 +518,19 @@ MAX3232E:
   mpn: MAX3232ECSE+
   description: RS-232 sürücü/alıcı 2+2 kanal, 3.0–5.5 V, şarj pompası 4× 100 nF, ±15 kV ESD
   pins: ["1 C1+ passive", "2 VS+ power_out", "3 C1- passive", "4 C2+ passive", "5 C2- passive", "6 VS- power_out", "7 T2OUT output", "8 R2IN input", "9 R2OUT output", "10 T2IN input", "11 T1IN input", "12 R1OUT output", "13 R1IN input", "14 T1OUT output", "15 GND power_in", "16 VCC power_in"]
+
+DS3231MZ:
+  symbol: Timer_RTC:DS3231MZ
+  footprint: Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+  prefix: U
+  mpn: DS3231MZ+TRL
+  description: I2C gerçek zaman saati, dahili MEMS rezonatör ±5 ppm (−45…+85 °C), pil yedekli, 0x68
+  pins: ["1 32KHZ open_collector", "2 VCC power_in", "3 nINT/SQW open_collector", "4 nRST bidirectional", "5 GND power_in", "6 VBAT power_in", "7 SDA bidirectional", "8 SCL input"]
+
+CR2032_Holder:
+  symbol: Device:Battery_Cell
+  footprint: Battery:BatteryHolder_Keystone_3034_1x20mm
+  prefix: BT
+  mpn: "3034"
+  description: CR2032 SMD pil yuvası (Keystone 3034)
+  pins: ["1 + passive", "2 - passive"]
