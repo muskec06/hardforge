@@ -59,7 +59,7 @@ rota / EMC / üretim özeti, öneriler, indirme (CAD paketi, üretim zip, rotal�
 
 Grafik işlemleri: `add_block {id, block, params?}`, `remove_block {id}`, `set_param {id, key, value}`,
 `connect {net, endpoint}`, `disconnect {net, endpoint}`, `rename_net {from, to}`,
-`wire {id, port, net}` (portu ya da açılmış MCU pinini tek ağa taşır; `net: ""` ayırır). Her işlem derleyiciden
+`wire {id, port, net}` (portu ya da açılmış MCU pinini tek ağa taşır; `net: ""` ayırır), `set_board {layers: 2|4, size: [w,h]|null}` (Kart sekmesindeki katman seçimi; fark çıktısında `board`). Her işlem derleyiciden
 geçer; derlenmeyen işlem kümesi uygulanmaz ve hatalar döner (Mimar'ın kapısıyla aynı ilke).
 
 Fark: iki sürümün grafikleri (varsayılanlar doldurulmuş parametreler, ağ uçları) ve derlenmiş parça

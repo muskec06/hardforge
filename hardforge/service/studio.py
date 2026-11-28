@@ -101,7 +101,11 @@ def diff(text_a: str, text_b: str) -> dict:
     na, nb = {n["id"]: n for n in ga["nodes"]}, {n["id"]: n for n in gb["nodes"]}
     out = {"blocks_added": [{"id": i, "block": nb[i]["block"]} for i in nb if i not in na],
            "blocks_removed": [{"id": i, "block": na[i]["block"]} for i in na if i not in nb],
-           "params": [], "nets": [], "parts": {"added": [], "removed": [], "changed": []}}
+           "params": [], "nets": [], "parts": {"added": [], "removed": [], "changed": []}, "board": []}
+    ba, bb = ((yamlio.loads(t) or {}).get("board") or {} for t in (text_a, text_b))
+    for k in sorted(ba.keys() | bb.keys()):
+        if ba.get(k) != bb.get(k):
+            out["board"].append({"key": k, "from": ba.get(k), "to": bb.get(k)})
     for i in na.keys() & nb.keys():
         pa, pb = na[i]["params"], nb[i]["params"]
         for k in sorted(pa.keys() | pb.keys()):
@@ -126,7 +130,7 @@ def diff(text_a: str, text_b: str) -> dict:
             if (pa[k].value, pa[k].footprint) != (pb[k].value, pb[k].footprint):
                 out["parts"]["changed"].append({"ref": pb[k].ref, "block": k[0], "from": pa[k].value, "to": pb[k].value})
     out["empty"] = not (out["blocks_added"] or out["blocks_removed"] or out["params"] or out["nets"]
-                        or any(out["parts"].values()))
+                        or out["board"] or any(out["parts"].values()))
     return out
 
 
@@ -200,6 +204,29 @@ def apply_ops(text: str, ops: list[dict]) -> str:
                 blocks[bid].pop("ports", None)
             if net:
                 conns.setdefault(net, []).append(ep)
+        elif kind == "set_board":           # board intent: layers 2|4, size [w, h] (null clears it)
+            board = d.setdefault("board", {})
+            for k, v in op.items():
+                if k == "op":
+                    continue
+                if k == "layers":
+                    if v not in (2, 4):
+                        raise EditError(f"{where}: layers must be 2 or 4", status=400)
+                    board["layers"] = v
+                    if board.get("fab") in ("jlcpcb_2layer", "jlcpcb_4layer"):
+                        board["fab"] = f"jlcpcb_{v}layer"
+                elif k == "size":
+                    if v is None:
+                        board.pop("size", None)
+                    elif not (isinstance(v, list) and len(v) == 2 and all(isinstance(x, (int, float)) and 10 <= x <= 300
+                                                                         for x in v)):
+                        raise EditError(f"{where}: size is [w, h] mm (10–300)", status=400)
+                    else:
+                        board["size"] = v
+                else:
+                    raise EditError(f"{where}: unknown board key {k}", status=400)
+            if not board:
+                d.pop("board")
         elif kind == "rename_net":
             old, new = str(op.get("from", "")), str(op.get("to", ""))
             if not new or old == new:

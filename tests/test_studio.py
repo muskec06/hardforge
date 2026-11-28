@@ -42,6 +42,20 @@ def test_wire_moves_a_port_and_diff_reports_it():
     assert diff(THERMO, THERMO)["empty"]
 
 
+def test_set_board_layers_and_size():
+    import yaml
+    from hardforge.service.studio import EditError
+    y = apply_ops(THERMO, [{"op": "set_board", "layers": 4, "size": [60, 40]}])
+    b = yaml.safe_load(y)["board"]
+    assert b["layers"] == 4 and b["size"] == [60, 40]
+    d = diff(THERMO, y)
+    assert {"key": "layers", "from": None, "to": 4} in d["board"] and not d["empty"]
+    assert "size" not in (yaml.safe_load(apply_ops(y, [{"op": "set_board", "size": None}]))["board"])
+    for bad in ({"layers": 6}, {"size": [5, 5]}, {"color": "red"}):
+        with pytest.raises(EditError):
+            apply_ops(THERMO, [{"op": "set_board", **bad}])
+
+
 @needs_cli
 def test_studio_versions_edits_preview_review(tmp_path):
     c = TestClient(create_app(tmp_path, start_worker=False, warm=False))

@@ -152,7 +152,9 @@ td{padding:3px 0;vertical-align:top} td:last-child{text-align:right;font-family:
       <div id="schload"></div>
       <div id="pcb" hidden>
         <div class="pcbbar"><button class="primary" id="mkboard">Kart üret: yerleşim + rota</button>
-          <button id="mkplace">Yalnız yerleşim</button><span id="pcbstat" class="mono muted"></span></div>
+          <button id="mkplace">Yalnız yerleşim</button>
+          <select id="layers" aria-label="Bakır katman sayısı" title="Bakır katman (değiştirmek yeni sürüm oluşturur)"><option value="2">2 katman</option><option value="4">4 katman · GND düzlemi</option></select>
+          <span id="pcbstat" class="mono muted"></span></div>
         <div id="pcbbody" class="pcbbody"><div class="empty">Bu sürüm için kart yok. Yerleşim ve rota bir kaç dakika sürer; sonuç burada görünür.</div></div>
       </div>
     </div>
@@ -450,6 +452,7 @@ function diffHtml(d) {
   d.params.forEach(p => li.push(`<span class="warn">≈</span> ${esc(p.id)}.${esc(p.key)}: ${esc(String(p.from))} → <b>${esc(String(p.to))}</b>`));
   d.nets.forEach(n => li.push(`<span class="${n.status === "gone" ? "bad" : n.status === "new" ? "ok" : "warn"}">${n.status === "new" ? "+ ağ" : n.status === "gone" ? "− ağ" : "≈ ağ"}</span> ${esc(n.net)}`
     + (n.added.length ? ` <span class="ok">+${n.added.map(esc).join(", +")}</span>` : "") + (n.removed.length ? ` <span class="bad">−${n.removed.map(esc).join(", −")}</span>` : "")));
+  (d.board || []).forEach(c => li.push(`<span class="warn">≈ kart</span> ${esc(c.key)}: ${esc(String(c.from ?? "—"))} → <b>${esc(String(c.to ?? "—"))}</b>`));
   const P = d.parts;
   P.changed.forEach(c => li.push(`<span class="warn">≈ parça</span> ${esc(c.ref)} <span class="muted">(${esc(c.block)})</span>: ${esc(c.from)} → <b>${esc(c.to)}</b>`));
   if (P.added.length) li.push(`<span class="ok">+ parça</span> ${P.added.map(a => `${esc(a.ref)} ${esc(a.value)}`).join(", ")}`);
@@ -484,9 +487,11 @@ async function loadBoard(view) {
   renderBoard(view, b);
   if (b && (b.status === "queued" || b.status === "running")) S.boardTimer = setTimeout(() => S.tab === "pcb" && S.view === view && loadBoard(view), 3000);
 }
+const boardLayers = (yaml) => { const m = /^board:\s*\n(?:[ \t]+.*\n)*?[ \t]+layers:\s*(\d)/m.exec(yaml || ""); return m ? m[1] : "2"; };
 function renderBoard(view, b) {
+  $("layers").value = boardLayers(view.yaml);
   const busy = b && (b.status === "queued" || b.status === "running");
-  $("mkboard").disabled = $("mkplace").disabled = !!busy;
+  $("mkboard").disabled = $("mkplace").disabled = $("layers").disabled = !!busy;
   if (!b) { $("pcbstat").textContent = ""; $("pcbbody").innerHTML = `<div class="empty">v${view.n} için kart yok. Yerleşim ve rota birkaç dakika sürer; sonuç burada görünür.</div>`; return; }
   const secs = Math.round(((b.finished || Date.now() / 1000) - (b.started || b.created)));
   if (busy) {
@@ -531,6 +536,7 @@ async function startBoard(route, deep = false) {
 }
 $("mkboard").onclick = () => startBoard(true);
 $("mkplace").onclick = () => startBoard(false);
+$("layers").onchange = () => S.view && edit([{op: "set_board", layers: +$("layers").value}], `kart ${$("layers").value} katman`);
 
 /* ---------- library browser */
 const CATS = [["Mikrodenetleyici", /(_min|_module)$/], ["Güç", /buck|ldo|charger|protection|power/],
