@@ -4,7 +4,8 @@ its global state never touches the caller:
     python -m hardforge.route.pcbops <op> <json-args>
 
 ops:
-  prepare  in, out, dsn, keepouts, pour_net, critical   copper keep-outs, Specctra DSN export
+  prepare  in, out, dsn, keepouts, pour_net, critical   copper keep-outs (antenna, edge band, track-only areas
+                                                         under crystals), Specctra DSN export
                                                          (pour net -> class HF_POUR, critical -> HF_CRIT)
   import   in, out, ses                                   apply a Freerouting session
   pour     in, out, net, keepouts, fab, targets, stitch  GND pour on both layers, vias for the
@@ -134,10 +135,56 @@ def _neckdown(dsn: str, b, min_width: float, clearance: float = 0.2, route_width
     return out
 
 
+XTAL_FP = re.compile(r"Crystal|XTAL|Resonator", re.I)
+
+
+def crystal_rects(b, clearance=0.2):
+    """Copper areas under a crystal where no foreign track may run (EMC CRYSTAL): the whole courtyard on
+    the far layer, and on the crystal's own layer the gap between its pads (the pads themselves and the
+    tracks leaving them stay reachable). Returns [(layer, x0, y0, x1, y1)] in mm."""
+    out = []
+    for f in b.GetFootprints():
+        if not XTAL_FP.search(f.GetFPID().GetLibItemName().wx_str()):
+            continue
+        side = f.GetLayer()
+        cy = f.GetCourtyard(pcbnew.B_CrtYd if side == pcbnew.B_Cu else pcbnew.F_CrtYd)
+        bb = cy.BBox() if cy.OutlineCount() else f.GetBoundingBox(False)
+        X0, Y0, X1, Y1 = (pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom()))
+        cx, cy_ = pcbnew.ToMM(f.GetPosition().x), pcbnew.ToMM(f.GetPosition().y)
+        pads = []
+        for p in f.Pads():
+            r = p.GetBoundingBox()
+            pads.append(tuple(pcbnew.ToMM(v) for v in (r.GetLeft(), r.GetTop(), r.GetRight(), r.GetBottom())))
+        far = pcbnew.F_Cu if side == pcbnew.B_Cu else pcbnew.B_Cu
+        out.append((far, X0, Y0, X1, Y1))
+        left, right = [q[2] for q in pads if q[2] < cx], [q[0] for q in pads if q[0] > cx]
+        top, bottom = [q[3] for q in pads if q[3] < cy_], [q[1] for q in pads if q[1] > cy_]
+        if left and right and min(right) - max(left) > 2 * clearance + 0.05:      # strip between the columns
+            out.append((side, max(left) + clearance, Y0, min(right) - clearance, Y1))
+        if top and bottom and min(bottom) - max(top) > 2 * clearance + 0.05:      # strip between the rows
+            out.append((side, X0, max(top) + clearance, X1, min(bottom) - clearance))
+    return out
+
+
+def _crystal_keepouts(b):
+    """Track-only rule areas: the ground pour and stitching vias still go under the crystal."""
+    for layer, x0, y0, x1, y1 in crystal_rects(b):
+        z = pcbnew.ZONE(b)
+        z.SetIsRuleArea(True)
+        z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(False); z.SetDoNotAllowCopperPour(False)
+        z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
+        z.SetLayer(layer)
+        z.SetZoneName("crystal_keepout")
+        _rect_outline(z.Outline(), x0, y0, x1, y1)
+        b.Add(z)
+
+
 def prepare(a):
     b = pcbnew.LoadBoard(a["in"])
     if not any(z.GetZoneName() in ("antenna_keepout", "edge_keepout") for z in b.Zones()):
         _keepouts(b, a.get("keepouts") or [])
+        if a.get("crystal", True):
+            _crystal_keepouts(b)
         e = float(a.get("edge_clearance", 0.3)) + 0.05     # Freerouting only keeps the class clearance
         if e > 0:
             bb = b.GetBoardEdgesBoundingBox()

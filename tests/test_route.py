@@ -191,3 +191,20 @@ def test_crystal_check(tmp_path):
     write_pcb(cd, pcb)
     c = [x for x in emc.check(pcb, [])["checks"] if x["code"] == "CRYSTAL"]
     assert len(c) == 1 and c[0]["part"].startswith("Y") and c[0]["ok"]              # no tracks yet
+
+
+def test_crystal_keepout_rule_areas(tmp_path):
+    """Track-only rule areas under the crystal: courtyard on the far layer, pad gaps on its own layer."""
+    import yaml
+    from hardforge.circuit.compiler import Design, compile_design
+    from hardforge.eda.kicad_pcb import write_pcb
+    d = yaml.safe_load(open("examples/thermostat/design/thermostat.design.yaml").read())
+    d["blocks"]["xtal"] = {"block": "crystal_hse", "ports": {"GND": "GND"}}
+    d["connections"].update({"HSE_IN": ["mcu.PD0", "xtal.XIN"], "HSE_OUT": ["mcu.PD1", "xtal.XOUT"]})
+    pcb = tmp_path / "x.kicad_pcb"
+    write_pcb(compile_design(Design(**d)), pcb)
+    rects = pcbops.crystal_rects(pcbnew.LoadBoard(str(pcb)))
+    assert rects and rects[0][0] == pcbnew.B_Cu and len(rects) >= 2
+    dsn = tmp_path / "x.dsn"
+    freeroute._ops("prepare", **{"in": str(pcb), "out": str(tmp_path / "p.kicad_pcb"), "dsn": str(dsn), "keepouts": []})
+    assert dsn.read_text().count("wire_keepout") == len(rects)

@@ -10,7 +10,8 @@ on small 2-layer boards. They are design guidance, not a compliance test: certif
   EDGE_STITCH   ground vias along the board edge no further apart than STITCH_MM
   EDGE_SIGNAL   critical signals keep EDGE_MM from the board edge (fringing fields radiate at the edge)
   CRYSTAL       crystal nets stay short (≤ XTAL_MM of track) and no other signal runs under the crystal
-                (its courtyard, either layer): stray coupling pulls the frequency and radiates the clock
+                (its courtyard, either layer): stray coupling pulls the frequency and radiates the clock;
+                prevented at routing by track-only rule areas (pcbops.crystal_rects)
   HV_CLEARANCE  copper of a high-voltage net (relay contacts, mains terminals) keeps its clearance from all
                 other copper, ground pour included (pads of one footprint excepted: the part's own spacing)
 
