@@ -4,6 +4,8 @@ description: >
   24 V DC beslemeli STM32G431 tabanlı CAN FD / RS-485 (Modbus RTU) ağ geçidi. 2 izole dijital giriş
   (PLC seviyesi), 2 MOSFET çıkış (valf/röle), çıkış hattında akım ölçümü (INA219), ayar saklama
   EEPROM'u, ortam sensörü (BME280), durum LED'leri, SWD + UART hata ayıklama.
+board:
+  layers: 4          # 86 parça / 78×46 mm: 2 katmanda 4–6 açık bağlantı + EMC 7/11; 4 katmanda 2 açık, EMC 11/11
 blocks:
   pwr_in:  {block: conn_power_2pin,      ports: {VIN: VIN_24V, GND: GND}}
   prot:    {block: input_protection_auto, params: {fuse: 1A, tvs: SMAJ33A}, ports: {VIN: VIN_24V, VOUT: +24V, GND: GND}}

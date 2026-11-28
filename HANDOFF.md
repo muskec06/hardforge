@@ -223,3 +223,14 @@ OTURUM 27 Kasım (Faz B tamam, C ilk iki dalga, D başlangıcı):
   (/chat?stream=1 NDJSON), Kart sekmesi (/versions/{n}/board → iş; PCB SVG, GLB 3D (model-viewer gömülü), bulgular, indirme).
   İşçi havuzu HF_WORKERS; yeniden başlatmada kuyruk sürer. YAML 1.1 tuzağı (NO/NC → false) yamlio ile kapatıldı.
 - W5500 Ethernet bilerek eklenmedi (analog uç ağı datasheet'ten doğrulanmalı → Blok Ustası ile).
+OTURUM 28 Kasım (rota/EMC + 4 katman):
+- Kristal altı: iz-yasak kural alanları (pcbops.crystal_rects: komşu katmanda courtyard, kendi katmanında ped arası; döküm
+  ve via serbest). route_best iki varyant: (fanout, kristal yasaklı) / (fanout yok, yasak yok) — yasak kristalin kendi izini
+  uzatabiliyor (RP2040 22.8 mm), en az açık bağlantılı seçilir. EMC CRYSTAL aynı geometriyle ölçer.
+- Kenar çiti: engellenen noktanın bıraktığı >1.6×5 mm boşluklara ikinci geçiş (EMC şeridindeki vialar sayılır).
+- RETURN_PATH: ağın kendi THT pedinin antipad'i (konnektör pini) ölçülmez (PIN_MM 0.6).
+- DSN açıklık payı (CLEARANCE_MARGIN) kapalı: 5 µm BM1'de 3/3 koşuda 3 açık bıraktı.
+- 4 katman: library/fab/jlcpcb_4layer.yaml (In1.Cu GND düzlemi 'power' katmanı → Freerouting rota koymaz; In2.Cu sinyal +
+  GND döküm). board.layers: 4 profili kendisi seçer. Gerber g1/g2, kart PDF iç katmanlar, EMC referansı komşu katman.
+  Ölçüm: rp2040_logger 4K EMC 13/13, 2 açık; gateway 4K EMC 11/11, 2 açık, DRC 0 (2K: 4–6 açık, 7–9/11). gateway örneği 4 katman.
+  Eksik: ızgara rota kontrolü (route/grid.py) hâlâ 2 katman varsayar (4K'da kötümser); yerleşim motoru katman sayısını bilmez.

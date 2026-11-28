@@ -28,8 +28,8 @@ MAX_TURNS = 24
 
 SYSTEM = """You design electronics boards for HardForge from a user's request.
 
-A design is YAML with: name (snake_case), description, board (optional: size [w, h] mm, fab,
-edges {instance: top|right|bottom|left}), blocks {instance_id: {block, params?, ports?}} and
+A design is YAML with: name (snake_case), description, board (optional: size [w, h] mm, layers 2|4,
+fab, edges {instance: top|right|bottom|left}), blocks {instance_id: {block, params?, ports?}} and
 connections {NET_NAME: ["instance.PORT", ...]}. Ports bind a block to a net either in the block's
 `ports:` map ({PORT: NET}) or in `connections`. Blocks that expose a microcontroller's pins accept
 "instance.PIN_NAME" or "instance.@FUNCTION" (e.g. "mcu.@I2C1_SCL") as an endpoint; the compiler
