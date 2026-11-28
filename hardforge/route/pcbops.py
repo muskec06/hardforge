@@ -180,6 +180,18 @@ def _crystal_keepouts(b, own_layer=True):
         b.Add(z)
 
 
+CLEARANCE_MARGIN = 0.005   # mm: Freerouting's 45° geometry rounds; a gateway route left a 0.1975 mm gap at 0.2
+
+
+def _clearance_margin(dsn: str, mm: float) -> None:
+    """Route a hair above every class clearance so the result still passes KiCad's DRC at the exact value."""
+    if mm <= 0:
+        return
+    text = open(dsn).read()
+    text = re.sub(r"\(clearance (\d+(?:\.\d+)?)\)", lambda m: f"(clearance {float(m.group(1)) + mm * 1000:g})", text)
+    open(dsn, "w").write(text)
+
+
 def prepare(a):
     b = pcbnew.LoadBoard(a["in"])
     if not any(z.GetZoneName() in ("antenna_keepout", "edge_keepout") for z in b.Zones()):
@@ -195,6 +207,7 @@ def prepare(a):
             _keepouts(b, band, name="edge_keepout")
     b.Save(a["out"])
     ok = pcbnew.ExportSpecctraDSN(b, a["dsn"])
+    _clearance_margin(a["dsn"], float(a.get("clearance_margin", CLEARANCE_MARGIN)))
     if a.get("pour_net"):
         _split_class(a["dsn"], [a["pour_net"]], "HF_POUR")
     if a.get("critical"):
