@@ -179,6 +179,22 @@ def _xy(e, name):
     return (float(c[1]), float(c[2])) if c else None
 
 
+def arc_points(a, m, b, n: int = 16) -> list[tuple[float, float]]:
+    """Points along the arc start a → through m → end b (a straight segment if the three are collinear)."""
+    import math
+    ax, ay = a; mx, my = m; bx, by = b
+    d = 2 * (ax * (my - by) + mx * (by - ay) + bx * (ay - my))
+    if abs(d) < 1e-9:
+        return [a, b]
+    ux = ((ax * ax + ay * ay) * (my - by) + (mx * mx + my * my) * (by - ay) + (bx * bx + by * by) * (ay - my)) / d
+    uy = ((ax * ax + ay * ay) * (bx - mx) + (mx * mx + my * my) * (ax - bx) + (bx * bx + by * by) * (mx - ax)) / d
+    r = math.hypot(ax - ux, ay - uy)
+    t0, tm, t1 = (math.atan2(y - uy, x - ux) for x, y in (a, m, b))
+    ccw = (tm - t0) % (2 * math.pi) < (t1 - t0) % (2 * math.pi)       # m lies on the a→b sweep going ccw
+    sweep = (t1 - t0) % (2 * math.pi) if ccw else -((t0 - t1) % (2 * math.pi))
+    return [(ux + r * math.cos(t0 + sweep * i / n), uy + r * math.sin(t0 + sweep * i / n)) for i in range(n + 1)]
+
+
 def load_footprint(lib_id: str, root: Optional[Path] = None) -> Optional[Footprint]:
     root = root or footprint_dir()
     if root is None or ":" not in lib_id:
@@ -197,7 +213,7 @@ def load_footprint(lib_id: str, root: Optional[Path] = None) -> Optional[Footpri
                         (float(at[1]), float(at[2]), float(at[3]) if len(at) > 3 else 0.0),
                         (float(size[1]), float(size[2])), [str(x) for x in layers[1:]]))
     bb, fab, segs = None, None, []
-    for kind in ("fp_line", "fp_rect", "fp_poly", "fp_circle"):
+    for kind in ("fp_line", "fp_rect", "fp_poly", "fp_circle", "fp_arc"):
         for g in S.children(tree, kind):
             layer = S.value(g, "layer")
             if layer == "F.Fab" and kind in ("fp_line", "fp_rect", "fp_poly"):
@@ -211,6 +227,12 @@ def load_footprint(lib_id: str, root: Optional[Path] = None) -> Optional[Footpri
             if kind == "fp_poly":
                 pts = [(float(xy[1]), float(xy[2])) for xy in S.children(S.child(g, "pts") or [], "xy")]
                 for a, b in zip(pts, pts[1:] + pts[:1]):
+                    segs.append((*a, *b))
+                for xy in pts:
+                    bb = _bbox_add(bb, *xy)
+            elif kind == "fp_arc":                  # e.g. a coin-cell holder's round courtyard
+                pts = arc_points(_xy(g, "start"), _xy(g, "mid"), _xy(g, "end"))
+                for a, b in zip(pts, pts[1:]):
                     segs.append((*a, *b))
                 for xy in pts:
                     bb = _bbox_add(bb, *xy)

@@ -71,3 +71,12 @@ def test_esp32_antenna_courtyard_and_body():
 def test_usb_c_shield_is_tht():
     fp = load_footprint("Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12")
     assert fp.mount == "SMD+THT" and fp.tht_pads == {"S1"}
+
+
+def test_arc_courtyard_counts():
+    """A coin-cell holder's courtyard is mostly arcs: the box must reach their crown, not just their ends."""
+    from hardforge.eda.kicad_lib import arc_points, load_footprint
+    pts = arc_points((-1, 0), (0, 1), (1, 0))
+    assert max(y for _, y in pts) == pytest.approx(1, abs=1e-6) and pts[0] == pytest.approx((-1, 0))
+    bb = load_footprint("Battery:BatteryHolder_Keystone_3034_1x20mm").courtyard
+    assert bb[1] < -10.4 and bb[3] > 10.4
