@@ -88,3 +88,14 @@ def test_pick_prefers_less_congested_within_slack():
     mk = lambda seed, cost, rudy, legal=True: Result([], [], [], [], cost, legal, {"rudy_peak": rudy}, [], seed)
     assert pick([mk(1, 100, 2.0), mk(2, 102, 1.5), mk(3, 110, 1.0)]).seed == 2   # 3 is outside 3 %
     assert pick([mk(1, 100, 2.0), mk(2, 50, 1.0, legal=False)]).seed == 1        # legality first
+
+
+def test_facing_rule_wants_the_part_outside_the_body_in_line_with_the_pin():
+    ic = E.Geo("U", "u", "x", (-3, -3, 3, 3), [], [("6", -2.8, 0.0, 0.4, 0.3, "OSC")])
+    xt = E.Geo("Y", "y", "x", (-1, -1, 1, 1), [], [("1", 0.0, 0.0, 0.5, 0.5, "OSC")])
+    r = E.Rule("near", [1], (0, "6"), 5.0, extra={"facing": True})
+    p = E.Placer([ic, xt], [r], (40, 40))
+    pos = lambda x, y: ([20, x], [20, y], [0, 0])
+    assert p.facing_err(r, pos(15.5, 20)) == 0.0             # left of the body, in line with pin 6
+    assert p.facing_err(r, pos(15.5, 23.0)) == pytest.approx(2.0)   # left, but 2 mm below the pin line
+    assert p.facing_err(r, pos(20, 15.5)) > 0.0              # above the body: the wrong side

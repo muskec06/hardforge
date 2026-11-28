@@ -39,6 +39,7 @@ placement:
   - {rule: near, part: C_VDDA, to: U.VDDA, max_mm: 2}
   - {rule: near, part: C_NRST, to: U.PG10, max_mm: 4}
   - {rule: near, part: R_BOOT0, to: U.PB8, max_mm: 5}
-  - {rule: near, part: Y, to: U.PF0, max_mm: 5}
+  - {rule: near, part: Y, to: U.PF0, max_mm: 5, facing: true}   # in line with the OSC pins, outside the body
+  - {rule: near, part: Y, to: U.PF1, max_mm: 5, facing: true}
   - {rule: near, part: C_X1, to: Y.1, max_mm: 2}
   - {rule: near, part: C_X2, to: Y.3, max_mm: 2}

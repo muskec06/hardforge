@@ -200,7 +200,9 @@ def build_rules(compiled, geos: list[Geo], notes: list[str], spec: Optional[dict
                 continue
             label = f"{r['part']}→{tg['ref']}{'.' + str(tg['pin']) if tg.get('pin') else ''} ≤{r['dmax']:g}mm"
             rules.append(Rule("near", [idx[r["part"]]], (idx[tg["ref"]], str(tg.get("pin") or "")),
-                              float(r["dmax"]), label=label, weight=float(r.get("weight", 1.0)), source=src))
+                              float(r["dmax"]), label=label + (" facing" if r.get("facing") else ""),
+                              weight=float(r.get("weight", 1.0)), source=src,
+                              extra={"facing": True} if r.get("facing") else {}))
         elif t in ("hot_loop", "noisy"):
             ps = [idx[x] for x in r.get("parts", []) if x in idx]
             rules.append(Rule(t, ps, net=r.get("net", ""), label=f"{t} " + "/".join(r.get("parts", [])),
@@ -443,11 +445,34 @@ class Placer:
         room = {"l": a[0], "r": self.W - a[2], "t": a[1], "b": self.H - a[3]}[side]
         return max(0.0, self.ACCESS_MM - room)
 
+    def facing_err(self, r: Rule, s) -> float:
+        """`facing` near rule (a crystal on its oscillator pins): the part sits outside the target's body on
+        the side of the target pin and in line with it, so the pin's track leaves straight out and no
+        neighbouring pin's track runs between them. Error in mm: how far the part is inside the body
+        line, plus how far its span along that side misses the pin."""
+        ti, pin = r.target
+        k = next((k for k, p in enumerate(self.g[ti].pads) if p[0] == pin), None)
+        if k is None:
+            return 0.0
+        a, b = self.rect(ti, s), self.rect(r.parts[0], s)
+        pr = self.pad_rect(ti, k, s)
+        cx, cy = (pr[0] + pr[2]) / 2, (pr[1] + pr[3]) / 2
+        side = min((cx - a[0], "l"), (a[2] - cx, "r"), (cy - a[1], "t"), (a[3] - cy, "b"))[1]
+        out = {"l": max(0.0, b[2] - a[0]), "r": max(0.0, a[2] - b[0]),
+               "t": max(0.0, b[3] - a[1]), "b": max(0.0, a[3] - b[1])}[side]
+        if side in "lr":
+            miss = max(0.0, b[1] - cy, cy - b[3])
+        else:
+            miss = max(0.0, b[0] - cx, cx - b[2])
+        return out + miss
+
     def rule_cost(self, k, s):
         r = self.rules[k]
         if r.kind == "near":
             d = self.near_dist(r, s)
             ex = max(0.0, d - r.max_mm) + self.pin_access(r, s)
+            if r.extra.get("facing"):
+                ex += self.facing_err(r, s)
             return r.weight * (self.W_NEAR * ex + 0.3 * d)
         if r.kind == "hot_loop":
             cs = [self.rect(i, s) for i in r.parts]

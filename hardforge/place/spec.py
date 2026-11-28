@@ -172,6 +172,7 @@ def build_spec(compiled, size: Optional[tuple[float, float]] = None) -> dict:
                 continue
             add({"type": "near", "part": d.get("part"), "target": target,
                  "dmax": float(d.get("max_mm", 10.0 if h.rule == "edge_near" else 5.0)), "weight": 1.0,
+                 **({"facing": True} if d.get("facing") and target.get("pin") else {}),
                  "source": src, "why": f"{h.rule} {d.get('part')}→{to}"})
         elif h.rule in ("hot_loop", "ui"):
             add({"type": h.rule, "parts": list(d.get("parts", [])), "source": src})
