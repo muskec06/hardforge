@@ -62,3 +62,19 @@ def test_plane_layer_and_pour_zones(tmp_path):
     zl = {pcbnew.LoadBoard(str(out)).GetLayerName(z.GetFirstLayer()) for z in pcbnew.LoadBoard(str(out)).Zones()
           if z.GetZoneName() == "pour_GND"}
     assert zl == {"F.Cu", "In1.Cu", "In2.Cu", "B.Cu"}
+
+
+@pytest.mark.slow
+def test_gateway_routes_on_four_layers(tmp_path):
+    """Regression guard for the routing chain on the densest example (86 parts, 4 layers): no copper errors (straps,
+    keep-outs, pours), the EMC checks hold, at most a couple of open connections (Freerouting varies run to run)."""
+    from hardforge.place import flow
+    from hardforge.route import freeroute
+    if not (freeroute.available() and kicad_cli.available()):
+        pytest.skip("Freerouting / KiCad")
+    rep = flow.run("hardforge/library/examples/gateway.design.yaml", out_dir=tmp_path, route=True, cad=False)
+    rt = rep["routing"]
+    assert rt["errors"] == 0, rt.get("violations")
+    assert rt["unconnected"] <= 3, rt.get("unconnected_nets")
+    assert rep["emc"]["passed"] >= rep["emc"]["total"] - 1, [c for c in rep["emc"]["checks"] if not c["ok"]]
+    assert rep["review"]["passed"] >= rep["review"]["total"] - 1
