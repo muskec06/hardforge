@@ -62,6 +62,15 @@ def _mod_tree(lib_id: str) -> list:
     return S.parse(f.read_text(encoding="utf-8"))
 
 
+def copper_layers(fab: dict) -> list[tuple]:
+    """KiCad 9 copper layer table for the profile: F.Cu, In1..In(n-2), B.Cu. A layer the profile names in
+    `planes` is a 'power' layer (a plane of that net; KiCad's Specctra export keeps the router off it)."""
+    n = int(fab.get("layers", 2))
+    planes = fab.get("planes") or {}
+    inner = [(2 + 2 * i, f"In{i}.Cu", "power" if f"In{i}.Cu" in planes else "signal") for i in range(1, n - 1)]
+    return [_LAYERS[0], *inner, _LAYERS[1]]
+
+
 def load_fab(name: str = "jlcpcb_2layer") -> dict:
     return yamlio.load(FAB_DIR / f"{name}.yaml")
 
@@ -550,7 +559,7 @@ class PcbWriter:
 
     def _header(self) -> list:
         layers = [Sym("layers")]
-        for lay in _LAYERS:
+        for lay in copper_layers(self.fab) + _LAYERS[2:]:
             layers.append([lay[0], lay[1], Sym(lay[2]), *lay[3:]])
         th = float(self.fab.get("thickness_mm", 1.6))
         return [Sym("kicad_pcb"), [Sym("version"), KICAD_PCB_VERSION], [Sym("generator"), "hardforge"],

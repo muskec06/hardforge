@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import zipfile
 from pathlib import Path
+from hardforge.fab.export import board_layers
 
 RENDER_VIEWS = {"top": "-30,0,20", "bottom": "-30,0,20"}
 
@@ -167,7 +168,8 @@ def package(pcb: Path, sch: Path, out_dir: Path, name: str | None = None, render
     run("schematic_pdf", sch_pdf, "sch", "export", "pdf", "-o", str(sch_pdf), str(k / f"{name}.kicad_sch"))
     tmp = root / "_pdf"                    # multipage mode takes -o as a directory and names the file itself
     if run("board_pdf", tmp, "pcb", "export", "pdf", "--mode-multipage", "-l",
-           "F.Cu,B.Cu,F.Silkscreen,B.Silkscreen,F.Fab,Edge.Cuts", "--common-layers", "Edge.Cuts",
+           ",".join(["F.Cu", *[k for k in board_layers(board) if k.startswith("In")], "B.Cu",
+                     "F.Silkscreen", "B.Silkscreen", "F.Fab", "Edge.Cuts"]), "--common-layers", "Edge.Cuts",
            "-o", str(tmp), str(board)) is not None:
         got = next(iter(sorted(tmp.glob("*.pdf"))), None)
         if got:

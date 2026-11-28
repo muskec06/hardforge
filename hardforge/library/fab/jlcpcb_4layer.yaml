@@ -1,0 +1,29 @@
+# JLCPCB 4 katman, 1.6 mm FR4 (JLC04161H-7628), dış 1 oz / iç 0.5 oz. Sınırlar 2 katman profiliyle aynı
+# tutuldu (4 katmanda JLC daha incesine izin verir; pay bırakıldı).
+# Katmanlar: F.Cu sinyal · In1.Cu kesintisiz GND düzlemi (power: rota yok) · In2.Cu sinyal + GND döküm · B.Cu sinyal.
+# Kaynak: jlcpcb.com/capabilities/pcb-capabilities
+# (2026-11 itibarıyla). Sipariş öncesi güncel sayfayla karşılaştırılmalı.
+name: jlcpcb_4layer
+title: JLCPCB 4 katman standart
+layers: 4
+planes: {In1.Cu: GND}         # power katmanı: yalnız bu ağın düzlemi, sinyal rotası yok
+inner_copper_oz: 0.5
+thickness_mm: 1.6
+copper_oz: 1
+rules:                      # mm — KiCad "Board Setup > Constraints"
+  min_clearance: 0.15       # JLC en az 0.127 (5 mil)
+  min_track_width: 0.15     # JLC en az 0.127
+  min_via_diameter: 0.6     # 0.3 delik + 2×0.15 halka
+  min_through_hole_diameter: 0.3
+  min_via_annular_width: 0.15
+  min_hole_clearance: 0.25
+  min_hole_to_hole: 0.5
+  min_copper_edge_clearance: 0.3
+  min_silk_clearance: 0.0
+  min_text_height: 0.8
+  min_text_thickness: 0.15
+  courtyard_gap: 0.25       # yerleşimde iki parça courtyard'ı arası (bizim kuralımız)
+netclasses:
+  Default: {track_width: 0.2, clearance: 0.2, via_diameter: 0.6, via_drill: 0.3}
+  Power:   {track_width: 0.5, clearance: 0.2, via_diameter: 0.8, via_drill: 0.4,
+            patterns: ["GND", "+3V3", "VBUS", "VBAT*", "VIN*", "*/SW", "*/VIN", "*/VOUT"]}

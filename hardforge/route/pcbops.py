@@ -29,6 +29,11 @@ import pcbnew
 MM = pcbnew.FromMM
 
 
+def _cu(b) -> list:
+    """Copper layers of the board, top to bottom (F.Cu, In1.Cu, ..., B.Cu)."""
+    return list(b.GetEnabledLayers().CuStack())
+
+
 def _rect_outline(o, x0, y0, x1, y1):
     o.NewOutline()
     for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
@@ -41,7 +46,9 @@ def _keepouts(b, rects, name="antenna_keepout"):
         z.SetIsRuleArea(True)
         z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowCopperPour(True)
         z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
-        ls = pcbnew.LSET(); ls.AddLayer(pcbnew.F_Cu); ls.AddLayer(pcbnew.B_Cu)
+        ls = pcbnew.LSET()
+        for layer in _cu(b):
+            ls.AddLayer(layer)
         z.SetLayerSet(ls)
         z.SetZoneName(name)
         _rect_outline(z.Outline(), x0, y0, x1, y1)
@@ -138,9 +145,9 @@ def _neckdown(dsn: str, b, min_width: float, clearance: float = 0.2, route_width
 XTAL_FP = re.compile(r"Crystal|XTAL|Resonator", re.I)
 
 
-def crystal_rects(b, clearance=0.2, only=None):
+def crystal_rects(b, clearance=0.2, only=None, own_layer=True):
     """Copper areas under a crystal where no foreign track may run (EMC CRYSTAL): the whole courtyard on
-    the far layer, and on the crystal's own layer the gap between its pads (the pads themselves and the
+    the next copper layer (none when that is a plane), and on the crystal's own layer the gap between its pads (the pads themselves and the
     tracks leaving them stay reachable). Returns [(layer, x0, y0, x1, y1)] in mm."""
     out = []
     for f in b.GetFootprints():
@@ -155,8 +162,12 @@ def crystal_rects(b, clearance=0.2, only=None):
         for p in f.Pads():
             r = p.GetBoundingBox()
             pads.append(tuple(pcbnew.ToMM(v) for v in (r.GetLeft(), r.GetTop(), r.GetRight(), r.GetBottom())))
-        far = pcbnew.F_Cu if side == pcbnew.B_Cu else pcbnew.B_Cu
-        out.append((far, X0, Y0, X1, Y1))
+        stack = _cu(b)
+        far = stack[1] if side == stack[0] else stack[-2]          # the copper layer next to the crystal
+        if b.GetLayerType(far) != pcbnew.LT_POWER:                 # a plane in between shields the rest
+            out.append((far, X0, Y0, X1, Y1))
+        if not own_layer:
+            continue
         left, right = [q[2] for q in pads if q[2] < cx], [q[0] for q in pads if q[0] > cx]
         top, bottom = [q[3] for q in pads if q[3] < cy_], [q[1] for q in pads if q[1] > cy_]
         if left and right and min(right) - max(left) > 2 * clearance + 0.05:      # strip between the columns
@@ -168,8 +179,7 @@ def crystal_rects(b, clearance=0.2, only=None):
 
 def _crystal_keepouts(b, own_layer=True):
     """Track-only rule areas: the ground pour and stitching vias still go under the crystal."""
-    rects = crystal_rects(b)
-    for layer, x0, y0, x1, y1 in (rects if own_layer else rects[:1]):
+    for layer, x0, y0, x1, y1 in crystal_rects(b, own_layer=own_layer):
         z = pcbnew.ZONE(b)
         z.SetIsRuleArea(True)
         z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(False); z.SetDoNotAllowCopperPour(False)
@@ -180,7 +190,8 @@ def _crystal_keepouts(b, own_layer=True):
         b.Add(z)
 
 
-CLEARANCE_MARGIN = 0.005   # mm: Freerouting's 45° geometry rounds; a gateway route left a 0.1975 mm gap at 0.2
+CLEARANCE_MARGIN = 0.0     # mm; 0.005 removed a 0.1975 mm rounding gap on the gateway but BM1 (tight 0.5 mm
+                           # pitch) then left 3 connections open in 3 of 3 runs vs 0–1 without: off by default
 
 
 def _clearance_margin(dsn: str, mm: float) -> None:
@@ -287,7 +298,7 @@ def _dangling_vias(b, removed: set, keep_net: str | None = None) -> list:
                   and any((e - pos).EuclideanNorm() <= r for e in (t.GetStart(), t.GetEnd()))}
         for p in pads:
             if p.GetNetCode() == v.GetNetCode() and p.HitTest(pos):
-                layers |= {L for L in (pcbnew.F_Cu, pcbnew.B_Cu) if p.IsOnLayer(L)}
+                layers |= {L for L in _cu(b) if p.IsOnLayer(L)}
         if len(layers) < 2:
             out.append(v)
     return out
@@ -304,13 +315,14 @@ def lock(a):
 def _pour_zones(b, net, clearance, rects):
     bb = b.GetBoardEdgesBoundingBox()
     x0, y0, x1, y1 = (pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom()))
-    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+    for layer in _cu(b):              # 4 layers: In1.Cu is the plane (power layer, no tracks), In2.Cu a pour
         z = pcbnew.ZONE(b)
         z.SetLayer(layer); z.SetNet(net)
         _rect_outline(z.Outline(), x0, y0, x1, y1)
         z.SetLocalClearance(MM(clearance)); z.SetMinThickness(MM(0.2))
         z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
-        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+        plane = b.GetLayerType(layer) == pcbnew.LT_POWER
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_NEVER if plane else pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         z.SetZoneName(f"pour_{net.GetNetname()}")
         b.Add(z)
 
@@ -321,9 +333,9 @@ def _fill(b):
 
 
 def _free(b, shape_items, via, clearance):
-    """True if the candidate via clears every copper item of another net on both layers."""
+    """True if the candidate via clears every copper item of another net on every copper layer."""
     vnet = via.GetNetCode()
-    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+    for layer in _cu(b):
         vs = via.GetEffectiveShape(layer)
         for it, need in shape_items:
             if it.GetNetCode() == vnet and need == 0:
@@ -597,7 +609,7 @@ def _islands(b, net) -> list:
     for z in b.Zones():
         if z.GetNetCode() != net.GetNetCode() or z.GetIsRuleArea():
             continue
-        for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+        for layer in _cu(b):
             if z.IsOnLayer(layer):
                 polys = z.GetFilledPolysList(layer)
                 out += [(layer, polys, k) for k in range(polys.OutlineCount())]
@@ -636,7 +648,7 @@ def _pour_here(b, net, x, y) -> bool:
     hit = 0
     for z in b.Zones():
         if z.GetNetCode() == net.GetNetCode() and not z.GetIsRuleArea():
-            for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+            for layer in (pcbnew.F_Cu, pcbnew.B_Cu):          # the outer pours (vias reach any plane)
                 if z.IsOnLayer(layer) and z.GetFilledPolysList(layer).Contains(pt):
                     hit += 1
     return hit == 2

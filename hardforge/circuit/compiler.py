@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from hardforge.core import yamlio
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from hardforge.circuit.library import BlockDef, Library, PartDef, default_library
 from hardforge.calc.units import parse_value
@@ -36,6 +36,13 @@ class BoardIntent(BaseModel):
     sides: int = 1                                      # 1 = components on top only
     fab: str = "jlcpcb_2layer"
     edges: dict[str, str] = Field(default_factory=dict)  # "usb" or "usb.J" -> top|right|bottom|left
+
+    @model_validator(mode="after")
+    def _fab_for_layers(self):
+        """`layers: 4` without a profile picks the 4-layer one (the default profile is 2-layer)."""
+        if self.layers == 4 and self.fab == "jlcpcb_2layer":
+            self.fab = "jlcpcb_4layer"
+        return self
 
 
 class Design(BaseModel):

@@ -24,6 +24,12 @@ REQUIRED = ("gtl", "gbl", "gts", "gbs", "gm1")         # without these a fab rej
 PASSIVE_PREFIX = ("R", "C", "L", "FB")                 # JLC matches these by value + package; no MPN needed
 
 
+def board_layers(pcb: Path) -> dict[str, str]:
+    """LAYERS plus the board's inner copper layers (In1.Cu → g1, ...: kicad-cli's protel names)."""
+    inner = re.findall(r'\(\d+ "(In(\d+)\.Cu)"', Path(pcb).read_text()[:20000])
+    return {**LAYERS, **{name: f"g{n}" for name, n in inner}}
+
+
 def _run(*args: str) -> None:
     r = subprocess.run(["kicad-cli", *args], capture_output=True, text=True)
     if r.returncode != 0:
@@ -77,7 +83,8 @@ def _outline_mm(gm1: Path) -> tuple[float, float]:
 
 def gerbers(pcb: Path, out: Path) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
-    _run("pcb", "export", "gerbers", "-o", str(out), "-l", ",".join(LAYERS), "--subtract-soldermask", str(pcb))
+    _run("pcb", "export", "gerbers", "-o", str(out), "-l", ",".join(board_layers(pcb)), "--subtract-soldermask",
+         str(pcb))
     _run("pcb", "export", "drill", "-o", str(out), "--format", "excellon", "--excellon-units", "mm",
          "--excellon-zeros-format", "decimal", "--excellon-oval-format", "alternate",
          "--excellon-separate-th", "--generate-map", "--map-format", "gerberx2", str(pcb))
@@ -164,10 +171,11 @@ def export(pcb: Path, out_dir: Path, fab: dict | None = None, drc: bool = True, 
     name = pcb.name.removesuffix(".kicad_pcb").removesuffix(".routed")
     gdir = out_dir / f"{name}-gerbers"
     files = gerbers(pcb, gdir)
+    lmap = board_layers(pcb)
     zpath = out_dir / f"{name}-gerbers.zip"
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         for f in files:
-            if f.suffix.lower() in (".drl",) or f.suffix.lower().lstrip(".") in LAYERS.values():
+            if f.suffix.lower() in (".drl",) or f.suffix.lower().lstrip(".") in lmap.values():
                 z.write(f, f.name)
     fps = _footprints(pcb)
     cpl_rows = cpl(pcb, out_dir / f"{name}-cpl.csv")
@@ -175,7 +183,7 @@ def export(pcb: Path, out_dir: Path, fab: dict | None = None, drc: bool = True, 
 
     errors, warnings = [], []
     exts = {f.suffix.lower().lstrip(".") for f in files if f.stat().st_size > 0}
-    for e in REQUIRED:
+    for e in REQUIRED + tuple(v for k, v in lmap.items() if k.startswith("In")):
         if e not in exts:
             errors.append({"type": "GERBER_MISSING", "layer": e})
     gm1 = next((f for f in files if f.suffix.lower() == ".gm1"), None)
@@ -222,7 +230,7 @@ def export(pcb: Path, out_dir: Path, fab: dict | None = None, drc: bool = True, 
 
     report = {"files": {"gerbers": str(zpath), "bom": str(out_dir / f"{name}-bom.csv"),
                         "cpl": str(out_dir / f"{name}-cpl.csv")},
-              "layers": sorted(exts & set(LAYERS.values())), "drill": {"hits": hits, "holes": holes,
+              "layers": sorted(exts & set(lmap.values())), "drill": {"hits": hits, "holes": holes,
               "tools_mm": sorted(set(tools))}, "outline_mm": list(outline), "bom_lines": len(bom_rows), "placements": len(cpl_rows)}
     if drc:
         d = kicad_cli.pcb_drc(pcb)

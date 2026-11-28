@@ -4,7 +4,8 @@ Rule-of-thumb checks that catch the layout mistakes behind most radiated-emissio
 on small 2-layer boards. They are design guidance, not a compliance test: certification needs a lab.
 
   RETURN_PATH   a critical signal (differential pairs, clocks, crystal, switch node) must have ground
-                copper on the other layer under it; reports the share and the longest stretch without
+                copper on a neighbouring layer under it (the other side; on 4 layers the plane); reports the
+                share and the longest stretch without
                 (not measured within PIN_MM of the net's own through-hole pads: a connector pin's antipad)
   ESD_DISTANCE  every connector pin that has an ESD/TVS part on its net must reach that part's pad
                 within ESD_MM (straight line): a long stub radiates the discharge into the board
@@ -56,10 +57,14 @@ def run(a: dict) -> dict:
     gzones = [z for z in b.Zones() if z.GetNetCode() == gcode and not z.GetIsRuleArea()]
     checks = []
 
+    stack = list(b.GetEnabledLayers().CuStack())
+
     def ground_under(x, y, layer) -> bool:
-        other = pcbnew.B_Cu if layer == pcbnew.F_Cu else pcbnew.F_Cu
+        """Ground copper on a neighbouring layer of the stack (2 layers: the other side; 4: the plane)."""
+        i = stack.index(layer) if layer in stack else 0
+        near = [stack[j] for j in (i - 1, i + 1) if 0 <= j < len(stack)]
         pt = pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y))
-        return any(z.IsOnLayer(other) and z.GetFilledPolysList(other).Contains(pt) for z in gzones)
+        return any(z.IsOnLayer(o) and z.GetFilledPolysList(o).Contains(pt) for z in gzones for o in near)
 
     # RETURN_PATH
     done = set()
@@ -195,7 +200,7 @@ def run(a: dict) -> dict:
         bad = []
         for it in mine:
             fp = it.GetParentFootprint() if it.Type() == pcbnew.PCB_PAD_T else None
-            for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+            for layer in stack:
                 if not it.IsOnLayer(layer):
                     continue
                 sh = it.GetEffectiveShape(layer)
