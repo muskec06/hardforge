@@ -138,6 +138,9 @@ alınır. Yerleşimde `thermal` kuralı (ısıya duyarlı parça her ısı kayna
 kenar sinyali. Kristal altı iz-yasak alanları (bir rota varyantında), çit boşluk doldurma, konnektör pini antipad'i ölçülmez.
 **M3.8 ✅ 4 katman** (`library/fab/jlcpcb_4layer.yaml`, `board.layers: 4`): In1.Cu GND düzlemi (power katmanı), In2.Cu sinyal +
 döküm, Gerber g1/g2. gateway (86 parça, 78×46): 2K 4–6 açık / EMC 7–9/11 → 4K 2 açık / EMC 11/11, DRC 0.
+**M3.9 ✅ Akım şeritleri**: genişletilemeyen yüksek akım izine aynı ağdan, gereken genişliğin 2 katı bir bölge (GND dökümünün
+üstünde öncelik); etkin genişlik = dolgu / uzunluk, %90'ı tutarsa dar sayılmaz. Gereken genişlikten dar pede bağlanan kısa parça
+boyun sayılır. Datalogger 4 A Hall yolu: dar 7 mm → yalnız boyun; +24V 18.7 mm → 0.
 Kalan M3: ızgara rota kontrolü ve yerleşim 4 katmanı bilmiyor (kötümser), buck döngüsü rota kalitesi, HS çift için menderes, LQFP GND adacıkları, doğrulanmış LCSC verisi; JLCPCB'ye gerçek
 yükleme testi (kullanıcı).
 

@@ -238,3 +238,7 @@ OTURUM 28 Kasım (rota/EMC + 4 katman):
   rtc_ds3231m (MEMS, CR2032 Keystone 3034), current_hall_acs722 (±5 A, BW seçimi, akım yolu `currents`). MAX31865 KiCad'de yok
   → Blok Ustası. Eval: analog_datalogger (referans tests/data/analog_datalogger.design.yaml, 58 parça, ERC 0); eval `board:` alanı.
 - Stüdyo Kart sekmesi: 2/4 katman seçimi (set_board işlemi → yeni sürüm; farkta `board`).
+- Akım şeritleri (pcbops.widen straps): genişletilemeyen yüksek akım izine aynı ağ bölgesi; datalogger DRC 0.
+- Denendi, geri alındı: stm32g431_min'de kristal ≤3 mm (PF0+PF1) + NRST kondansatörü ≤6 mm → datalogger 3→6 açık + 3 DRC,
+  gateway 1–2→7 açık + 6 DRC, 3 mm kuralı da tutmadı (3.7 mm). OSC_OUT'un açık kalma nedeni: NRST (pin 7) izi OSC_OUT (pin 6)
+  ile kristal arasından geçiyor; çözüm yerleşimde yön/sıra farkındalığı (kristal OSC pinlerinin dışa bakan tarafında) — açık iş.
