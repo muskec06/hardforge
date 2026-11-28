@@ -208,3 +208,38 @@ def test_crystal_keepout_rule_areas(tmp_path):
     dsn = tmp_path / "x.dsn"
     freeroute._ops("prepare", **{"in": str(pcb), "out": str(tmp_path / "p.kicad_pcb"), "dsn": str(dsn), "keepouts": []})
     assert dsn.read_text().count("wire_keepout") == len(rects)
+
+
+def test_copper_strap_where_a_track_cannot_widen(tmp_path):
+    """A 0.2 mm track with another net 0.5 mm to one side cannot grow to 1.5 mm; a same-net strap zone fills the
+    free side and the report counts its effective width."""
+    from hardforge.eda.kicad_lib import footprint_dir
+    MM = pcbnew.FromMM
+    b = pcbnew.BOARD()
+    for (x0, y0, x1, y1) in ((0, 0, 40, 0), (40, 0, 40, 30), (40, 30, 0, 30), (0, 30, 0, 0)):
+        e = pcbnew.PCB_SHAPE(b); e.SetShape(pcbnew.SHAPE_T_SEGMENT); e.SetLayer(pcbnew.Edge_Cuts)
+        e.SetStart(pcbnew.VECTOR2I(MM(x0), MM(y0))); e.SetEnd(pcbnew.VECTOR2I(MM(x1), MM(y1))); b.Add(e)
+    nets = {}
+    for code, n in enumerate(("PWR", "SIG"), 1):
+        b.Add(pcbnew.NETINFO_ITEM(b, n, code))
+        nets[n] = b.FindNet(n)
+    lib = str(footprint_dir() / "Connector_PinHeader_2.54mm.pretty")
+    for i, (x, y, n) in enumerate(((5, 15, "PWR"), (35, 15, "PWR"), (20, 5, "SIG"))):   # a padless net is dropped on save
+        fp = pcbnew.FootprintLoad(lib, "PinHeader_1x01_P2.54mm_Vertical")
+        fp.SetReference(f"J{i + 1}"); fp.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y))); b.Add(fp)
+        for p in fp.Pads():
+            p.SetNet(nets[n])
+
+    def track(net, y, w, x0=5, x1=35):
+        t = pcbnew.PCB_TRACK(b); t.SetLayer(pcbnew.F_Cu); t.SetWidth(MM(w)); t.SetNet(nets[net])
+        t.SetStart(pcbnew.VECTOR2I(MM(x0), MM(y))); t.SetEnd(pcbnew.VECTOR2I(MM(x1), MM(y))); b.Add(t)
+    track("PWR", 15, 0.2)
+    track("SIG", 14.4, 0.2, 8, 32)             # 0.4 mm gap above, clear of the PWR pads: no room to widen in place
+    src = tmp_path / "s.kicad_pcb"
+    b.Save(str(src))
+    w = {"PWR": {"target": 1.5, "need": 1.5}}
+    args = {"in": str(src), "out": str(tmp_path / "w.kicad_pcb"), "widths": w, "keepouts": [], "clearance": 0.2, "edge": 0.3}
+    off = freeroute._ops("widen", **args, straps=False)["nets"]["PWR"]
+    on = freeroute._ops("widen", **args)["nets"]["PWR"]
+    assert off["longest_narrow_mm"] > 20 and off["strap_zones"] == 0
+    assert on["strap_zones"] == 1 and on["narrow_mm"] == 0 and on["strap_min_mm"] >= 1.35

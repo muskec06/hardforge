@@ -413,7 +413,9 @@ def _status(rep: dict, dropped, drc_errors, parity) -> dict:
               if c["longest_narrow_mm"] > NECK_MM}
     for n, c in narrow.items():
         sugg.append(f"{n}: {c['narrow_mm']} mm of track is narrower than the {c['need_mm']} mm its current needs "
-                    f"(longest piece {c['longest_narrow_mm']} mm): give it room (move parts apart) or use a pour")
+                    f"(longest piece {c['longest_narrow_mm']} mm"
+                    + (f"; copper strap reached {c['strap_min_mm']} mm" if c.get("strap_min_mm") is not None else "")
+                    + "): give it room (move parts apart) or route it on two layers")
     skewed = [d for d in (rt.get("diff_pairs") or []) if not d["ok"]] if rt else []
     for d in skewed:
         sugg.append(f"differential pair {'/'.join(d['nets'])}: lengths {d['length_mm']} mm differ by {d['skew_mm']} mm "

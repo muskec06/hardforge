@@ -690,6 +690,11 @@ def widen(a):
     bx0, by0, bx1, by1 = (pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom()))
     others = [p for p in b.GetPads()] + [t for t in b.GetTracks()]
     report, changed = {}, 0
+    straps = bool(a.get("straps", True))
+    for z in list(b.Zones()):                   # a later round rebuilds its straps
+        if z.GetZoneName().startswith("strap_"):
+            b.Remove(z)
+    pending = []                                # (net, segment, need, length) still narrow after widening
     for name, wt in sorted(a["widths"].items()):
         target, need = (wt["target"], wt["need"]) if isinstance(wt, dict) else (wt, wt)
         net = b.FindNet(name)
@@ -718,15 +723,80 @@ def widen(a):
                 else:
                     changed += 1
                 if w + 1e-6 < need:
-                    narrow += length
-                    longest = max(longest, length)
+                    if straps and length > 0.5 and not _near_fine_pad(s, b, code, need):
+                        pending.append((name, s, need, length))
+                    else:
+                        narrow += length
+                        longest = max(longest, length)
         report[name] = {"target_mm": target, "need_mm": need, "length_mm": round(total, 2), "narrow_mm": round(narrow, 2),
                         "longest_narrow_mm": round(longest, 2)}
+    # 2) copper straps: where the track could not be widened, a same-net zone along it (above the ground pour
+    #    in priority) takes whatever room there is; its fill / length is the effective width
+    zones = [(n, s, need, L, _strap(b, s, STRAP_SPREAD * need)) for n, s, need, L in pending]
+    if zones:
+        _fill(b)
+        changed += len(zones)
+    kept = 0
+    for n, s, need, L, z in zones:
+        # the strap reaches STRAP_SPREAD·need/2 past each end: count the fill over the extended length
+        eff = z.GetFilledArea() / 1e12 / (L + STRAP_SPREAD * need) if z.IsFilled() else 0.0
+        eff = max(eff, pcbnew.ToMM(s.GetWidth()))
+        r = report[n]
+        r["strap_zones"] = r.get("strap_zones", 0) + 1
+        r["strap_min_mm"] = round(min(r.get("strap_min_mm", eff), eff), 2)
+        if eff + 1e-6 < need * 0.9:
+            r["narrow_mm"] = round(r["narrow_mm"] + L, 2)
+            r["longest_narrow_mm"] = round(max(r["longest_narrow_mm"], L), 2)
+        else:
+            kept += 1
+    for r in report.values():
+        r.setdefault("strap_zones", 0)
     if changed:
         if any(not z.GetIsRuleArea() for z in b.Zones()):
             _fill(b)                            # a pour already on the board follows the wider copper
         b.Save(a["out"])
-    return {"ok": True, "widened": changed, "nets": report}
+    return {"ok": True, "widened": changed, "straps_ok": kept, "nets": report}
+
+
+STRAP_SPREAD = 2.0      # strap rectangle width / needed width: the fill can grow to whichever side has room
+
+
+def _near_fine_pad(s, b, code, need, r=0.6) -> bool:
+    """A segment that ends on a pad narrower than its needed width is a neck, not a strap candidate."""
+    for p in b.GetPads():
+        if p.GetNetCode() != code:
+            continue
+        w = min(pcbnew.ToMM(p.GetSize().x), pcbnew.ToMM(p.GetSize().y))
+        if w >= need:                          # a pad as wide as the current needs is no neck
+            continue
+        for pt in (s.GetStart(), s.GetEnd()):
+            if p.HitTest(pt, MM(r)) and pcbnew.ToMM(s.GetLength()) < 1.5 * w + 1.0:
+                return True
+    return False
+
+
+def _strap(b, s, width):
+    """Same-net zone around a track segment: a rectangle `width` wide, ends extended by width/2."""
+    import math
+    x0, y0 = pcbnew.ToMM(s.GetStart().x), pcbnew.ToMM(s.GetStart().y)
+    x1, y1 = pcbnew.ToMM(s.GetEnd().x), pcbnew.ToMM(s.GetEnd().y)
+    L = math.hypot(x1 - x0, y1 - y0) or 1e-6
+    ux, uy = (x1 - x0) / L, (y1 - y0) / L
+    h = width / 2
+    pts = [(x0 - ux * h - uy * h, y0 - uy * h + ux * h), (x1 + ux * h - uy * h, y1 + uy * h + ux * h),
+           (x1 + ux * h + uy * h, y1 + uy * h - ux * h), (x0 - ux * h + uy * h, y0 - uy * h - ux * h)]
+    z = pcbnew.ZONE(b)
+    z.SetLayer(s.GetLayer()); z.SetNet(s.GetNet())
+    o = z.Outline(); o.NewOutline()
+    for x, y in pts:
+        o.Append(MM(x), MM(y))
+    z.SetAssignedPriority(1)
+    z.SetMinThickness(MM(0.2))
+    z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+    z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+    z.SetZoneName(f"strap_{s.GetNetname().lstrip('/')}")
+    b.Add(z)
+    return z
 
 
 def _fits(s, layer, cands, clearance, box, edge, rects) -> bool:
