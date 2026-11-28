@@ -234,3 +234,7 @@ OTURUM 28 Kasım (rota/EMC + 4 katman):
   GND döküm). board.layers: 4 profili kendisi seçer. Gerber g1/g2, kart PDF iç katmanlar, EMC referansı komşu katman.
   Ölçüm: rp2040_logger 4K EMC 13/13, 2 açık; gateway 4K EMC 11/11, 2 açık, DRC 0 (2K: 4–6 açık, 7–9/11). gateway örneği 4 katman.
   Eksik: ızgara rota kontrolü (route/grid.py) hâlâ 2 katman varsayar (4K'da kötümser); yerleşim motoru katman sayısını bilmez.
+- Kütüphane dalga 3 (42 blok): rs232_max3232, current_loop_4_20ma (150 Ω 2512 şönt, 50 mA PTC, SMAJ33A, 10k/10 nF),
+  rtc_ds3231m (MEMS, CR2032 Keystone 3034), current_hall_acs722 (±5 A, BW seçimi, akım yolu `currents`). MAX31865 KiCad'de yok
+  → Blok Ustası. Eval: analog_datalogger (referans tests/data/analog_datalogger.design.yaml, 58 parça, ERC 0); eval `board:` alanı.
+- Stüdyo Kart sekmesi: 2/4 katman seçimi (set_board işlemi → yeni sürüm; farkta `board`).
