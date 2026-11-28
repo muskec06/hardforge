@@ -1,0 +1,39 @@
+name: rs232_max3232
+title: RS-232 arayüzü (MAX3232E, 1 TX + 1 RX)
+description: >
+  3.3 V UART'ı RS-232 seviyesine (±5.5 V) çevirir. Şarj pompası 4× 100 nF (3.0–3.6 V besleme için
+  veri sayfası değeri), VCC dekuplajı 100 nF. Kullanılmayan ikinci verici girişi T2IN toprağa bağlı;
+  R2IN dahili 5k ile çekili, boş kalabilir. Hat pinleri ±15 kV ESD dayanımlı (IEC 61000-4-2 hava).
+ports:
+  VCC: power_in
+  GND: ground
+  TXD: signal
+  RXD: signal
+  RS_TX: signal
+  RS_RX: signal
+parts:
+  U: {part: MAX3232E}
+  C1: {part: C, value: 100nF}
+  C2: {part: C, value: 100nF}
+  C3: {part: C, value: 100nF}
+  C4: {part: C, value: 100nF}
+  C_VCC: {part: C, value: 100nF}
+nets:
+  VCC: [U.VCC, C_VCC.1]
+  GND: [U.GND, C_VCC.2, C3.2, C4.2, U.T2IN]
+  C1P: [U.C1+, C1.1]
+  C1N: [U.C1-, C1.2]
+  C2P: [U.C2+, C2.1]
+  C2N: [U.C2-, C2.2]
+  VSP: [U.VS+, C3.1]
+  VSN: [U.VS-, C4.1]
+  TXD: [U.T1IN]
+  RXD: [U.R1OUT]
+  RS_TX: [U.T1OUT]
+  RS_RX: [U.R1IN]
+placement:
+  - {rule: near, part: C_VCC, to: U.VCC, max_mm: 2}
+  - {rule: near, part: C1, to: U.C1+, max_mm: 3}
+  - {rule: near, part: C2, to: U.C2+, max_mm: 3}
+  - {rule: near, part: C3, to: U.VS+, max_mm: 3}
+  - {rule: near, part: C4, to: U.VS-, max_mm: 3}

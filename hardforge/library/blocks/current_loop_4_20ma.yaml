@@ -1,0 +1,29 @@
+name: current_loop_4_20ma
+title: 4–20 mA akım döngüsü girişi (150 Ω şönt, PTC, TVS)
+description: >
+  2/3 telli 4–20 mA verici çıkışını MCU ADC'sine okur (alt taraf şönt). 150 Ω: 4 mA → 0.60 V,
+  20 mA → 3.00 V, 3.3 V ADC'de 22 mA'ya kadar ölçer (NAMUR NE43 hata bölgesi 3.6 / 21 mA okunur).
+  Şönt 2512 (1 W). Girişe 24 V doğrudan gelirse 160 mA akar: seri PTC (tutma 50 mA) açar, 2512 şönt
+  PTC açana kadar dayanır. SMAJ33A döngü hattındaki darbeyi sınırlar. ADC'ye 10k + 10 nF (τ 0.1 ms):
+  arıza anında MCU pinine giren akım ≤ 2 mA, örnekleme kondansatörü yükü 10 nF'tan gelir.
+  Doğruluk şönt toleransına bağlıdır: 0.1 % şönt seçin (BOM'da değer + tolerans).
+params:
+  r_shunt: {default: "150", doc: "şönt (Ω); 3.3 V ADC için 150, 2.5 V referans için 120"}
+ports:
+  IN: signal
+  GND: ground
+  AIN: signal
+parts:
+  F: {part: Fuse_1206, value: 50mA PTC}
+  TVS: {part: SMAJ33A}
+  R_SH: {part: R_Shunt_2512, value: "{r_shunt}"}
+  R_F: {part: R, value: 10k}
+  C_F: {part: C, value: 10nF}
+nets:
+  IN: [F.1, TVS.1]                # D_SMA pad 1 = katot (bant)
+  LOOP: [F.2, R_SH.1, R_F.1]
+  AIN: [R_F.2, C_F.1]
+  GND: [R_SH.2, C_F.2, TVS.2]
+placement:
+  - {rule: near, part: TVS, to: connector, max_mm: 6}
+  - {rule: near, part: C_F, to: R_F.2, max_mm: 3}

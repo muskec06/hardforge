@@ -92,3 +92,10 @@ def test_every_block_passes_the_gate_with_erc(name):
     from hardforge.agent.blockcheck import check_block
     r = check_block((EXAMPLES.parent / "blocks" / f"{name}.yaml").read_text())
     assert r["ok"] and r["warnings"] == 0, [c for c in r["checks"] if not c["ok"]]
+
+
+@pytest.mark.parametrize("name", ["rs232_max3232", "current_loop_4_20ma"])
+def test_wave3_blocks_pass_the_gate(name):
+    from hardforge.agent.blockcheck import check_block
+    r = check_block((EXAMPLES.parent / "blocks" / f"{name}.yaml").read_text(), erc=False)
+    assert r["ok"] and r["warnings"] == 0, [c for c in r["checks"] if not c["ok"]]

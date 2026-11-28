@@ -510,3 +510,11 @@ C_Elec_8x10:
   prefix: C
   description: SMD alüminyum elektrolitik 8×10 mm (motor/bulk; değer bloktan)
   pins: ["1 ~ passive", "2 ~ passive"]
+
+MAX3232E:
+  symbol: Interface_UART:MAX3232
+  footprint: Package_SO:SOIC-16_3.9x9.9mm_P1.27mm
+  prefix: U
+  mpn: MAX3232ECSE+
+  description: RS-232 sürücü/alıcı 2+2 kanal, 3.0–5.5 V, şarj pompası 4× 100 nF, ±15 kV ESD
+  pins: ["1 C1+ passive", "2 VS+ power_out", "3 C1- passive", "4 C2+ passive", "5 C2- passive", "6 VS- power_out", "7 T2OUT output", "8 R2IN input", "9 R2OUT output", "10 T2IN input", "11 T1IN input", "12 R1OUT output", "13 R1IN input", "14 T1OUT output", "15 GND power_in", "16 VCC power_in"]
