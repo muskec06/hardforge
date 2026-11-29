@@ -597,7 +597,7 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         if bad:
             return bad
         route = bool(b.get("route", True))
-        deep = route and bool(b.get("deep"))
+        deep = route and bool(b.get("deep", True))     # second wave only when the first leaves opens
         job, bad = enqueue(u, v["yaml"], {"route": route, "deep": deep, "size": None, "design": did, "version": n},
                            f"{did} v{n}")
         if bad:

@@ -534,7 +534,7 @@ async function startBoard(route, deep = false) {
   } catch (e) { say(errText(e), "sys"); }
   loadBoard(S.view);
 }
-$("mkboard").onclick = () => startBoard(true);
+$("mkboard").onclick = () => startBoard(true, true);   // deep by default: an open connection gets no fab files
 $("mkplace").onclick = () => startBoard(false);
 $("layers").onchange = () => S.view && edit([{op: "set_board", layers: +$("layers").value}], `kart ${$("layers").value} katman`);
 
