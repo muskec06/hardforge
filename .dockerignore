@@ -4,3 +4,7 @@
 service_data
 evals/out
 *.kicad_prl
+.venv
+.pytest_cache
+.ruff_cache
+.env

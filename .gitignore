@@ -11,3 +11,19 @@ fp-info-cache
 evals/out/
 docker/ca/*.crt
 build/
+
+# Secrets
+.env
+.env.*
+
+# Python / tools
+*.py[cod]
+.venv/
+.ruff_cache/
+.mypy_cache/
+dist/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
