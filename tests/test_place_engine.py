@@ -143,3 +143,11 @@ def test_facing_order_keeps_the_crystal_tracks_from_crossing():
     assert p.facing_order(r, pos(0), "l") == pytest.approx(0.25)    # centre line 0.25 mm off pin 6
     assert p.facing_order(r, pos(180), "l") == pytest.approx(1.25)  # mirrored: tracks cross
     assert p.facing_order(r, ([20, 15.0], [20, 20.25], [0, 0]), "l") == pytest.approx(0.0)
+
+
+def test_edge_mate_is_the_cluster_sharing_signal_nets():
+    con = E.Geo("J", "j", "x", (-2, -1, 2, 1), [], [("1", -1, 0, 1, 1, "CANH"), ("2", 1, 0, 1, 1, "GND")], edge=True)
+    xcv = E.Geo("U", "u", "x", (-2, -2, 2, 2), [], [("1", 0, 0, 0.5, 0.5, "CANH"), ("2", 1, 0, 0.5, 0.5, "TX")])
+    mcu = E.Geo("M", "m", "x", (-3, -3, 3, 3), [], [("1", 0, 0, 0.5, 0.5, "TX"), ("2", 1, 0, 0.5, 0.5, "GND")])
+    p = E.Placer([con, xcv, mcu], [], (40, 30))
+    assert p.edge_mates() == {0: 1}                          # the transceiver, not the MCU (ground does not count)

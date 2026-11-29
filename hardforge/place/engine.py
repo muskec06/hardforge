@@ -638,6 +638,7 @@ class Placer:
                 clusters[anc] = sats
         self.clusters = clusters
         self.cluster_of = {m: a for a, ms in clusters.items() for m, *_ in ms}
+        self._mates = None
         for a in clusters:
             self.cluster_of[a] = a
         return clusters
@@ -858,6 +859,26 @@ class Placer:
                     break
             s[0][i], s[1][i] = (best[1], best[2]) if best else (x0, y0)
 
+    def edge_mates(self) -> dict:
+        """For each edge part (connector), the free cluster sharing most signal nets with it (its transceiver,
+        driver): when the connector jumps along the outline the mate can jump with it, so a connector and its
+        block can change sides together instead of each move alone looking worse (a local minimum)."""
+        if getattr(self, "_mates", None) is not None:
+            return self._mates
+        sig = lambda i: {n for n in self.part_nets[i] if self.net_w.get(n) == self.W_NET}      # noqa: E731
+        group = lambda a: [a] + [m for m, *_ in self.clusters.get(a, [])]                     # noqa: E731
+        anchors = {self.cluster_of.get(i, i) for i in range(self.n) if not self.g[i].edge and i not in self.fixed}
+        self._mates = {}
+        for i in range(self.n):
+            if not self.g[i].edge or i in self.fixed:
+                continue
+            mine = set().union(*(sig(j) for j in group(i)))
+            best = max(((len(mine & set().union(*(sig(j) for j in group(a)))), a) for a in anchors
+                        if not self.g[a].edge and self.cluster_of.get(a, a) == a), default=(0, None))
+            if best[0] > 0:
+                self._mates[i] = best[1]
+        return self._mates
+
     def _rigid_move(self, s, rng, cost, T0, Tend, it, iters, span, free, edge) -> float:
         """One annealing move with clusters held rigid (first phase)."""
         T = T0 * (Tend / T0) ** (it / iters)
@@ -870,15 +891,29 @@ class Placer:
             i = i if i is not None else rng.choice(free)
             i = self.cluster_of.get(i, i)
         group = [i] + [m for m, *_ in self.clusters.get(i, [])]
+        mate = None
+        if self.g[i].edge and rng.random() < 0.15:
+            jump = True
+            mate = self.edge_mates().get(i) if rng.random() < 0.5 else None
+            if mate is not None:
+                group += [mate] + [m for m, *_ in self.clusters.get(mate, [])]
+        else:
+            jump = False
         old = [(j, s[0][j], s[1][j], s[2][j], s[3][j], s[4][j]) for j in group]
         before = self.local_set(group, s)
         if self.g[i].edge:
-            if rng.random() < 0.15:
+            x0, y0 = s[0][i], s[1][i]
+            if jump:
                 s[3][i] = self.g[i].fixed_edge or rng.choice(EDGES)
                 s[4][i] = rng.uniform(0, span)
             else:
                 s[4][i] += rng.gauss(0, max(0.5, span * 0.3 * frac))
             s[0][i], s[1][i], s[2][i] = self.edge_pose(i, s[3][i], s[4][i])
+            if mate is not None:               # the mate keeps its offset from the connector
+                s[0][mate] = min(max(s[0][mate] + s[0][i] - x0, 0.0), self.W)
+                s[1][mate] = min(max(s[1][mate] + s[1][i] - y0, 0.0), self.H)
+                if mate in self.clusters:
+                    self.place_cluster(mate, s)
         elif rng.random() < 0.12:
             s[2][i] = rng.choice((0, 90, 180, 270))
         else:
