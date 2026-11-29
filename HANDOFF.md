@@ -287,3 +287,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   uyduları (C_NRST) koridora girmez (guards), uzun kenar IC kenarına paralel, pin sırasına uygun yön, merkez hattı uzak
   pine hizalı; ön yerleştirmede facing parça önce. Ölçüm: datalogger 1 açık (AI2), DRC 0, EMC 8/8, kristal 11.6 mm (2/2 koşu);
   gateway 4K 1 açık (NRST), DRC 0, EMC 11/11, kristal 11.8 mm.
+- deep (ikinci dalga, ESCALATION) ölçümü: datalogger 0 açık, DRC 0, EMC 8/8 (726 s; kazanan fanout'suz rip_radius 3.5
+  varyantı) → üretime uygun temiz kart. Gateway 4K: 3 açık (DBG_RX, FDCAN_TX, RS485_TX), 1656 s; ilk dalga bu koşuda 3,
+  önceki koşuda 1 açık (Freerouting koşudan koşuya değişiyor). deep varsayılanı kapalı kaldı.
