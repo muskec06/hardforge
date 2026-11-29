@@ -11,7 +11,7 @@ Kurulum (konteyner geçici; her yeni oturumda):
 Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
   docker/ca/*.crt commit etme; YAML'ı yamlio ile oku (NO/NC tuzağı).
 Durum özeti:
-  - Kütüphane 42 blok (Faz C dalga 1–3), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
+  - Kütüphane 43 blok (Faz C dalga 1–3 + tvs_local), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
   - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
     (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
   - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.
@@ -276,3 +276,8 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   analog_datalogger: önce 3 açık, EMC 7/8 (kristal altından +3V3/NRST) → sonra 1 açık (OSC_OUT ya da +3V3, koşuya göre), DRC 0,
   EMC 6/8: CRYSTAL yalnız uzunluk (>15 mm, altından iz yok), ESD_DISTANCE +24V (yeni). Kural tutuldu.
 - Oturum kuralları planowl'dan uyarlandı; kısa durum artık kökteki STATE.md'de.
+- ESD_DISTANCE +24V (datalogger): J2 sahaya +24V döngü beslemesi veriyor; +24V'deki tek TVS giriş korumasında (bilerek D_REV
+  yanında, 50 mm). Yerleşimle çözülmez → yeni blok tvs_local (tek TVS, near→connector 6 mm); datalogger'a ai_tvs eklendi.
+  Ölçüm: J2.3→D5 6.8 mm, 1 açık, DRC 0, EMC 7/8, inceleme 40/40.
+- CRYSTAL hâlâ düşüyor, iki varyantta da: yasaklı (v0) iz 16.1 mm (OSC_IN köşegen uzak pede 2 via ile dolanıyor), yasaksız
+  (v1) 14.7 mm ama altından NRST. Fikir: varyant eşitliğinde EMC'yi (kristal) bağ kırıcı yap; kristal yönü/kondansatör yeri.

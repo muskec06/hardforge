@@ -11,6 +11,7 @@ blocks:
   ai1:     {block: current_loop_4_20ma, ports: {GND: GND}}
   ai2:     {block: current_loop_4_20ma, ports: {GND: GND}}
   ai_term: {block: terminal_3pin_lv, ports: {P3: +24V}}
+  ai_tvs:  {block: tvs_local, ports: {LINE: +24V, GND: GND}}
   rtc:     {block: rtc_ds3231m, params: {pullups: true}, ports: {VCC: +3V3, GND: GND}}
   rs232:   {block: rs232_max3232, ports: {VCC: +3V3, GND: GND}}
   com:     {block: terminal_3pin_lv, ports: {P3: GND}}

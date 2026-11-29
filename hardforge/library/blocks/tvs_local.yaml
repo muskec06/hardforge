@@ -1,0 +1,18 @@
+name: tvs_local
+title: Konnektör pini TVS (yerel darbe koruması)
+description: >
+  Sahaya çıkan bir hattın (ör. 4-20 mA sensörlere giden +24V döngü beslemesi) konnektör pininde tek
+  yönlü TVS. Girişteki TVS uzakta kalır: pine gelen ESD/darbe kart içinde uzun iz boyunca yayılmadan
+  burada kırpılır. Gerilim seçimi hattın çalışma gerilimine göre (24 V → SMAJ33A, 12 V → SMAJ24A).
+params:
+  tvs: {default: SMAJ33A, choices: [SMAJ24A, SMAJ33A], doc: "hat gerilimine göre TVS"}
+ports:
+  LINE: signal
+  GND: ground
+parts:
+  TVS: {part: "{tvs}"}
+nets:
+  LINE: [TVS.1]                  # D_SMA pad 1 = katot (bant)
+  GND: [TVS.2]
+placement:
+  - {rule: near, part: TVS, to: connector, max_mm: 6}
