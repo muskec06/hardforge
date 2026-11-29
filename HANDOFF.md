@@ -290,3 +290,8 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - deep (ikinci dalga, ESCALATION) ölçümü: datalogger 0 açık, DRC 0, EMC 8/8 (726 s; kazanan fanout'suz rip_radius 3.5
   varyantı) → üretime uygun temiz kart. Gateway 4K: 3 açık (DBG_RX, FDCAN_TX, RS485_TX), 1656 s; ilk dalga bu koşuda 3,
   önceki koşuda 1 açık (Freerouting koşudan koşuya değişiyor). deep varsayılanı kapalı kaldı.
+- Denendi, alınmadı (wip/edge-mate): tavlamada konnektör kenarda atlarken en çok sinyal ağı paylaştığı kümeyi (CAN
+  alıcı-verici) de taşıyan eşli hamle. Yerleşim deterministik; aynı tohumlarla maliyet/sinyal HPWL kötüleşti: gateway
+  962/707 → 1111/849, datalogger 534/432 → 569/460. Gateway'de FDCAN uzaklığının asıl nedeni MCU yönü (pinlerin baktığı
+  taraf) — HPWL pin tarafını zayıf cezalandırıyor. Vekil ölçü: yalnız yerleşim (route=False) maliyet + HPWL + RUDY, ~1 dk.
+- Stüdyo kart işi varsayılan deep (ikinci dalga yalnız açık kalınca çalışır).
