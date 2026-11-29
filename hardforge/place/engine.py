@@ -240,7 +240,17 @@ def build_rules(compiled, geos: list[Geo], notes: list[str], spec: Optional[dict
             rules.append(Rule("region", ps, label=f"region {'/'.join(r['parts'])} in {[round(v, 1) for v in rc]}",
                               weight=float(r.get("weight", 1.0)), source=src,
                               extra={"rect": rc, "hard": bool(r.get("hard"))}))
+    set_facing_guards(rules)
     return rules
+
+
+def set_facing_guards(rules: list[Rule]) -> None:
+    """A facing part (crystal) keeps the strip between it and the target pin free of the target's other
+    satellites (the NRST capacitor next to the oscillator pins): those parts become the rule's guards."""
+    for r in rules:
+        if r.kind == "near" and r.extra.get("facing"):
+            r.extra["guards"] = sorted({q.parts[0] for q in rules if q.kind == "near" and q is not r and q.target
+                                        and q.target[0] == r.target[0] and q.parts[0] != r.parts[0]})
 
 
 def _centre(a):
@@ -295,8 +305,8 @@ class Placer:
             if n in self.net_w:
                 self.net_w[n] = w
         self.part_nets = [sorted({n for n, v in self.nets.items() if any(i == j for j, _ in v)}) for i in range(self.n)]
-        self.part_rules = [[k for k, r in enumerate(rules) if i in r.parts or (r.target and r.target[0] == i)]
-                           for i in range(self.n)]
+        self.part_rules = [[k for k, r in enumerate(rules) if i in r.parts or (r.target and r.target[0] == i)
+                            or i in r.extra.get("guards", ())] for i in range(self.n)]
         self.env = [i for i, g in enumerate(geos) if g.keepouts]
         self.clusters, self.cluster_of = {}, {}
         # mechanical parts pinned by a `fixed` rule (mounting holes): corner + inset, never moved
@@ -427,6 +437,7 @@ class Placer:
         return min(rect_dist(self.pad_rect(i, k2, s), tr) for k2 in mine for tr in trs)
 
     ACCESS_MM = 3.5
+    FACING_GAP = 0.3     # mm around the facing strip that other satellites of the target keep clear
 
     def pin_access(self, r: Rule, s) -> float:
         """A pin that must get a part next to it (decoupling) needs room on its outer side:
@@ -449,7 +460,9 @@ class Placer:
         """`facing` near rule (a crystal on its oscillator pins): the part sits outside the target's body on
         the side of the target pin and in line with it, so the pin's track leaves straight out and no
         neighbouring pin's track runs between them. Error in mm: how far the part is inside the body
-        line, plus how far its span along that side misses the pin."""
+        line, plus how far its span along that side misses the pin, plus any guard part (another satellite
+        of the target) inside the strip between pin and part, plus the part turned with its short side along
+        the target's edge, plus diagonal pads in the wrong order (facing_order)."""
         ti, pin = r.target
         k = next((k for k, p in enumerate(self.g[ti].pads) if p[0] == pin), None)
         if k is None:
@@ -462,9 +475,48 @@ class Placer:
                "t": max(0.0, b[3] - a[1]), "b": max(0.0, a[3] - b[1])}[side]
         if side in "lr":
             miss = max(0.0, b[1] - cy, cy - b[3])
+            x0, x1 = (b[2], a[0]) if side == "l" else (a[2], b[0])
+            corr = (x0 - self.FACING_GAP, min(b[1], cy) - self.FACING_GAP, x1 + self.FACING_GAP,
+                    max(b[3], cy) + self.FACING_GAP)
         else:
             miss = max(0.0, b[0] - cx, cx - b[2])
-        return out + miss
+            y0, y1 = (b[3], a[1]) if side == "t" else (a[3], b[1])
+            corr = (min(b[0], cx) - self.FACING_GAP, y0 - self.FACING_GAP, max(b[2], cx) + self.FACING_GAP,
+                    y1 + self.FACING_GAP)
+        block = 0.0                            # guards inside the strip between the pin and the part
+        for j in r.extra.get("guards", ()):
+            c = self.rect(j, s)
+            w, h = min(c[2], corr[2]) - max(c[0], corr[0]), min(c[3], corr[3]) - max(c[1], corr[1])
+            if w > 0 and h > 0:
+                block += min(w, h) + 0.5
+        bw, bh = b[2] - b[0], b[3] - b[1]           # the long side along the target's edge: the wider pad gap
+        turn = max(0.0, (bw - bh) if side in "lr" else (bh - bw))       # faces the pin (crystal stub, pcbops)
+        return out + miss + block + turn + self.facing_order(r, s, side)
+
+    def facing_order(self, r: Rule, s, side: str) -> float:
+        """Diagonal signal pads (4-pad crystal): the far pad's stub leaves through the middle of the near
+        pads (pcbops.crystal_stubs), so the near pad must sit on the same side as its own pin along the
+        target's edge, or the two tracks cross (1.0); plus how far the centre line, where the stub leaves,
+        misses the far pad's pin (mm)."""
+        ti, pi = r.target[0], r.parts[0]
+        from hardforge.place.spec import is_ground
+        tp = {p[5]: k for k, p in enumerate(self.g[ti].pads) if p[5] and not is_ground(p[5])}
+        mine = [(k, p[5]) for k, p in enumerate(self.g[pi].pads) if p[5] in tp]
+        if len(mine) != 2 or mine[0][1] == mine[1][1]:
+            return 0.0
+        u, v = (0, 1) if side in "lr" else (1, 0)
+        a = self.rect(ti, s)
+        face = {"l": a[0], "r": a[2], "t": a[1], "b": a[3]}[side]
+        (ka, na), (kb, nb) = mine
+        pa, pb = self.pad_xy(pi, ka, s), self.pad_xy(pi, kb, s)
+        if abs(pa[u] - pb[u]) < 0.3 or abs(pa[v] - pb[v]) < 0.3:     # not diagonal
+            return 0.0
+        (kn, nn, pn), (kf, nf, pf) = sorted([(ka, na, pa), (kb, nb, pb)], key=lambda x: abs(x[2][u] - face))
+        b = self.rect(pi, s)
+        mid = (b[v] + b[v + 2]) / 2
+        i_n, i_f = self.pad_xy(ti, tp[nn], s), self.pad_xy(ti, tp[nf], s)
+        cross = 1.0 if (i_n[v] - i_f[v]) * (pn[v] - mid) < 0 else 0.0
+        return cross + abs(mid - i_f[v])                # the stub leaves on the centre line: aim it at its pin
 
     def rule_cost(self, k, s):
         r = self.rules[k]
@@ -592,7 +644,7 @@ class Placer:
 
     def _preplace(self, anc: int, sats: list[int], step: float = 0.25) -> list:
         """Greedy placement of satellites around the anchor at the origin (rotation 0):
-        closest-rule first, each at the cheapest spot that overlaps nothing placed."""
+        facing parts, then closest-rule first, each at the cheapest spot that overlaps nothing placed."""
         far = 1e4
         s = [[far + 50 * i for i in range(self.n)], [far] * self.n, [0] * self.n, [None] * self.n, [0.0] * self.n]
         s[0][anc], s[1][anc] = 0.0, 0.0
@@ -611,11 +663,12 @@ class Placer:
             for i in todo:
                 ks = [k for k in rules_of[i] if self.rules[k].kind == "near" and self.rules[k].parts[0] == i
                       and self.rules[k].target[0] in placed]
-                if ks:
-                    cand.append((min(self.rules[k].max_mm for k in ks), i, ks))
+                if ks:                         # facing parts first: their strip must be free for the guards
+                    cand.append((not any(self.rules[k].extra.get("facing") for k in ks),
+                                 min(self.rules[k].max_mm for k in ks), i, ks))
             if not cand:
                 break
-            _, i, ks = min(cand)
+            _, _, i, ks = min(cand)
             todo.remove(i)
             r0 = self.rules[min(ks, key=lambda k: self.rules[k].max_mm)]
             ti, pin = r0.target

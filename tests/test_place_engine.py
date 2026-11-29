@@ -99,3 +99,47 @@ def test_facing_rule_wants_the_part_outside_the_body_in_line_with_the_pin():
     assert p.facing_err(r, pos(15.5, 20)) == 0.0             # left of the body, in line with pin 6
     assert p.facing_err(r, pos(15.5, 23.0)) == pytest.approx(2.0)   # left, but 2 mm below the pin line
     assert p.facing_err(r, pos(20, 15.5)) > 0.0              # above the body: the wrong side
+
+
+def test_facing_rule_keeps_other_satellites_out_of_the_strip():
+    ic = E.Geo("U", "u", "x", (-3, -3, 3, 3), [], [("6", -2.8, 0.0, 0.4, 0.3, "OSC"), ("7", -2.8, 0.5, 0.4, 0.3, "R")])
+    xt = E.Geo("Y", "y", "x", (-1, -1, 1, 1), [], [("1", 0.0, 0.0, 0.5, 0.5, "OSC")])
+    cn = E.Geo("C", "c", "x", (-0.5, -0.25, 0.5, 0.25), [], [("1", 0.0, 0.0, 0.3, 0.3, "R")])
+    r = E.Rule("near", [1], (0, "6"), 5.0, extra={"facing": True, "guards": [2]})
+    p = E.Placer([ic, xt, cn], [r, E.Rule("near", [2], (0, "7"), 4.0)], (40, 40))
+    assert 0 in p.part_rules[2]                              # moving the capacitor re-scores the rule
+    pos = lambda cx, cy: ([20, 14.0, cx], [20, 20, cy], [0, 0, 0])
+    assert p.facing_err(r, pos(16.0, 20.0)) > 0.5            # the capacitor between pin 6 and the crystal
+    assert p.facing_err(r, pos(16.0, 24.0)) == 0.0           # beside the strip: fine
+
+
+def test_satellites_of_the_target_become_guards():
+    rs = [E.Rule("near", [1], (0, "6"), 5.0, extra={"facing": True}), E.Rule("near", [2], (0, "7"), 4.0),
+          E.Rule("near", [3], (1, "1"), 2.0)]           # 3 sits by the crystal, not by the IC: no guard
+    E.set_facing_guards(rs)
+    assert rs[0].extra["guards"] == [2] and "guards" not in rs[1].extra
+
+
+def test_facing_rule_turns_the_long_side_along_the_edge():
+    ic = E.Geo("U", "u", "x", (-3, -3, 3, 3), [], [("6", -2.8, 0.0, 0.4, 0.3, "OSC")])
+    xt = E.Geo("Y", "y", "x", (-1.6, -1.25, 1.6, 1.25), [], [("1", 0.0, 0.0, 0.5, 0.5, "OSC")])
+    r = E.Rule("near", [1], (0, "6"), 5.0, extra={"facing": True})
+    p = E.Placer([ic, xt], [r], (40, 40))
+    flat, turned = p.facing_err(r, ([20, 15.0], [20, 20], [0, 0])), p.facing_err(r, ([20, 15.0], [20, 20], [0, 90]))
+    assert flat == pytest.approx(0.7) and turned == 0.0      # 3.2 x 2.5 crystal left of the IC: stand it up
+
+
+def test_facing_order_keeps_the_crystal_tracks_from_crossing():
+    # IC pins on its left edge: OSC_IN (pin 5) above OSC_OUT (pin 6); 4-pad crystal, signal pads diagonal
+    ic = E.Geo("U", "u", "x", (-3, -3, 3, 3), [],
+               [("5", -2.8, -0.25, 0.4, 0.3, "OSC_IN"), ("6", -2.8, 0.25, 0.4, 0.3, "OSC_OUT")])
+    xt = E.Geo("Y", "y", "x", (-1.25, -1.6, 1.25, 1.6), [],
+               [("1", 0.85, -1.1, 1.1, 1.0, "OSC_IN"), ("2", -0.85, -1.1, 1.1, 1.0, "GND"),
+                ("3", -0.85, 1.1, 1.1, 1.0, "OSC_OUT"), ("4", 0.85, 1.1, 1.1, 1.0, "GND")])
+    r = E.Rule("near", [1], (0, "5"), 5.0, extra={"facing": True})
+    p = E.Placer([ic, xt], [r], (40, 40))
+    pos = lambda rot: ([20, 15.0], [20, 20], [0, rot])
+    # rot 0: near pad is OSC_IN (x 0.85) at the top, like its pin: the OSC_OUT stub leaves below it
+    assert p.facing_order(r, pos(0), "l") == pytest.approx(0.25)    # centre line 0.25 mm off pin 6
+    assert p.facing_order(r, pos(180), "l") == pytest.approx(1.25)  # mirrored: tracks cross
+    assert p.facing_order(r, ([20, 15.0], [20, 20.25], [0, 0]), "l") == pytest.approx(0.0)

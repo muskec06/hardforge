@@ -177,9 +177,112 @@ def crystal_rects(b, clearance=0.2, only=None, own_layer=True):
     return out
 
 
-def _crystal_keepouts(b, own_layer=True):
-    """Track-only rule areas: the ground pour and stitching vias still go under the crystal."""
-    for layer, x0, y0, x1, y1 in crystal_rects(b, own_layer=own_layer):
+def _rect_minus(r, c):
+    """Axis-aligned rectangle r minus rectangle c → up to four rectangles (x0, y0, x1, y1)."""
+    x0, y0, x1, y1 = r
+    cx0, cy0, cx1, cy1 = max(c[0], x0), max(c[1], y0), min(c[2], x1), min(c[3], y1)
+    if cx0 >= cx1 or cy0 >= cy1:
+        return [r]
+    out = [(x0, y0, x1, cy0), (x0, cy1, x1, y1), (x0, cy0, cx0, cy1), (cx1, cy0, x1, cy1)]
+    return [q for q in out if q[2] - q[0] > 0.05 and q[3] - q[1] > 0.05]
+
+
+def crystal_stubs(b, check=True):
+    """Fixed tracks for a crystal whose two signal pads sit diagonally (4-pad SMD): the far pad would only be
+    reachable around the outside of the pad-gap keep-out (vias, ~4 mm extra). The stub runs from the far pad
+    along its column to the centre line, then straight between the near pads to the courtyard edge facing the
+    MCU, then 45° onto the MCU pin's line and into the pin: a whole fixed connection (a dangling end is
+    neither picked up by Freerouting nor kept by the clean-up). Returns [(footprint ref, layer, [(x, y), ...] mm,
+    width mm, corridor rectangles mm, net)]; a crystal whose stub would break a clearance gets none (check=False:
+    the geometry alone, to recognise stubs already on the board)."""
+    from hardforge.place.spec import is_ground
+    out = []
+    for f in b.GetFootprints():
+        if not XTAL_FP.search(f.GetFPID().GetLibItemName().wx_str()) or len(f.Pads()) != 4:
+            continue
+        sig = [p for p in f.Pads() if p.GetNetCode() > 0 and not is_ground(p.GetNetname())]
+        if len(sig) != 2 or len({p.GetNetCode() for p in sig}) != 2:
+            continue
+        ic = {}
+        for g in b.GetFootprints():
+            if g.GetReference() == f.GetReference():
+                continue
+            for q in g.Pads():
+                for p in sig:
+                    if q.GetNetCode() == p.GetNetCode() and len(g.Pads()) > ic.get(p.GetNumber(), (0, None))[0]:
+                        ic[p.GetNumber()] = (len(g.Pads()), q)
+        if len(ic) != 2:
+            continue
+        pos = lambda it: (pcbnew.ToMM(it.GetPosition().x), pcbnew.ToMM(it.GetPosition().y))
+        cx, cy = pos(f)
+        d = lambda p: math.dist(pos(p), pos(ic[p.GetNumber()][1]))
+        near, far = sorted(sig, key=d)
+        mx, my = pos(ic[near.GetNumber()][1])
+        ax = 0 if abs(cx - mx) >= abs(cy - my) else 1          # axis from the MCU pin to the crystal
+        sgn = 1 if (mx, my)[ax] > (cx, cy)[ax] else -1          # towards the MCU
+        nc, fc = pos(near), pos(far)
+        if abs(nc[0] - fc[0]) < 0.3 or abs(nc[1] - fc[1]) < 0.3:   # not diagonal: both pads reachable
+            continue
+        if (nc[ax] - fc[ax]) * sgn <= 0:                     # the near pad must be on the MCU side
+            continue
+        cy_ = f.GetCourtyard(pcbnew.B_CrtYd if f.GetLayer() == pcbnew.B_Cu else pcbnew.F_CrtYd)
+        bb = cy_.BBox() if cy_.OutlineCount() else f.GetBoundingBox(False)
+        edge = pcbnew.ToMM((bb.GetRight() if sgn > 0 else bb.GetLeft()) if ax == 0 else
+                           (bb.GetBottom() if sgn > 0 else bb.GetTop()))
+        mid = (cx, cy)[1 - ax]
+        px, py = pos(ic[far.GetNumber()][1])                    # the MCU pin of the far net
+        pu, pv = (px, py)[ax], (px, py)[1 - ax]
+        jog = edge + sgn * abs(pv - mid)                        # 45° from the courtyard edge to the pin's line
+        if (pu - jog) * sgn < 0:
+            continue
+        uv = lambda u, v: (u, v) if ax == 0 else (v, u)         # noqa: E731
+        pts = [fc, uv(fc[ax], mid), uv(edge, mid), uv(jog, pv), (px, py)]
+        layer = f.GetLayer()
+        width = pcbnew.ToMM(b.GetDesignSettings().GetCurrentTrackWidth())     # the netclass API is not wrapped
+        clr = pcbnew.ToMM(far.GetOwnClearance(layer))
+        segs = []
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            t = pcbnew.PCB_TRACK(b)
+            t.SetStart(pcbnew.VECTOR2I(MM(x0), MM(y0))); t.SetEnd(pcbnew.VECTOR2I(MM(x1), MM(y1)))
+            t.SetWidth(MM(width)); t.SetLayer(layer); t.SetNet(far.GetNet())
+            segs.append(t)
+        others = [q for g in b.GetFootprints() for q in g.Pads()] + list(b.GetTracks())
+        hit = check and any(q.GetNetCode() != far.GetNetCode() and q.IsOnLayer(layer)
+                  and q.GetEffectiveShape(layer).Collide(t.GetEffectiveShape(layer), MM(clr))
+                  for q in others for t in segs)
+        if hit:
+            continue
+        h = width / 2 + clr
+        corr = [(min(a[0], c[0]) - h, min(a[1], c[1]) - h, max(a[0], c[0]) + h, max(a[1], c[1]) + h)
+                for a, c in zip(pts, pts[1:])]
+        out.append((f.GetReference(), layer, pts, width, corr, far.GetNet()))
+    return out
+
+
+def _add_stub(b, layer, pts, width, net):
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        t = pcbnew.PCB_TRACK(b)
+        t.SetStart(pcbnew.VECTOR2I(MM(x0), MM(y0))); t.SetEnd(pcbnew.VECTOR2I(MM(x1), MM(y1)))
+        t.SetWidth(MM(width)); t.SetLayer(layer); t.SetNet(net); t.SetLocked(True)
+        b.Add(t)
+
+
+def _crystal_keepouts(b, own_layer=True, stubs=()):
+    """Track-only rule areas: the ground pour and stitching vias still go under the crystal. A crystal stub's
+    corridor, and any track already on the board (ground fanout), is cut out of the areas on its layer."""
+    rects = []
+    for layer, *r in crystal_rects(b, own_layer=own_layer):
+        pieces = [tuple(r)]
+        cuts = [c for _, sl, _, _, corr, _ in stubs if sl == layer for c in corr]
+        for t in b.GetTracks():                # copper already there (ground fanout stubs): cut around it
+            if t.Type() == pcbnew.PCB_TRACE_T and t.GetLayer() == layer:
+                bb, h = t.GetBoundingBox(), 0.05
+                cuts.append((pcbnew.ToMM(bb.GetLeft()) - h, pcbnew.ToMM(bb.GetTop()) - h,
+                             pcbnew.ToMM(bb.GetRight()) + h, pcbnew.ToMM(bb.GetBottom()) + h))
+        for c in cuts:
+            pieces = [q for p in pieces for q in _rect_minus(p, c)]
+        rects += [(layer, *q) for q in pieces]
+    for layer, x0, y0, x1, y1 in rects:
         z = pcbnew.ZONE(b)
         z.SetIsRuleArea(True)
         z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(False); z.SetDoNotAllowCopperPour(False)
@@ -209,7 +312,10 @@ def prepare(a):
         _keepouts(b, a.get("keepouts") or [])
         mode = a.get("crystal", "full")
         if mode in ("full", "far"):
-            _crystal_keepouts(b, own_layer=mode == "full")
+            stubs = crystal_stubs(b) if mode == "full" else []
+            for _, layer, pts, width, _, net in stubs:
+                _add_stub(b, layer, pts, width, net)
+            _crystal_keepouts(b, own_layer=mode == "full", stubs=stubs)
         e = float(a.get("edge_clearance", 0.3)) + 0.05     # Freerouting only keeps the class clearance
         if e > 0:
             bb = b.GetBoardEdgesBoundingBox()
@@ -655,16 +761,21 @@ def _pour_here(b, net, x, y) -> bool:
 
 
 def ripup(a):
-    """Remove the unlocked (force: all) copper of the given nets, and of any net within `radius` mm of the
-    given points, so the next pass can route the failing connections first."""
+    """Remove the unlocked (force: all but the crystal stubs) copper of the given nets, and of any net within
+    `radius` mm of the given points, so the next pass can route the failing connections first."""
     b = pcbnew.LoadBoard(a["in"])
     nets = set(a.get("nets") or [])
     pts = [pcbnew.VECTOR2I(MM(x), MM(y)) for x, y in a.get("points") or []]
     r = MM(float(a.get("radius", 2.5)))
     removed, touched = 0, set()
+    key = lambda p, q: tuple(sorted([(round(p[0], 3), round(p[1], 3)), (round(q[0], 3), round(q[1], 3))]))  # noqa: E731
+    stubs = {key(p, q) for _, _, pts, _, _, _ in crystal_stubs(b, check=False) for p, q in zip(pts, pts[1:])}
     for t in list(b.GetTracks()):
         if t.IsLocked() and not a.get("force"):
             continue
+        if t.IsLocked() and t.Type() == pcbnew.PCB_TRACE_T and key(
+                *[(pcbnew.ToMM(v.x), pcbnew.ToMM(v.y)) for v in (t.GetStart(), t.GetEnd())]) in stubs:
+            continue                           # a crystal stub stays, even under force
         name = t.GetNetname()
         near = any(t.GetEffectiveShape(t.GetLayer() if t.Type() != pcbnew.PCB_VIA_T else pcbnew.F_Cu)
                    .Collide(pcbnew.SHAPE_CIRCLE(p, r), 0) for p in pts) if pts else False

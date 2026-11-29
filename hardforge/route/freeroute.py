@@ -391,7 +391,7 @@ def route_best(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] 
                variants=VARIANTS, escalate=(), **kw) -> dict:
     """Freerouting's result depends a lot on the starting conditions: run the variants in
     parallel (each in its own work directory) and keep the one with the fewest open
-    connections, then DRC errors, then vias."""
+    connections, then DRC errors, then EMC failures (only computed on a tie), then vias."""
     from concurrent.futures import ThreadPoolExecutor
     pcb_out = Path(pcb_out)
     base = pcb_out.parent / "route_work"
@@ -416,7 +416,14 @@ def route_best(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] 
     done = {i: r for i, r in results.items() if "unconnected" in r}
     if not done:
         return {"ok": False, "error": "; ".join(r.get("error", "?") for r in results.values())}
-    best = min(done, key=lambda i: (done[i]["unconnected"], done[i]["errors"],
+    top = min((r["unconnected"], r["errors"]) for r in done.values())
+    tied = [i for i, r in done.items() if (r["unconnected"], r["errors"]) == top]
+    if len(tied) > 1:                          # equal on copper: the variant with fewer EMC failures (crystal!)
+        from hardforge.route import emc
+        for i in tied:
+            e = emc.check(Path(done[i]["pcb"]), [], keepouts=keepouts)
+            done[i]["emc_failed"] = sum(1 for c in e.get("checks", []) if not c.get("ok"))
+    best = min(done, key=lambda i: (done[i]["unconnected"], done[i]["errors"], done[i].get("emc_failed", 0),
                                     sum(s.get("vias", 0) for s in done[i]["stages"][-1:])))
     rep = dict(done[best])
     shutil.copy(rep["pcb"], pcb_out)
@@ -425,6 +432,7 @@ def route_best(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] 
         _copy_pro(pro, pcb_out)
     rep.update({"pcb": str(pcb_out), "variant": variants[best], "seconds": round(time.time() - t0, 1),
                 "variants": [{**variants[i], "unconnected": r.get("unconnected"), "errors": r.get("errors"),
+                              **({"emc_failed": r["emc_failed"]} if "emc_failed" in r else {}),
                               "seconds": r.get("seconds"), **({"error": r["error"]} if "error" in r else {})}
                              for i, r in sorted(results.items())]})
     return rep
