@@ -246,7 +246,8 @@ def crystal_stubs(b, check=True):
             t.SetStart(pcbnew.VECTOR2I(MM(x0), MM(y0))); t.SetEnd(pcbnew.VECTOR2I(MM(x1), MM(y1)))
             t.SetWidth(MM(width)); t.SetLayer(layer); t.SetNet(far.GetNet())
             segs.append(t)
-        others = [q for g in b.GetFootprints() for q in g.Pads()] + list(b.GetTracks())
+        others = [q for g in b.GetFootprints() for q in g.Pads()] + \
+            [t for t in b.GetTracks() if not is_ground(t.GetNetname())]   # ground fanout gives way (prepare)
         hit = check and any(q.GetNetCode() != far.GetNetCode() and q.IsOnLayer(layer)
                   and q.GetEffectiveShape(layer).Collide(t.GetEffectiveShape(layer), MM(clr))
                   for q in others for t in segs)
@@ -257,6 +258,21 @@ def crystal_stubs(b, check=True):
                 for a, c in zip(pts, pts[1:])]
         out.append((f.GetReference(), layer, pts, width, corr, far.GetNet()))
     return out
+
+
+def _clear_ground_fanout(b, layer, pts, width, net):
+    """Remove ground fanout copper (via + short track next to a crystal ground pad) in a stub's way: the
+    ground pour still connects that pad."""
+    from hardforge.place.spec import is_ground
+    clr = MM(0.2)
+    segs = [pcbnew.SEG(pcbnew.VECTOR2I(MM(x0), MM(y0)), pcbnew.VECTOR2I(MM(x1), MM(y1)))
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:])]
+    for t in list(b.GetTracks()):
+        if not is_ground(t.GetNetname()) or not t.IsOnLayer(layer):
+            continue
+        sh = t.GetEffectiveShape(layer)
+        if any(sh.Collide(sg, MM(width) // 2 + clr) for sg in segs):
+            b.Delete(t)                        # Remove() leaves the SWIG proxies of the board inconsistent
 
 
 def _add_stub(b, layer, pts, width, net):
@@ -314,6 +330,7 @@ def prepare(a):
         if mode in ("full", "far"):
             stubs = crystal_stubs(b) if mode == "full" else []
             for _, layer, pts, width, _, net in stubs:
+                _clear_ground_fanout(b, layer, pts, width, net)
                 _add_stub(b, layer, pts, width, net)
             _crystal_keepouts(b, own_layer=mode == "full", stubs=stubs)
         e = float(a.get("edge_clearance", 0.3)) + 0.05     # Freerouting only keeps the class clearance
