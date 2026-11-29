@@ -1,19 +1,14 @@
 # STATE — HardForge (2026-11-29)
 
 ## Son yapılanlar
-- Yeni blok tvs_local (konnektör pini TVS); datalogger'a +24V döngü beslemesi için eklendi → ESD_DISTANCE geçti.
-  Datalogger: 1 açık, DRC 0, EMC 7/8 (yalnız CRYSTAL), inceleme 40/40.
-- Facing kuralı (stm32g431_min, yalnız PF0) ölçüldü ve tutuldu:
-  gateway 4K 2 açık (DI_COM, BOOT0), DRC 0, EMC 11/11.
-  analog_datalogger 3→1 açık, DRC 0; kristal altı artık temiz. EMC 6/8: CRYSTAL uzunluk >15 mm, ESD_DISTANCE +24V.
-- Oturum kuralları planowl'dan uyarlandı (CLAUDE.md, STATE.md, ignore dosyaları).
-- Önceki: a91e2dc facing near kuralı, 0492a31 yalnız PF0. Ayrıntı: HANDOFF.md.
+- Kristal: sabit iz (uzak ped → MCU pini), EMC bağ kırıcı, facing yerleşim terimleri (koridor, yön, sıra, hiza).
+  Datalogger 1 açık, DRC 0, EMC 8/8 (kristal 11.6 mm); gateway 4K 1 açık, DRC 0, EMC 11/11.
+- tvs_local bloğu (konnektör pini TVS); datalogger +24V döngü beslemesi korundu (ESD_DISTANCE geçti).
+- Facing kuralı (stm32g431_min, yalnız PF0) tutuldu. Oturum kuralları planowl'dan uyarlandı. Ayrıntı: HANDOFF.md.
 
 ## Sıradaki adım
-1. datalogger CRYSTAL: yasaklı varyant 16.1 mm (OSC_IN köşegen pede 2 via), yasaksız 14.7 mm ama altından NRST.
-   Fikir: route_best eşitlikte kristal EMC'sini bağ kırıcı yap; kristal yönü / C_X yeri.
-2. Yoğun kartlarda kalan 1–2 açık (gateway DI_COM/BOOT0; datalogger OSC_OUT/+3V3, koşuya göre değişiyor).
-3. Izgara rota kontrolü (route/grid.py) ve yerleşim motoru 4 katmanı bilmiyor (kötümser).
+1. Kalan tek açıklar: datalogger AI2, gateway NRST (4-20 mA / NRST rota yolu).
+2. Izgara rota kontrolü (route/grid.py) ve yerleşim motoru 4 katmanı bilmiyor (kötümser).
 
 ## Ölçüm
 - `flow.run(design, route=True, cad=False)` → rep["routing"] (errors, unconnected), rep["emc"]. Gateway ~11 dk, datalogger ~6 dk.

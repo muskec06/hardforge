@@ -281,3 +281,9 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   Ölçüm: J2.3→D5 6.8 mm, 1 açık, DRC 0, EMC 7/8, inceleme 40/40.
 - CRYSTAL hâlâ düşüyor, iki varyantta da: yasaklı (v0) iz 16.1 mm (OSC_IN köşegen uzak pede 2 via ile dolanıyor), yasaksız
   (v1) 14.7 mm ama altından NRST. Fikir: varyant eşitliğinde EMC'yi (kristal) bağ kırıcı yap; kristal yönü/kondansatör yeri.
+- Kristal (CRYSTAL) çözümü: (1) route_best eşit açık/DRC'de EMC hatası az olanı seçer; (2) pcbops.crystal_stubs: 4 pedli
+  kristalde uzak sinyal pedinden merkez hattı → yakın pedler arası → 45° → MCU pinine sabit iz (Freerouting öncesi, yasak
+  şeritlerden koridoru kesilir, yolundaki GND fanout silinir, rip-up dokunmaz); (3) yerleşim facing kuralı: hedefin diğer
+  uyduları (C_NRST) koridora girmez (guards), uzun kenar IC kenarına paralel, pin sırasına uygun yön, merkez hattı uzak
+  pine hizalı; ön yerleştirmede facing parça önce. Ölçüm: datalogger 1 açık (AI2), DRC 0, EMC 8/8, kristal 11.6 mm (2/2 koşu);
+  gateway 4K 1 açık (NRST), DRC 0, EMC 11/11, kristal 11.8 mm.
