@@ -237,6 +237,7 @@ def crystal_stubs(b, check=True):
             continue
         uv = lambda u, v: (u, v) if ax == 0 else (v, u)         # noqa: E731
         pts = [fc, uv(fc[ax], mid), uv(edge, mid), uv(jog, pv), (px, py)]
+        pts = [q for k, q in enumerate(pts) if k == 0 or math.dist(q, pts[k - 1]) > 0.001]   # no zero-length jog
         layer = f.GetLayer()
         width = pcbnew.ToMM(b.GetDesignSettings().GetCurrentTrackWidth())     # the netclass API is not wrapped
         clr = pcbnew.ToMM(far.GetOwnClearance(layer))
