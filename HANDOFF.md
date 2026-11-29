@@ -15,7 +15,7 @@ Durum özeti:
   - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
     (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
   - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.
-  - 4 katman (jlcpcb_4layer: In1 GND düzlemi). gateway örneği 4K: 1–2 açık, DRC 0, EMC 11/11; analog_datalogger 3 açık, DRC 0.
+  - 4 katman (jlcpcb_4layer: In1 GND düzlemi). gateway örneği 4K: 1–2 açık, DRC 0, EMC 11/11; analog_datalogger 1 açık, DRC 0 (facing kuralı, 29 Kasım).
 Sıradaki işler (öncelik):
   1) Yerleşim: STM32G431'de NRST izi OSC_OUT ile kristal arasından geçiyor → kristal OSC pinlerinin dışa bakan tarafına (yön farkında
      yerleşim kuralı); "≤3 mm" denemesi kötüleştirdi (aşağıda). Yoğun kartlarda kalan 1–3 açık bağlantı.
@@ -271,3 +271,8 @@ OTURUM 28 Kasım (rota/EMC + 4 katman):
 - Şerit DRC hatası (aynı öncelikli çakışan bölgeler) düzeltildi: ağ+katman başına tek bölge, ağ başına ayrı öncelik (20+).
   Regresyon: tests/test_four_layer.py::test_gateway_routes_on_four_layers (slow, ~8 dk): DRC 0, ≤3 açık, EMC ≥ toplam−1.
 - Üçüncü paralel rota varyantı ölçüldü, alınmadı (CPU çekişmesi: rota 190 → 295 s, kazanç yok).
+OTURUM 29 Kasım (facing kuralı ölçümü):
+- stm32g431_min facing (yalnız PF0) ölçüldü: gateway 4K 2 açık (DI_COM, BOOT0), DRC 0, EMC 11/11 (684 s).
+  analog_datalogger: önce 3 açık, EMC 7/8 (kristal altından +3V3/NRST) → sonra 1 açık (OSC_OUT ya da +3V3, koşuya göre), DRC 0,
+  EMC 6/8: CRYSTAL yalnız uzunluk (>15 mm, altından iz yok), ESD_DISTANCE +24V (yeni). Kural tutuldu.
+- Oturum kuralları planowl'dan uyarlandı; kısa durum artık kökteki STATE.md'de.
