@@ -321,3 +321,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   90 → 81, DRC hatası eklenmedi, yeni temiz kart yok; kart başına 1–150 s. 0.1 mm ızgara 0.5 mm aralıklı pinler
   arasındaki ~0.14 mm koridoru siliyordu. Sınır: MCU pini komşu izlerle kapalıysa rip-up sonrası sökülen ağ da
   kapanıyor → bölgedeki ağları birlikte rotalayan müzakereli (PathFinder) yerel yeniden rota gerekiyor. Akışa eklenmedi.
+- Müzakereli yerel yeniden rota (wip/finish, PathFinder): kapalı MCU pininin 1–3.5 mm çevresindeki ağlar sökülüp birlikte
+  rotalandı (iz/via ayrı yakınlık maskeleri, 30 tur). Gateway'de kapalı iki bağlantı için uzlaşma yok / tek başına yol yok
+  (4–11 ağ); ilk sürümün DRC hataları (via–via, ped kenarı) giderildi. Sonuç: MCU çevresi bu bağlantıları aynı anda
+  taşımıyor — Freerouting'in sınırı gerçek. Tekli mod 45 kartta açık 90→81 (DRC-güvenli); akışa eklenmedi.

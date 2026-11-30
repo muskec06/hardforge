@@ -7,7 +7,8 @@
 - Facing kuralı (stm32g431_min, yalnız PF0) tutuldu. Oturum kuralları planowl'dan uyarlandı. Ayrıntı: HANDOFF.md.
 
 ## Sıradaki adım
-- Rota tamamlama (wip/finish): 45 kartta açık 90→81, temiz kart yok. Sıradaki: MCU çevresinde müzakereli yerel yeniden rota.
+- Rota tamamlama (wip/finish): tekli 90→81; müzakereli yerel rota uzlaşmadı (MCU çevresi kapasite sınırında).
+- Öneri: kalan 1–3 açığı Stüdyo'da göster, KiCad'de elle tamamlat (ürün kararı bekliyor).
 - Onarım turu en etkili açık azaltıcı (gateway 8–10→2–3, BM1 2→0) → kalır; 2. tur denendi, faydasız (gateway 1→2, 2→3).
 - Freerouting geçişleri 8/12 denendi: süre −%22/−%10 ama açıklar arttı → 20'de kaldı.
 - Stüdyo kart işi varsayılan deep. Eşli konnektör hamlesi denendi, yerleşim maliyetini kötüleştirdi → alınmadı.
