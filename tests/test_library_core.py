@@ -126,3 +126,39 @@ def test_wave4_blocks_wire_to_an_mcu(tmp_path):
     cd = compile_design(p)
     assert cd.ok, [i.message for i in cd.issues if i.severity == "error"]
     assert cd.pin_assignments["mcu.@SPI1_SCK"] == "PA5"
+
+
+
+L433 = """
+name: l433
+blocks:
+  pwr_in: {block: conn_power_2pin, ports: {VIN: +5V, GND: GND}}
+  ldo:    {block: ldo_ap2112k, ports: {VIN: +5V, VOUT: +3V3, GND: GND}}
+  mcu:    {block: stm32l433_min, ports: {VDD: +3V3, GND: GND}}
+  flash:  {block: spi_flash_w25q128, ports: {VCC: +3V3, GND: GND}}
+  ntc:    {block: ntc_input, ports: {VREF: +3V3, GND: GND}}
+  can:    {block: canfd_tcan332, ports: {VCC: +3V3, GND: GND}}
+  bus:    {block: terminal_3pin_lv, ports: {P3: GND}}
+connections:
+  CANH:   [can.CANH, bus.P1]
+  CANL:   [can.CANL, bus.P2]
+  F_CS:   [mcu.PA4, flash.CS]
+  F_SCK:  [mcu.@SPI1_SCK, flash.SCK]
+  F_MOSI: [mcu.@SPI1_MOSI, flash.MOSI]
+  F_MISO: [mcu.@SPI1_MISO, flash.MISO]
+  T_IN:   [mcu.@ADC1_IN5, ntc.AIN]
+  CAN_TX: [mcu.@CAN1_TX, can.TXD]
+  CAN_RX: [mcu.@CAN1_RX, can.RXD]
+"""
+
+
+def test_l433_function_pins_and_optional_crystal(tmp_path):
+    p = tmp_path / "l433.design.yaml"
+    p.write_text(L433)
+    cd = compile_design(p)
+    assert cd.ok, [i.message for i in cd.issues if i.severity == "error"]
+    pa = cd.pin_assignments
+    assert (pa["mcu.@SPI1_SCK"], pa["mcu.@ADC1_IN5"], pa["mcu.@CAN1_TX"], pa["mcu.@CAN1_RX"]) == \
+        ("PA5", "PA0", "PA12", "PA11")
+    crystal = [h for h in cd.hints if h.instance == "mcu" and ("Y" in str(h.data) or "C_X" in str(h.data))]
+    assert not crystal                                                  # hse off: the crystal's rules go too

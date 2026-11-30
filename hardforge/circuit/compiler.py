@@ -249,6 +249,9 @@ class Compiler:
                                                f"block '{blk.name}' has no port '{k}' (ports: {', '.join(blk.ports)})"))
             for hint in blk.placement:
                 d = {k: (_render(v, params) if isinstance(v, str) else v) for k, v in hint.items()}
+                keys = [d.get("part")] + list(d.get("parts") or []) + [str(d.get("to", "")).partition(".")[0]]
+                if any(k in blk.parts and k not in local_refs for k in keys if k):
+                    continue                   # a part disabled by `when`: its placement rule goes with it
                 rule = d.pop("rule", "")
                 out.hints.append(PlacementHint(rule, inst_id, self._map_hint(d, local_refs)))
 

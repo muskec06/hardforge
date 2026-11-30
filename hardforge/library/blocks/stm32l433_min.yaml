@@ -1,0 +1,46 @@
+name: stm32l433_min
+title: "STM32L433 minimal system (80 MHz ultra-low-power Cortex-M4F, USB, CAN)"
+description: >
+  STM32L433CC in LQFP48 for battery-powered boards. Decoupling after ST AN4555: 100 nF on each VDD pin + 4.7 µF bulk,
+  VDDA 100 nF + 1 µF, VDDUSB tied to VDD with its own 100 nF, VBAT to VDD. 100 nF on NRST. PH3-BOOT0 to GND through 10k
+  (boot from flash); PH3 is not exposed as a port. USB runs crystal-less (HSI48 trimmed by the USB SOF), so the 8 MHz
+  crystal on PH0/PH1 is optional: hse: true for CAN or an accurate UART clock. CAN1 on PA11/PA12 is shared with USB;
+  PB8/PB9 is the other CAN1 pair. All GPIOs and SWD are exposed as ports.
+params:
+  hse: {default: false, type: bool, doc: "external 8 MHz crystal (recommended for CAN)"}
+  cload: {default: 10pF, doc: "crystal load capacitor"}
+ports:
+  VDD: power_in
+  GND: ground
+expose: U
+parts:
+  U: {part: STM32L433CCTx}
+  C_VDD1: {part: C_0402, value: 100nF}
+  C_VDD2: {part: C_0402, value: 100nF}
+  C_BULK: {part: C_0805, value: 4.7uF}
+  C_VDDA: {part: C_0402, value: 100nF}
+  C_VDDA_B: {part: C_0402, value: 1uF}
+  C_USB: {part: C_0402, value: 100nF}
+  C_NRST: {part: C_0402, value: 100nF}
+  R_BOOT0: {part: R_0402, value: 10k}
+  Y: {part: Crystal_3225, value: 8MHz, when: "{hse}"}
+  C_X1: {part: C_0402, value: "{cload}", when: "{hse}"}
+  C_X2: {part: C_0402, value: "{cload}", when: "{hse}"}
+nets:
+  VDD: [U.VDD, U.VBAT, U.VDDA, U.VDDUSB, C_VDD1.1, C_VDD2.1, C_BULK.1, C_VDDA.1, C_VDDA_B.1, C_USB.1]
+  GND: [U.VSS, U.VSSA, C_VDD1.2, C_VDD2.2, C_BULK.2, C_VDDA.2, C_VDDA_B.2, C_USB.2, C_NRST.2, R_BOOT0.2,
+        Y.2, Y.4, C_X1.2, C_X2.2]
+  NRST: [U.NRST, C_NRST.1]
+  BOOT0: [U.PH3, R_BOOT0.1]
+  OSC_IN: [U.PH0, Y.1, C_X1.1]
+  OSC_OUT: [U.PH1, Y.3, C_X2.1]
+keep_exposed: [NRST]
+placement:
+  - {rule: near, part: C_VDD1, to: U.VDD, max_mm: 2}
+  - {rule: near, part: C_VDDA, to: U.VDDA, max_mm: 2}
+  - {rule: near, part: C_USB, to: U.VDDUSB, max_mm: 2}
+  - {rule: near, part: C_NRST, to: U.NRST, max_mm: 4}
+  - {rule: near, part: R_BOOT0, to: U.PH3, max_mm: 5}
+  - {rule: near, part: Y, to: U.PH0, max_mm: 5, facing: true}
+  - {rule: near, part: C_X1, to: Y.1, max_mm: 2}
+  - {rule: near, part: C_X2, to: Y.3, max_mm: 2}

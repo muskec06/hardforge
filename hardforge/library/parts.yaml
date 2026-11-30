@@ -542,3 +542,11 @@ ACS722LLCTR-05AB:
   mpn: ACS722LLCTR-05AB-T
   description: "Hall current sensor ±5 A, 3.3 V, 264 mV/A, zero = VCC/2, 0.65 mΩ path, functional isolation"
   pins: ["1 IP+ passive", "2 IP+ passive", "3 IP- passive", "4 IP- passive", "5 GND power_in", "6 BW_SEL input", "7 VIOUT output", "8 VCC power_in"]
+
+STM32L433CCTx:
+  symbol: MCU_ST_STM32L4:STM32L433C_B-C_Tx
+  footprint: Package_QFP:LQFP-48_7x7mm_P0.5mm
+  prefix: U
+  mpn: STM32L433CCT6
+  description: "Ultra-low-power Cortex-M4F 80 MHz, 256 KB flash, 64 KB SRAM, USB FS (crystal-less), CAN, 12-bit ADC"
+  pins: ["1 VBAT power_in", "2 PC13 bidirectional", "3 PC14 bidirectional", "4 PC15 bidirectional", "5 PH0 bidirectional", "6 PH1 bidirectional", "7 NRST input", "8 VSSA power_in", "9 VDDA power_in", "10 PA0 bidirectional", "11 PA1 bidirectional", "12 PA2 bidirectional", "13 PA3 bidirectional", "14 PA4 bidirectional", "15 PA5 bidirectional", "16 PA6 bidirectional", "17 PA7 bidirectional", "18 PB0 bidirectional", "19 PB1 bidirectional", "20 PB2 bidirectional", "21 PB10 bidirectional", "22 PB11 bidirectional", "23 VSS power_in", "24 VDD power_in", "25 PB12 bidirectional", "26 PB13 bidirectional", "27 PB14 bidirectional", "28 PB15 bidirectional", "29 PA8 bidirectional", "30 PA9 bidirectional", "31 PA10 bidirectional", "32 PA11 bidirectional", "33 PA12 bidirectional", "34 PA13 bidirectional", "35 VSS passive", "36 VDDUSB power_in", "37 PA14 bidirectional", "38 PA15 bidirectional", "39 PB3 bidirectional", "40 PB4 bidirectional", "41 PB5 bidirectional", "42 PB6 bidirectional", "43 PB7 bidirectional", "44 PH3 bidirectional", "45 PB8 bidirectional", "46 PB9 bidirectional", "47 VSS passive", "48 VDD power_in"]

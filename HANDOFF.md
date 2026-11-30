@@ -11,7 +11,7 @@ Kurulum (konteyner geçici; her yeni oturumda):
 Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
   docker/ca/*.crt commit etme; YAML'ı yamlio ile oku (NO/NC tuzağı).
 Durum özeti:
-  - Kütüphane 46 blok (Faz C dalga 1–3 + tvs_local + dalga 4), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
+  - Kütüphane 47 blok (Faz C dalga 1–3 + tvs_local + dalga 4), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
   - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
     (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
   - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.
@@ -354,3 +354,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Kütüphane dalga 4 (46 blok, elle küratörlü, mevcut katalog parçaları): spi_flash_w25q128 (SPI NOR, /CS-/WP-/HOLD
   10k çekme), ntc_input (10k NTC bölücü, 1k + 100 nF, JST-XH), button_input (10k çekme, 1k + 100 nF debounce, ui kuralı).
   Testte STM32G431'e SPI1/ADC/GPIO ile bağlanan wave4 tasarımı temiz derleniyor. Parça kataloğu açıklamaları İngilizce.
+- stm32l433_min (47. blok): STM32L433CC LQFP48, AN4555 dekuplajı, VDDUSB ayrı 100 nF, PH3-BOOT0 10k, NRST 100 nF,
+  isteğe bağlı 8 MHz HSE (varsayılan kapalı: USB kristalsiz). mcu_db STM32L433 (DS11449 AF, ortak çevre birimleri).
+  Derleyici: `when` ile devre dışı parçanın yerleşim kuralı düşer (önceden REF_UNKNOWN). L433 + flash + NTC + CAN FD
+  tasarımı: 45×26 mm, 0 açık, DRC 0, EMC 6/6, inceleme 21/21.
