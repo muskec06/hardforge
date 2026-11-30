@@ -568,6 +568,26 @@ def cmd_calc(args) -> int:
     return 0
 
 
+def cmd_bench(args) -> int:
+    from hardforge.place import bench
+    rep = bench.run(Path(args.out), suite=Path(args.suite) if args.suite else None, runs=args.runs,
+                    only=args.only or None, placement_only=args.placement_only,
+                    baseline=None if args.no_baseline else Path(
+                        args.baseline or (bench.BASELINE_PLACEMENT if args.placement_only else bench.BASELINE)),
+                    log=lambda m: print(m, flush=True))
+    if args.json:
+        print(json.dumps(rep, ensure_ascii=False, indent=1))
+        return 0
+    for name, s in rep["summary"].items():
+        line = ", ".join(f"{k} {v['mean']} [{v['min']}–{v['max']}]" for k, v in s.items() if isinstance(v, dict))
+        c = (rep.get("compare") or {}).get(name)
+        print(f"{name}: {line}" + (f", temiz {s['clean']}/{s['runs']}" if "clean" in s else "")
+              + (f"  → {c['verdict']}" + (f" ({'; '.join(c['why'])})" if c.get("why") else "") if c else ""))
+    worse = [n for n, c in (rep.get("compare") or {}).items() if c["verdict"] == "worse"]
+    print(f"sonuç: {Path(args.out) / 'bench.json'}" + (f" — KÖTÜLEŞME: {', '.join(worse)}" if worse else ""))
+    return 1 if worse else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="hardforge", description="AI destekli donanım geliştirme sistemi")
     ap.add_argument("--version", action="version", version=f"hardforge {__version__}")
@@ -584,6 +604,17 @@ def build_parser() -> argparse.ArgumentParser:
     add("check", cmd_check, "tasarım kuralı kontrolleri")
     add("pinmap", cmd_pinmap, "MCU pin haritası + board_pins.h üret").add_argument(
         "--dry-run", action="store_true", help="dosya yazma")
+    p = sub.add_parser("bench", help="referans kartlar tam akışta, çok koşu; temel ölçümle karşılaştırma")
+    p.add_argument("-o", "--out", required=True)
+    p.add_argument("--suite", help="test seti (varsayılan evals/bench.yaml)")
+    p.add_argument("-n", "--runs", type=int, help="tasarım başına koşu (varsayılan: setteki)")
+    p.add_argument("--only", nargs="*", help="yalnız bu tasarımlar")
+    p.add_argument("--placement-only", action="store_true", help="yalnız yerleşim (hızlı vekil, rota yok)")
+    p.add_argument("--baseline", help="temel ölçüm (varsayılan evals/bench_baseline.json)")
+    p.add_argument("--no-baseline", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_bench)
+
     p = sub.add_parser("blocks", help="doğrulanmış devre blokları kütüphanesi")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_blocks)

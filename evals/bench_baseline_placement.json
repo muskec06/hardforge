@@ -1,0 +1,114 @@
+{
+ "git": "e1ab6fd",
+ "date": "2026-11-30 14:39",
+ "placement_only": true,
+ "summary": {
+  "gateway": {
+   "runs": 1,
+   "seconds": {
+    "mean": 51.2,
+    "min": 51.2,
+    "max": 51.2
+   },
+   "cost": {
+    "mean": 939.3,
+    "min": 939.3,
+    "max": 939.3
+   },
+   "hpwl": {
+    "mean": 674.4,
+    "min": 674.4,
+    "max": 674.4
+   },
+   "rudy": {
+    "mean": 1.65,
+    "min": 1.653,
+    "max": 1.653
+   }
+  },
+  "datalogger": {
+   "runs": 1,
+   "seconds": {
+    "mean": 41.5,
+    "min": 41.5,
+    "max": 41.5
+   },
+   "cost": {
+    "mean": 534.0,
+    "min": 534.0,
+    "max": 534.0
+   },
+   "hpwl": {
+    "mean": 424.4,
+    "min": 424.4,
+    "max": 424.4
+   },
+   "rudy": {
+    "mean": 1.23,
+    "min": 1.228,
+    "max": 1.228
+   }
+  },
+  "bm1": {
+   "runs": 1,
+   "seconds": {
+    "mean": 29.8,
+    "min": 29.8,
+    "max": 29.8
+   },
+   "cost": {
+    "mean": 608.9,
+    "min": 608.9,
+    "max": 608.9
+   },
+   "hpwl": {
+    "mean": 317.0,
+    "min": 317.0,
+    "max": 317.0
+   },
+   "rudy": {
+    "mean": 1.51,
+    "min": 1.511,
+    "max": 1.511
+   }
+  }
+ },
+ "runs": {
+  "gateway": [
+   {
+    "seconds": 51.2,
+    "cost": 939.3,
+    "hpwl": 674.4,
+    "rudy": 1.653,
+    "review": [
+     50,
+     50
+    ]
+   }
+  ],
+  "datalogger": [
+   {
+    "seconds": 41.5,
+    "cost": 534.0,
+    "hpwl": 424.4,
+    "rudy": 1.228,
+    "review": [
+     40,
+     40
+    ]
+   }
+  ],
+  "bm1": [
+   {
+    "seconds": 29.8,
+    "cost": 608.9,
+    "hpwl": 317.0,
+    "rudy": 1.511,
+    "review": [
+     26,
+     26
+    ]
+   }
+  ]
+ }
+}

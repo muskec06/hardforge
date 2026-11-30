@@ -1,0 +1,7 @@
+# Regression bench (hardforge bench): the dense reference boards, each routed `runs` times — Freerouting varies
+# from run to run, one run decides nothing (see HANDOFF, 29–30 Nov). Baseline: evals/bench_baseline.json.
+runs: 2
+designs:
+  gateway: hardforge/library/examples/gateway.design.yaml      # 86 parts, 4 layers
+  datalogger: tests/data/analog_datalogger.design.yaml          # 58 parts, 4 layers
+  bm1: hardforge/library/examples/bm1.design.yaml               # ESP32-S3 CAN, 2 layers
