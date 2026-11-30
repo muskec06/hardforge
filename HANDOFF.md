@@ -325,3 +325,8 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   rotalandı (iz/via ayrı yakınlık maskeleri, 30 tur). Gateway'de kapalı iki bağlantı için uzlaşma yok / tek başına yol yok
   (4–11 ağ); ilk sürümün DRC hataları (via–via, ped kenarı) giderildi. Sonuç: MCU çevresi bu bağlantıları aynı anda
   taşımıyor — Freerouting'in sınırı gerçek. Tekli mod 45 kartta açık 90→81 (DRC-güvenli); akışa eklenmedi.
+- Karar (30 Kas, kullanıcı onayı): kalan 1–3 açık otomatik kapatılmıyor; kullanıcı KiCad'de tamamlıyor. Akış: rota +
+  onarım turu → route/finish.py tekli mod (her bağlantı DRC ile kabul; 45 kartta 90→81) → kalan açıklar raporda
+  routing.open_connections (ağ, iki uç, konum), rotalı SVG'de camgöbeği işaret (flow.mark_open), Stüdyo Kart sekmesinde
+  "Açık bağlantılar" listesi. Müzakereli mod kodda, kapalı (finish(negotiate=True)). Uçtan uca gateway: 460 s, 6 açık
+  listelendi ve işaretlendi.

@@ -364,20 +364,21 @@ def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: 
 
 
 def mark_open(svg: Path, opens: list[dict]) -> None:
-    """Draw each open connection on the routed board SVG (board millimetres, as KiCad exports it): a red line
-    between its two ends, a ring on each end and the net name."""
-    parts = ['<g id="hf-open" fill="none" stroke="#e0262b" stroke-width="0.18">']
+    """Draw each open connection on the routed board SVG (board millimetres, as KiCad exports it): a cyan dashed
+    line between its two ends, a ring on each end and the net name (cyan stands out on the red pour)."""
+    parts = ['<g id="hf-open" fill="none" stroke="#00e5ff" stroke-width="0.35">']    # cyan: the pour is red
     for o in opens:
         e = o["ends"]
         if len(e) >= 2:
             parts.append(f'<line x1="{e[0]["x"]}" y1="{e[0]["y"]}" x2="{e[1]["x"]}" y2="{e[1]["y"]}" '
                          f'stroke-dasharray="0.6 0.4"/>')
         for p in e:
-            parts.append(f'<circle cx="{p["x"]}" cy="{p["y"]}" r="0.9"/>')
+            parts.append(f'<circle cx="{p["x"]}" cy="{p["y"]}" r="1.2"/>')
         if e:
             name = o["net"].replace("&", "&amp;").replace("<", "&lt;")
-            parts.append(f'<text x="{e[0]["x"] + 1.1}" y="{e[0]["y"] - 1.1}" fill="#e0262b" stroke="none" '
-                         f'font-size="1.6" font-family="sans-serif">{name}</text>')
+            parts.append(f'<text x="{e[0]["x"] + 1.4}" y="{e[0]["y"] - 1.4}" fill="#00e5ff" stroke="#002b36" '
+                         f'stroke-width="0.25" paint-order="stroke" font-size="1.8" font-weight="bold" '
+                         f'font-family="sans-serif">{name}</text>')
     parts.append("</g>")
     text = svg.read_text()
     i = text.rfind("</svg>")

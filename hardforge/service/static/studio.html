@@ -513,7 +513,7 @@ function renderBoard(view, b) {
   ];
   const again = rt.unconnected > 0 && !b.deep ? `<div class="dl"><button class="primary" id="deeproute">Derin rota ile tekrar dene (≈2× süre)</button></div>` : "";
   const opens = (rt.open_connections || []).map(o => `<li><b>${esc(o.net)}</b>: ${o.ends.map(e => esc(e.item.replace(/ on [A-Z][\w.]*$/, ""))).join(" ↔ ")}</li>`).join("");
-  const openBox = opens ? `<div class="warn" style="font-size:12px;margin-top:6px">Açık bağlantılar — kartta kırmızı işaretli; rotalı kartı (.kicad_pcb) indirip KiCad'de birer izle tamamlayın:<ul style="margin:4px 0 0 16px;padding:0">${opens}</ul></div>` : "";
+  const openBox = opens ? `<div class="warn" style="font-size:12px;margin-top:6px">Açık bağlantılar — kartta camgöbeği işaretli; rotalı kartı (.kicad_pcb) indirip KiCad'de birer izle tamamlayın:<ul style="margin:4px 0 0 16px;padding:0">${opens}</ul></div>` : "";
   const sug = (sm.suggestions || []).slice(0, 4).map(x => `<div class="muted" style="font-size:12px">→ ${esc(typeof x === "string" ? x : x.message || JSON.stringify(x))}</div>`).join("");
   const dl = b.files.filter(x => /^(fab\/)?[^/]+\.zip$/.test(x.path) || /^[^/]+\.routed\.kicad_pcb$/.test(x.path))
     .map(x => `<a href="${fileUrl(b.job, x.path)}"><button>${/-cad\.zip$/.test(x.path) ? "CAD paketi (KiCad, STEP, GLB, PDF, ODB++, IPC-2581)" : /fab.*\.zip$/.test(x.path) ? "Üretim (Gerber, delik, BOM, CPL)" : /\.kicad_pcb$/.test(x.path) ? "Rotalı kart (.kicad_pcb)" : esc(x.path.split("/").pop())} · ${(x.bytes / 1048576).toFixed(1)} MB</button></a>`).join("");
