@@ -1,10 +1,10 @@
 name: esp32c3_module
-title: ESP32-C3-WROOM-02 modül (RISC-V Wi-Fi/BLE) + BOOT/EN
+title: "ESP32-C3-WROOM-02 module (RISC-V Wi-Fi/BLE) + BOOT/EN"
 description: >
-  3V3'te 10 µF + 100 nF. EN: 10 kΩ pull-up + 1 µF RC gecikmesi (modül datasheet). Önyükleme
-  bağlama pinleri: IO9 BOOT butonu GND'ye (dahili pull-up), IO8 ve IO2 10k ile 3V3'e (indirme
-  kipinde yüksek olmalı). Dahili USB-JTAG/CDC IO18 (D−) / IO19 (D+): USB-C'ye doğrudan bağlanabilir.
-  Anten bölgesi kart kenarına, altında bakır yok.
+  10 µF + 100 nF on 3V3. EN: 10 kΩ pull-up + 1 µF RC delay (module datasheet). Boot strapping pins: IO9 BOOT
+  button to GND (internal pull-up), IO8 and IO2 to 3V3 through 10k (must be high in download mode). Built-in
+  USB-JTAG/CDC on IO18 (D−) / IO19 (D+): can connect straight to USB-C. Antenna area at the board edge, no
+  copper under it.
 ports:
   VDD: power_in
   GND: ground

@@ -1,8 +1,8 @@
 name: bme280_i2c
-title: BME280 sıcaklık / nem / basınç sensörü (I2C)
+title: "BME280 temperature / humidity / pressure sensor (I2C)"
 description: >
-  CSB VDD'ye (I2C kipi), SDO ile adres: GND = 0x76, VDD = 0x77. VDD ve VDDIO ayrı 100 nF.
-  Isı kaynaklarından uzak yerleştirilir (kendi kendini ısıtma ve kart ısısı ölçümü bozar).
+  CSB to VDD (I2C mode), address via SDO: GND = 0x76, VDD = 0x77. Separate 100 nF on VDD and VDDIO. Place it
+  away from heat sources (self-heating and board heat spoil the reading).
 params:
   addr: {default: GND, choices: [GND, VDD], doc: "SDO: GND = 0x76, VDD = 0x77"}
   pullups: {default: true, type: bool}

@@ -1,14 +1,14 @@
 name: rp2040_min
-title: RP2040 minimum sistem (16 MB QSPI flash, 12 MHz kristal, USB, BOOTSEL)
+title: RP2040 minimal system (16 MB QSPI flash, 12 MHz crystal, USB, BOOTSEL)
 description: >
-  Raspberry Pi "Hardware design with RP2040" minimum devresi. Her IOVDD pinine 100 nF, 3V3'te
-  10 µF. Dahili 1.1 V çekirdek regülatörü: VREG_VIN 1 µF, VREG_VOUT → DVDD, 1 µF + her DVDD'ye
-  100 nF. W25Q128JVS QSPI flash (VCC 100 nF). Pasifler 0402 (QFN-56 0.4 mm etrafında 2 mm içinde dekuplaj için). 12 MHz kristal, 15 pF yükler, XOUT'ta 1k seri.
-  USB D+/D− 27 Ω seri. BOOTSEL butonu flash CS'yi 1k ile GND'ye çeker (USB önyükleyici); RUN
-  10k pull-up + reset butonu. TESTEN GND. Tüm GPIO'lar ve SWD port olarak açılır.
+  Raspberry Pi "Hardware design with RP2040" minimal circuit. 100 nF on every IOVDD pin, 10 µF on 3V3. Internal
+  1.1 V core regulator: VREG_VIN 1 µF, VREG_VOUT → DVDD, 1 µF + 100 nF on every DVDD. W25Q128JVS QSPI flash (100
+  nF on VCC). 0402 passives (decoupling within 2 mm around the 0.4 mm QFN-56). 12 MHz crystal, 15 pF loads, 1k
+  series on XOUT. 27 Ω series on USB D+/D−. The BOOTSEL button pulls the flash CS to GND through 1k (USB
+  bootloader); RUN 10k pull-up + reset button. TESTEN to GND. All GPIOs and SWD are exposed as ports.
 params:
-  buttons: {default: true, type: bool, doc: "BOOTSEL ve RESET butonları"}
-  cload: {default: 15pF, doc: "kristal yük kondansatörü (ABM8-272-T3: CL 10 pF)"}
+  buttons: {default: true, type: bool, doc: "BOOTSEL and RESET buttons"}
+  cload: {default: 15pF, doc: "crystal load capacitor (ABM8-272-T3: CL 10 pF)"}
 ports:
   3V3: power_in
   GND: ground

@@ -1,11 +1,12 @@
 name: rs485_thvd1450
-title: RS-485 / Modbus RTU arayüzü (THVD1450 + TVS + sonlandırma)
+title: "RS-485 / Modbus RTU interface (THVD1450 + TVS + termination)"
 description: >
-  Yarı çift yönlü RS-485, 3.3 V. DE ve nRE birleşik tek yön pini (DIR: yüksek = gönder). Dahili
-  arıza-güvenli alıcı; RO 10k ile VCC'ye çekili (alıcı kapalıyken boşta kalmaz); isteğe bağlı 680 Ω öngerilim dirençleri (hattın tek noktasında). 120 Ω
-  sonlandırma lehim köprüsüyle. SM712 A/B'yi −7/+12 V geçici gerilime karşı korur.
+  Half-duplex RS-485, 3.3 V. DE and nRE joined into one direction pin (DIR: high = transmit). Internal fail-safe
+  receiver; RO pulled up to VCC with 10k (does not float while the receiver is off); optional 680 Ω bias
+  resistors (at one point on the bus). 120 Ω termination via a solder jumper. SM712 protects A/B against −7/+12
+  V transients.
 params:
-  bias: {default: false, type: bool, doc: "hat öngerilim dirençleri (A→VCC, B→GND)"}
+  bias: {default: false, type: bool, doc: "bus bias resistors (A→VCC, B→GND)"}
   r_bias: {default: "680"}
 ports:
   VCC: power_in

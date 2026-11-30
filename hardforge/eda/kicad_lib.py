@@ -280,7 +280,7 @@ def validate_part(part, sym_root: Optional[Path] = None,
     sym = load_symbol(part.symbol, sym_root)
     if sym is None:
         out.append(Finding("error", "MISSING_SYMBOL",
-                           f"{key}: sembol '{part.symbol}' resmi kütüphanede yok", [key]))
+                           f"{key}: symbol '{part.symbol}' is not in the official library", [key]))
     else:
         official = sym.by_number()
         for p in part.pins:
@@ -303,7 +303,7 @@ def validate_part(part, sym_root: Optional[Path] = None,
                 pass        # 'VDD_2' disambiguates a repeated official name 'VDD'
             else:
                 out.append(Finding("error", "PIN_MISMATCH",
-                                   f"{key}: pin {p.number} adı '{p.name}', resmi: "
+                                   f"{key}: pin {p.number} is named '{p.name}', official: "
                                    f"{'/'.join(sorted(names)) or '~'}", [key],
                                    suggestion=f"parts.yaml: '{p.number} {sorted(names)[0] or '~'}'"))
             types = {g.type for g in got}
@@ -323,7 +323,7 @@ def validate_part(part, sym_root: Optional[Path] = None,
     fp = load_footprint(part.footprint, fp_root)
     if fp is None:
         out.append(Finding("error", "MISSING_FOOTPRINT",
-                           f"{key}: footprint '{part.footprint}' resmi kütüphanede yok", [key]))
+                           f"{key}: footprint '{part.footprint}' is not in the official library", [key]))
     elif sym is not None:
         sym_nums = set(sym.by_number())
         no_pad = sorted(sym_nums - fp.pad_numbers, key=_numkey)

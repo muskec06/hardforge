@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -128,63 +128,63 @@ td{padding:3px 0;vertical-align:top} td:last-child{text-align:right;font-family:
 <main>
   <aside class="col">
     <div class="box">
-      <h3>Tasarımlar</h3>
+      <h3>Designs</h3>
       <ul id="designs"></ul>
       <div class="row" style="margin-top:8px">
-        <button id="newblank">Yeni</button>
-        <select id="examplesel"><option value="">Örnekten başla…</option></select>
+        <button id="newblank">New</button>
+        <select id="examplesel"><option value="">Start from an example…</option></select>
       </div>
     </div>
     <div id="chat">
       <div id="log" aria-live="polite"></div>
       <form id="chatform">
-        <textarea id="chatin" placeholder="Ne istediğinizi yazın: “3.3 V hattı 1.5 A olsun”, “CAN yerine RS-485 ekle”…"></textarea>
-        <div class="row"><button class="primary" id="send" type="submit">Gönder</button><span id="chatnote" class="muted"></span></div>
+        <textarea id="chatin" placeholder="Describe a change: “make the 3.3 V rail 1.5 A”, “use RS-485 instead of CAN”…"></textarea>
+        <div class="row"><button class="primary" id="send" type="submit">Send</button><span id="chatnote" class="muted"></span></div>
       </form>
     </div>
   </aside>
 
   <section class="center">
     <div class="pane">
-      <div class="bar"><span class="tabs"><button id="tabsch" class="on">Şema</button><button id="tabpcb">Kart</button></span>
-        <span class="sp" style="flex:1"></span><button id="fit" title="Sığdır">⤢</button></div>
-      <div id="sch"><div class="empty" id="schempty">Bir tasarım açın ya da örnekten başlayın.</div></div>
+      <div class="bar"><span class="tabs"><button id="tabsch" class="on">Schematic</button><button id="tabpcb">Board</button></span>
+        <span class="sp" style="flex:1"></span><button id="fit" title="Fit">⤢</button></div>
+      <div id="sch"><div class="empty" id="schempty">Open a design or start from an example.</div></div>
       <div id="schload"></div>
       <div id="pcb" hidden>
-        <div class="pcbbar"><button class="primary" id="mkboard">Kart üret: yerleşim + rota</button>
-          <button id="mkplace">Yalnız yerleşim</button>
-          <select id="layers" aria-label="Bakır katman sayısı" title="Bakır katman (değiştirmek yeni sürüm oluşturur)"><option value="2">2 katman</option><option value="4">4 katman · GND düzlemi</option></select>
+        <div class="pcbbar"><button class="primary" id="mkboard">Make board: placement + routing</button>
+          <button id="mkplace">Placement only</button>
+          <select id="layers" aria-label="Copper layers" title="Copper layers (changing this creates a new version)"><option value="2">2 layers</option><option value="4">4 layers · GND plane</option></select>
           <span id="pcbstat" class="mono muted"></span></div>
-        <div id="pcbbody" class="pcbbody"><div class="empty">Bu sürüm için kart yok. Yerleşim ve rota bir kaç dakika sürer; sonuç burada görünür.</div></div>
+        <div id="pcbbody" class="pcbbody"><div class="empty">No board for this version yet. Placement and routing take a few minutes; the result appears here.</div></div>
       </div>
     </div>
     <div class="pane">
-      <div class="bar"><span class="title">Blok grafiği</span><span class="sp" style="flex:1"></span>
+      <div class="bar"><span class="title">Block graph</span><span class="sp" style="flex:1"></span>
         <span id="graphtip" class="mono muted" style="background:var(--bg);padding:2px 6px;border-radius:3px"></span>
-        <select id="palette" aria-label="Blok ekle" style="max-width:220px"><option value="">+ Blok ekle…</option></select>
-        <button id="showlib">Kütüphane</button><button id="showyaml">YAML</button></div>
+        <select id="palette" aria-label="Add block" style="max-width:220px"><option value="">+ Add block…</option></select>
+        <button id="showlib">Library</button><button id="showyaml">YAML</button></div>
       <div id="graph"></div>
     </div>
   </section>
 
   <aside class="col right scroll">
     <div class="box" id="inspector" hidden>
-      <h3 id="insptitle">Blok</h3>
+      <h3 id="insptitle">Block</h3>
       <div id="inspbody" class="form"></div>
       <div class="errs" id="insperr"></div>
     </div>
     <div class="box">
-      <h3>İnceleme</h3>
-      <dl class="kv" id="stats"><dt>Durum</dt><dd>—</dd></dl><div id="ercitems"></div>
+      <h3>Review</h3>
+      <dl class="kv" id="stats"><dt>Status</dt><dd>—</dd></dl><div id="ercitems"></div>
       <div id="calcs"></div>
       <div id="warns"></div>
     </div>
     <div class="box">
-      <h3>Sürümler</h3>
+      <h3>Versions</h3>
       <ul id="versions"></ul>
     </div>
     <div class="box">
-      <h3>İndir</h3>
+      <h3>Download</h3>
       <div class="row" id="downloads"><span class="muted">—</span></div>
     </div>
   </aside>
@@ -193,23 +193,23 @@ td{padding:3px 0;vertical-align:top} td:last-child{text-align:right;font-family:
 <div id="overlay" hidden>
   <form class="dialog" id="loginform">
     <h2>HardForge Studio</h2>
-    <p class="muted" style="margin:0">Devam etmek için giriş yapın ya da hesap açın.</p>
-    <input id="email" type="email" placeholder="e-posta" autocomplete="username" required>
-    <input id="pw" type="password" placeholder="parola (en az 8 karakter)" autocomplete="current-password" required>
-    <div class="row"><button class="primary" id="login" type="submit">Giriş</button><button id="register" type="button">Hesap aç</button></div>
+    <p class="muted" style="margin:0">Sign in or create an account to continue.</p>
+    <input id="email" type="email" placeholder="email" autocomplete="username" required>
+    <input id="pw" type="password" placeholder="password (at least 8 characters)" autocomplete="current-password" required>
+    <div class="row"><button class="primary" id="login" type="submit">Sign in</button><button id="register" type="button">Create account</button></div>
     <div class="errs" id="loginerr"></div>
   </form>
 </div>
 
 <div id="libbox" hidden>
-  <div class="row"><b>Blok kütüphanesi</b><span class="muted" id="libcount"></span><span style="flex:1"></span>
-    <input id="libq" placeholder="ara: can, buck, sensör, STM32…" style="width:280px"><button id="libclose">Kapat</button></div>
+  <div class="row"><b>Block library</b><span class="muted" id="libcount"></span><span style="flex:1"></span>
+    <input id="libq" placeholder="search: can, buck, sensor, STM32…" style="width:280px"><button id="libclose">Close</button></div>
   <div id="liblist"></div>
 </div>
 <div id="yamlbox" hidden>
-  <div class="row"><b>Tasarım YAML</b><span class="muted">— düzenleyip yeni sürüm olarak kaydedebilirsiniz</span></div>
+  <div class="row"><b>Design YAML</b><span class="muted">— edit it and save as a new version</span></div>
   <textarea id="yamltext" spellcheck="false"></textarea>
-  <div class="row"><button class="primary" id="yamlsave">Yeni sürüm olarak kaydet</button><button id="yamlclose">Kapat</button><span class="errs" id="yamlerr"></span></div>
+  <div class="row"><button class="primary" id="yamlsave">Save as new version</button><button id="yamlclose">Close</button><span class="errs" id="yamlerr"></span></div>
 </div>
 
 <script>
@@ -221,7 +221,7 @@ async function api(path, opts = {}) {
   const o = {...opts, headers: {...(opts.body ? {"Content-Type": "application/json"} : {}), ...(opts.headers || {})}};
   if (o.body && typeof o.body !== "string") o.body = JSON.stringify(o.body);
   const r = await fetch(path, o);
-  if (r.status === 401) { $("overlay").hidden = false; throw new Error("giriş gerekli"); }
+  if (r.status === 401) { $("overlay").hidden = false; throw new Error("sign-in required"); }
   const ct = r.headers.get("content-type") || "";
   const data = ct.includes("json") ? await r.json() : await r.text();
   if (!r.ok) { const e = new Error(data.error || r.statusText); e.data = data; e.status = r.status; throw e; }
@@ -238,17 +238,17 @@ async function boot() {
   $("who").textContent = me.user.email === "local" ? "" : me.user.email;
   const h = await api("/api/health");
   S.architect = h.architect;
-  $("aipill").textContent = h.architect ? "AI Mimar: hazır" : "AI Mimar: anahtar bekliyor";
+  $("aipill").textContent = h.architect ? "AI Architect: ready" : "AI Architect: API key pending";
   $("aipill").className = "pill " + (h.architect ? "ok" : "warn");
-  $("chatnote").textContent = h.architect ? "" : "AI Mimar bu sunucuda henüz etkin değil; blok grafiği ve YAML ile çalışabilirsiniz.";
+  $("chatnote").textContent = h.architect ? "" : "The AI Architect is not enabled on this server yet; you can work with the block graph and the YAML.";
   $("send").disabled = !h.architect;
   S.blocks = (await api("/api/blocks")).blocks;
-  $("palette").innerHTML = `<option value="">+ Blok ekle…</option>` + S.blocks.map(b => `<option value="${esc(b.name)}">${esc(b.title || b.name)}</option>`).join("");
+  $("palette").innerHTML = `<option value="">+ Add block…</option>` + S.blocks.map(b => `<option value="${esc(b.name)}">${esc(b.title || b.name)}</option>`).join("");
   const ex = (await api("/api/examples")).examples;
   S.examples = ex;
-  $("examplesel").innerHTML = `<option value="">Örnekten başla…</option>` + ex.map((e, i) => `<option value="${i}">${esc(e.name)}</option>`).join("");
+  $("examplesel").innerHTML = `<option value="">Start from an example…</option>` + ex.map((e, i) => `<option value="${i}">${esc(e.name)}</option>`).join("");
   await listDesigns();
-  if (!S.design) say("Hoş geldiniz. Soldan bir örnekle başlayın ya da yeni tasarım açıp ne istediğinizi yazın.", "sys").id = "welcome";
+  if (!S.design) say("Welcome. Start from an example on the left, or open a new design and describe what you want.", "sys").id = "welcome";
 }
 async function auth(path) {
   $("loginerr").textContent = "";
@@ -264,21 +264,21 @@ $("register").onclick = () => auth("/api/register");
 /* ---------- designs */
 async function listDesigns() {
   const ds = (await api("/api/designs")).designs;
-  $("designs").innerHTML = ds.map(d => `<li><button data-id="${esc(d.id)}" class="${S.design === d.id ? "on" : ""}">${esc(d.name)} <span class="src">v${d.versions || 0}</span></button></li>`).join("") || `<li class="muted">Henüz tasarım yok.</li>`;
+  $("designs").innerHTML = ds.map(d => `<li><button data-id="${esc(d.id)}" class="${S.design === d.id ? "on" : ""}">${esc(d.name)} <span class="src">v${d.versions || 0}</span></button></li>`).join("") || `<li class="muted">No designs yet.</li>`;
   document.querySelectorAll("#designs button").forEach(b => b.onclick = () => openDesign(b.dataset.id));
 }
 $("newblank").onclick = async () => {
-  const name = prompt("Tasarım adı", "yeni_kart"); if (!name) return;
+  const name = prompt("Design name", "new_board"); if (!name) return;
   const d = await api("/api/designs", {method: "POST", body: {name}});
   S.design = d.id; await listDesigns(); await openDesign(d.id);
-  say("Boş tasarım açıldı. İsteğinizi yazın ya da blok grafiğinden blok ekleyin.", "sys");
+  say("Empty design created. Describe what you want, or add blocks from the block graph.", "sys");
 };
 $("examplesel").onchange = async () => {
   const e = S.examples[$("examplesel").value]; $("examplesel").value = ""; if (!e) return;
   const t0 = performance.now();
   const d = await api("/api/designs", {method: "POST", body: {name: e.name, design_yaml: e.yaml}});
   await listDesigns(); await openDesign(d.id);
-  say(`“${esc(e.name)}” örneği yüklendi: ${esc(e.description)}`, "sys");
+  say(`Example “${esc(e.name)}” loaded: ${esc(e.description)}`, "sys");
 };
 async function openDesign(id, n) {
   S.design = id;
@@ -292,7 +292,7 @@ async function openDesign(id, n) {
   show(view);
 }
 function clearViews() {
-  S.view = null; $("vpill").hidden = true; $("sch").innerHTML = `<div class="empty">Henüz sürüm yok.</div>`;
+  S.view = null; $("vpill").hidden = true; $("sch").innerHTML = `<div class="empty">No versions yet.</div>`;
   if (S.cy) S.cy.elements().remove(); $("stats").innerHTML = ""; $("calcs").innerHTML = ""; $("warns").innerHTML = ""; $("downloads").innerHTML = `<span class="muted">—</span>`;
 }
 function show(view) {
@@ -307,7 +307,7 @@ function show(view) {
 /* ---------- schematic */
 async function loadSchematic(view) {
   const t0 = performance.now();
-  $("schload").textContent = "çiziliyor…";
+  $("schload").textContent = "drawing…";
   const txt = await api(view.schematic);
   $("sch").innerHTML = txt;
   const svg = $("sch").querySelector("svg");
@@ -397,24 +397,24 @@ function inspect(id) {
   $("inspbody").innerHTML =
     `<div class="muted" style="font-size:12.5px">${esc(n.title)}${n.parts.length ? " — " + esc(n.parts.join(", ")) : ""}</div>` +
     params.map(([k, v]) => `<label><span class="mono">${esc(k)}</span><input data-k="${esc(k)}" value="${esc(v)}"></label>`).join("") +
-    `<div class="row"><button class="primary" id="applyp" ${params.length ? "" : "disabled"}>Parametreleri uygula</button><button id="delb">Bloğu kaldır</button></div>` +
-    `<div class="muted" style="font-size:12px;margin-top:8px">Bağlantılar (boş = ayır)</div>` +
+    `<div class="row"><button class="primary" id="applyp" ${params.length ? "" : "disabled"}>Apply parameters</button><button id="delb">Remove block</button></div>` +
+    `<div class="muted" style="font-size:12px;margin-top:8px">Connections (empty = disconnect)</div>` +
     wires.map(([p, net]) => `<label><span class="mono">${esc(p)}</span><input data-w="${esc(p)}" value="${esc(net)}" list="netlist2"></label>`).join("") +
-    `<label><input id="wnewp" placeholder="pin / port (ör. PB14, @USART3_TX)"><input id="wnewn" placeholder="ağ" list="netlist2"></label>` +
+    `<label><input id="wnewp" placeholder="pin / port (e.g. PB14, @USART3_TX)"><input id="wnewn" placeholder="net" list="netlist2"></label>` +
     `<datalist id="netlist2">${S.view.graph.edges.map(e => `<option value="${esc(e.net)}">`).join("")}</datalist>` +
-    `<div class="row"><button class="primary" id="applyw">Bağlantıları uygula</button></div>`;
+    `<div class="row"><button class="primary" id="applyw">Apply connections</button></div>`;
   $("applyp").onclick = () => {
     const ops = [...$("inspbody").querySelectorAll("input[data-k]")].filter(i => String(n.params[i.dataset.k]) !== i.value)
       .map(i => ({op: "set_param", id, key: i.dataset.k, value: i.value}));
     if (ops.length) edit(ops, `${id}: ${ops.map(o => o.key + "=" + o.value).join(", ")}`);
   };
-  $("delb").onclick = () => edit([{op: "remove_block", id}], `${id} kaldırıldı`);
+  $("delb").onclick = () => edit([{op: "remove_block", id}], `${id} removed`);
   $("applyw").onclick = () => {
     const ops = [...$("inspbody").querySelectorAll("input[data-w]")].filter(i => (on[i.dataset.w] || "") !== i.value.trim())
       .map(i => ({op: "wire", id, port: i.dataset.w, net: i.value.trim()}));
     const np = $("wnewp").value.trim(), nn = $("wnewn").value.trim();
     if (np && nn) ops.push({op: "wire", id, port: np, net: nn});
-    if (ops.length) edit(ops, `${id}: ` + ops.map(o => o.net ? `${o.port}→${o.net}` : `${o.port} ayrıldı`).join(", "));
+    if (ops.length) edit(ops, `${id}: ` + ops.map(o => o.net ? `${o.port}→${o.net}` : `${o.port} disconnected`).join(", "));
   };
 }
 $("palette").onchange = () => {
@@ -422,12 +422,12 @@ $("palette").onchange = () => {
   const taken = new Set((S.view?.graph.nodes || []).map(n => n.id));
   let id = b.name.split("_")[0]; for (let i = 2; taken.has(id); i++) id = b.name.split("_")[0] + i;
   const nets = [...new Set((S.view?.graph.edges || []).map(e => e.net))];
-  $("inspector").hidden = false; $("insperr").textContent = ""; $("insptitle").textContent = `Yeni blok · ${b.name}`;
+  $("inspector").hidden = false; $("insperr").textContent = ""; $("insptitle").textContent = `New block · ${b.name}`;
   $("inspbody").innerHTML = `<div class="muted" style="font-size:12.5px">${esc(b.title)}</div>
-    <label><span>Ad</span><input id="nbid" value="${esc(id)}"></label>
-    ${Object.keys(b.ports || {}).map(p => `<label><span class="mono">${esc(p)}</span><input data-port="${esc(p)}" list="netlist" placeholder="ağ (boş = bağlama)"></label>`).join("")}
+    <label><span>Name</span><input id="nbid" value="${esc(id)}"></label>
+    ${Object.keys(b.ports || {}).map(p => `<label><span class="mono">${esc(p)}</span><input data-port="${esc(p)}" list="netlist" placeholder="net (empty = leave unconnected)"></label>`).join("")}
     <datalist id="netlist">${nets.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
-    <div class="row"><button class="primary" id="addb">Ekle</button></div>`;
+    <div class="row"><button class="primary" id="addb">Add</button></div>`;
   $("addb").onclick = () => {
     const nid = $("nbid").value.trim();
     const ops = [{op: "add_block", id: nid, block: b.name}];
@@ -439,25 +439,25 @@ async function edit(ops, note) {
   $("insperr").textContent = "";
   try {
     const v = await api(`/api/designs/${S.design}/edit`, {method: "POST", body: {ops, note}});
-    say(`Grafik düzenlemesi → v${v.n}: ${esc(note)}`, "sys"); await refreshVersions(); show(v); sayDiff(v.n);
-  } catch (e) { $("insperr").textContent = "Uygulanmadı — " + e.message + (e.data?.errors ? "\n" + e.data.errors.map(x => `${x.path}: ${x.message}`).join("\n") : ""); }
+    say(`Graph edit → v${v.n}: ${esc(note)}`, "sys"); await refreshVersions(); show(v); sayDiff(v.n);
+  } catch (e) { $("insperr").textContent = "Not applied — " + e.message + (e.data?.errors ? "\n" + e.data.errors.map(x => `${x.path}: ${x.message}`).join("\n") : ""); }
 }
 
 
 /* ---------- version diff */
 function diffHtml(d) {
-  if (d.empty) return `<span class="muted">değişiklik yok</span>`;
+  if (d.empty) return `<span class="muted">no changes</span>`;
   const li = [];
-  d.blocks_added.forEach(b => li.push(`<span class="ok">+ blok</span> ${esc(b.id)} <span class="muted">(${esc(b.block)})</span>`));
-  d.blocks_removed.forEach(b => li.push(`<span class="bad">− blok</span> ${esc(b.id)} <span class="muted">(${esc(b.block)})</span>`));
+  d.blocks_added.forEach(b => li.push(`<span class="ok">+ block</span> ${esc(b.id)} <span class="muted">(${esc(b.block)})</span>`));
+  d.blocks_removed.forEach(b => li.push(`<span class="bad">− block</span> ${esc(b.id)} <span class="muted">(${esc(b.block)})</span>`));
   d.params.forEach(p => li.push(`<span class="warn">≈</span> ${esc(p.id)}.${esc(p.key)}: ${esc(String(p.from))} → <b>${esc(String(p.to))}</b>`));
-  d.nets.forEach(n => li.push(`<span class="${n.status === "gone" ? "bad" : n.status === "new" ? "ok" : "warn"}">${n.status === "new" ? "+ ağ" : n.status === "gone" ? "− ağ" : "≈ ağ"}</span> ${esc(n.net)}`
+  d.nets.forEach(n => li.push(`<span class="${n.status === "gone" ? "bad" : n.status === "new" ? "ok" : "warn"}">${n.status === "new" ? "+ net" : n.status === "gone" ? "− net" : "≈ net"}</span> ${esc(n.net)}`
     + (n.added.length ? ` <span class="ok">+${n.added.map(esc).join(", +")}</span>` : "") + (n.removed.length ? ` <span class="bad">−${n.removed.map(esc).join(", −")}</span>` : "")));
-  (d.board || []).forEach(c => li.push(`<span class="warn">≈ kart</span> ${esc(c.key)}: ${esc(String(c.from ?? "—"))} → <b>${esc(String(c.to ?? "—"))}</b>`));
+  (d.board || []).forEach(c => li.push(`<span class="warn">≈ board</span> ${esc(c.key)}: ${esc(String(c.from ?? "—"))} → <b>${esc(String(c.to ?? "—"))}</b>`));
   const P = d.parts;
-  P.changed.forEach(c => li.push(`<span class="warn">≈ parça</span> ${esc(c.ref)} <span class="muted">(${esc(c.block)})</span>: ${esc(c.from)} → <b>${esc(c.to)}</b>`));
-  if (P.added.length) li.push(`<span class="ok">+ parça</span> ${P.added.map(a => `${esc(a.ref)} ${esc(a.value)}`).join(", ")}`);
-  if (P.removed.length) li.push(`<span class="bad">− parça</span> ${P.removed.map(a => `${esc(a.ref)} ${esc(a.value)}`).join(", ")}`);
+  P.changed.forEach(c => li.push(`<span class="warn">≈ part</span> ${esc(c.ref)} <span class="muted">(${esc(c.block)})</span>: ${esc(c.from)} → <b>${esc(c.to)}</b>`));
+  if (P.added.length) li.push(`<span class="ok">+ part</span> ${P.added.map(a => `${esc(a.ref)} ${esc(a.value)}`).join(", ")}`);
+  if (P.removed.length) li.push(`<span class="bad">− part</span> ${P.removed.map(a => `${esc(a.ref)} ${esc(a.value)}`).join(", ")}`);
   return `<div class="diff">${li.map(x => `<div>${x}</div>`).join("")}</div>`;
 }
 async function sayDiff(n, from) {
@@ -499,41 +499,41 @@ function renderBoard(view, b) {
   $("layers").value = boardLayers(view.yaml);
   const busy = b && (b.status === "queued" || b.status === "running");
   $("mkboard").disabled = $("mkplace").disabled = $("layers").disabled = !!busy;
-  if (!b) { $("pcbstat").textContent = ""; $("pcbbody").innerHTML = `<div class="empty">v${view.n} için kart yok. Yerleşim ve rota birkaç dakika sürer; sonuç burada görünür.</div>`; return; }
+  if (!b) { $("pcbstat").textContent = ""; $("pcbbody").innerHTML = `<div class="empty">No board for v${view.n} yet. Placement and routing take a few minutes; the result appears here.</div>`; return; }
   const secs = Math.round(((b.finished || Date.now() / 1000) - (b.started || b.created)));
   if (busy) {
-    $("pcbstat").textContent = b.status === "queued" ? "kuyrukta…" : `çalışıyor · ${secs} s`;
-    $("pcbbody").innerHTML = `<div class="empty">${b.status === "queued" ? "Kuyrukta bekliyor." : "Yerleşim motoru parçaları yerleştiriyor, ardından rota ve üretim kontrolleri…"}<br><span class="muted">${b.route ? "yerleşim + rota + üretim + CAD" : "yalnız yerleşim"}</span></div>`;
+    $("pcbstat").textContent = b.status === "queued" ? "queued…" : `running · ${secs} s`;
+    $("pcbbody").innerHTML = `<div class="empty">${b.status === "queued" ? "Waiting in the queue." : "The placement engine is placing the parts; routing and manufacturing checks follow…"}<br><span class="muted">${b.route ? "placement + routing + manufacturing + CAD" : "placement only"}</span></div>`;
     return;
   }
   const sm = b.summary || {}, rt = sm.routing || {}, fab = sm.fab || {}, emc = sm.emc, m = sm.metrics || {};
   const f = (re) => b.files.find(x => re.test(x.path));
   const pcbImg = f(/\.routed\.svg$/) || f(/\.pcb\.svg$/), plImg = f(/\.placement\.svg$/), top = f(/-top\.png$/), glb = f(/\.glb$/);
   const st = sm.status || b.status;
-  const TR = {ok: "tamam", open: "açık bağlantı var", warnings: "uyarılar var", needs_attention: "dikkat gerekiyor",
-              failed: "başarısız", invalid: "geçersiz", done: "bitti", running: "çalışıyor", queued: "sırada"};
+  const TR = {ok: "ok", open: "open connections", warnings: "warnings", needs_attention: "needs attention",
+              failed: "failed", invalid: "invalid", done: "done", running: "running", queued: "queued"};
   const tr = (x) => TR[x] || x;
   $("pcbstat").innerHTML = `<span class="${st === "ok" ? "ok" : st === "open" || st === "warnings" ? "warn" : "bad"}">${esc(tr(st))}</span> · ${secs} s`;
   const facts = [
-    ["İnceleme", m.review ? `${m.review} kural` : "—"],
-    ["Yerleşim", m.fits === false ? `<span class="bad">sığmadı</span>` : `doluluk %${Math.round((m.courtyard_utilisation || 0) * 100)}`],
-    ["Rota", (b.deep ? "derin · " : "") + (rt.skipped ? `<span class="warn">atlandı — ${esc(rt.skipped)}</span>` : rt.ok ? `<span class="ok">tamam</span>` : rt.unconnected !== undefined ? `<span class="warn">${rt.unconnected} açık bağlantı</span>` : "—")],
+    ["Review", m.review ? `${m.review} rules` : "—"],
+    ["Placement", m.fits === false ? `<span class="bad">does not fit</span>` : `${Math.round((m.courtyard_utilisation || 0) * 100)} % filled`],
+    ["Routing", (b.deep ? "deep · " : "") + (rt.skipped ? `<span class="warn">skipped — ${esc(rt.skipped)}</span>` : rt.ok ? `<span class="ok">complete</span>` : rt.unconnected !== undefined ? `<span class="warn">${rt.unconnected} open connection${rt.unconnected === 1 ? "" : "s"}</span>` : "—")],
     ["EMC", emc ? `${emc.passed}/${emc.total}` : "—"],
-    ["Üretim", fab.status ? `<span class="${fab.status === "ok" ? "ok" : "warn"}">${esc(tr(fab.status))}</span>${fab.outline_mm ? ` · ${fab.outline_mm.map(x => Math.round(x)).join("×")} mm` : ""}` : "—"],
+    ["Manufacturing", fab.status ? `<span class="${fab.status === "ok" ? "ok" : "warn"}">${esc(tr(fab.status))}</span>${fab.outline_mm ? ` · ${fab.outline_mm.map(x => Math.round(x)).join("×")} mm` : ""}` : "—"],
   ];
-  const again = rt.unconnected > 0 && !b.deep ? `<div class="dl"><button class="primary" id="deeproute">Derin rota ile tekrar dene (≈2× süre)</button></div>` : "";
+  const again = rt.unconnected > 0 && !b.deep ? `<div class="dl"><button class="primary" id="deeproute">Retry with deep routing (≈2× time)</button></div>` : "";
   const opens = (rt.open_connections || []).map(o => `<li><b>${esc(o.net)}</b>: ${o.ends.map(e => esc(endName(e.item))).join(" ↔ ")}</li>`).join("");
-  const openBox = opens ? `<div class="warn" style="font-size:12px;margin-top:6px">Açık bağlantılar — kartta camgöbeği işaretli; rotalı kartı (.kicad_pcb) indirip KiCad'de birer izle tamamlayın:<ul style="margin:4px 0 0 16px;padding:0">${opens}</ul></div>` : "";
+  const openBox = opens ? `<div class="warn" style="font-size:12px;margin-top:6px">Open connections — marked in cyan on the board; download the routed board (.kicad_pcb) and finish each with a track in KiCad:<ul style="margin:4px 0 0 16px;padding:0">${opens}</ul></div>` : "";
   const sug = (sm.suggestions || []).slice(0, 4).map(x => `<div class="muted" style="font-size:12px">→ ${esc(typeof x === "string" ? x : x.message || JSON.stringify(x))}</div>`).join("");
   const dl = b.files.filter(x => /^(fab\/)?[^/]+\.zip$/.test(x.path) || /^[^/]+\.routed\.kicad_pcb$/.test(x.path))
-    .map(x => `<a href="${fileUrl(b.job, x.path)}"><button>${/-cad\.zip$/.test(x.path) ? "CAD paketi (KiCad, STEP, GLB, PDF, ODB++, IPC-2581)" : /fab.*\.zip$/.test(x.path) ? "Üretim (Gerber, delik, BOM, CPL)" : /\.kicad_pcb$/.test(x.path) ? "Rotalı kart (.kicad_pcb)" : esc(x.path.split("/").pop())} · ${(x.bytes / 1048576).toFixed(1)} MB</button></a>`).join("");
+    .map(x => `<a href="${fileUrl(b.job, x.path)}"><button>${/-cad\.zip$/.test(x.path) ? "CAD package (KiCad, STEP, GLB, PDF, ODB++, IPC-2581)" : /fab.*\.zip$/.test(x.path) ? "Manufacturing (Gerber, drill, BOM, CPL)" : /\.kicad_pcb$/.test(x.path) ? "Routed board (.kicad_pcb)" : esc(x.path.split("/").pop())} · ${(x.bytes / 1048576).toFixed(1)} MB</button></a>`).join("");
   $("pcbbody").innerHTML =
-    (pcbImg ? `<figure><img src="${fileUrl(b.job, pcbImg.path)}" alt="Kart görünümü"><figcaption>${esc(pcbImg.path)}</figcaption></figure>` : "") +
+    (pcbImg ? `<figure><img src="${fileUrl(b.job, pcbImg.path)}" alt="Board view"><figcaption>${esc(pcbImg.path)}</figcaption></figure>` : "") +
     `<div style="display:grid;gap:12px;align-content:start">` +
-    (glb ? `<figure><model-viewer src="${fileUrl(b.job, glb.path)}" camera-controls camera-orbit="25deg 55deg auto" auto-rotate shadow-intensity="0.7" exposure="1.1" alt="Kartın 3D modeli"></model-viewer><figcaption>3D (GLB)</figcaption></figure>`
-         : top ? `<figure><img src="${fileUrl(b.job, top.path)}" alt="Üstten görünüm"><figcaption>üstten</figcaption></figure>` : "") +
+    (glb ? `<figure><model-viewer src="${fileUrl(b.job, glb.path)}" camera-controls camera-orbit="25deg 55deg auto" auto-rotate shadow-intensity="0.7" exposure="1.1" alt="3D model of the board"></model-viewer><figcaption>3D (GLB)</figcaption></figure>`
+         : top ? `<figure><img src="${fileUrl(b.job, top.path)}" alt="Top view"><figcaption>top</figcaption></figure>` : "") +
     `<figure><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${openBox}${sug}${again}${dl ? `<div class="dl">${dl}</div>` : ""}</figure></div>` +
-    (plImg && plImg !== pcbImg ? `<figure style="grid-column:1/-1"><img src="${fileUrl(b.job, plImg.path)}" alt="Yerleşim"><figcaption>yerleşim ve kurallar</figcaption></figure>` : "") +
+    (plImg && plImg !== pcbImg ? `<figure style="grid-column:1/-1"><img src="${fileUrl(b.job, plImg.path)}" alt="Placement"><figcaption>placement and rules</figcaption></figure>` : "") +
     (b.error ? `<div class="bad" style="grid-column:1/-1">${esc(b.error)}</div>` : "");
   if ($("deeproute")) $("deeproute").onclick = () => startBoard(true, true);
 }
@@ -542,28 +542,28 @@ async function startBoard(route, deep = false) {
   $("mkboard").disabled = $("mkplace").disabled = true;
   try {
     await api(`/api/designs/${S.design}/versions/${S.view.n}/board`, {method: "POST", body: {route, deep}});
-    say(`v${S.view.n} için kart işi başlatıldı (${deep ? "derin rota" : route ? "yerleşim + rota" : "yalnız yerleşim"}).`, "sys");
+    say(`Board job started for v${S.view.n} (${deep ? "deep routing" : route ? "placement + routing" : "placement only"}).`, "sys");
   } catch (e) { say(errText(e), "sys"); }
   loadBoard(S.view);
 }
 $("mkboard").onclick = () => startBoard(true, true);   // deep by default: an open connection gets no fab files
 $("mkplace").onclick = () => startBoard(false);
-$("layers").onchange = () => S.view && edit([{op: "set_board", layers: +$("layers").value}], `kart ${$("layers").value} katman`);
+$("layers").onchange = () => S.view && edit([{op: "set_board", layers: +$("layers").value}], `board ${$("layers").value} layers`);
 
 /* ---------- library browser */
-const CATS = [["Mikrodenetleyici", /(_min|_module)$/], ["Güç", /buck|ldo|charger|protection|power/],
-  ["Haberleşme", /can|rs485|rs232|usb|uart|level/], ["Algılayıcı ve ölçüm", /bme|sht|lis3|tmp1|ina2|ads1|crystal|eeprom|loop|rtc|hall/],
-  ["Sürücü ve gösterge", /mosfet|relay|motor|led|opto/], ["Bağlantı ve mekanik", /terminal|conn|header|obd|hole/]];
+const CATS = [["Microcontroller", /(_min|_module)$/], ["Power", /buck|ldo|charger|protection|power/],
+  ["Communication", /can|rs485|rs232|usb|uart|level/], ["Sensing and measurement", /bme|sht|lis3|tmp1|ina2|ads1|crystal|eeprom|loop|rtc|hall/],
+  ["Drivers and indicators", /mosfet|relay|motor|led|opto/], ["Connectors and mechanical", /terminal|conn|header|obd|hole/]];
 function renderLib() {
   const q = $("libq").value.trim().toLowerCase();
   const hit = b => !q || (b.name + " " + b.title + " " + b.description).toLowerCase().includes(q);
   const groups = CATS.map(([c, re]) => [c, S.blocks.filter(b => re.test(b.name) && hit(b))]);
   const seen = new Set(groups.flatMap(([, l]) => l.map(b => b.name)));
-  groups.push(["Diğer", S.blocks.filter(b => !seen.has(b.name) && hit(b))]);
-  $("libcount").textContent = `— ${S.blocks.length} doğrulanmış blok`;
+  groups.push(["Other", S.blocks.filter(b => !seen.has(b.name) && hit(b))]);
+  $("libcount").textContent = `— ${S.blocks.length} verified blocks`;
   $("liblist").innerHTML = groups.filter(([, l]) => l.length).map(([c, l]) => `<h4>${c} · ${l.length}</h4>` + l.map(b =>
     `<div class="libcard"><b>${esc(b.title)}</b><span class="mono">${esc(b.name)}</span><p>${esc(b.description || "")}</p>
-     <span class="mono">${Object.keys(b.ports).map(esc).join(" · ")}${b.exposes_pins_of ? " · + tüm MCU pinleri (@fonksiyon)" : ""}</span></div>`).join("")).join("");
+     <span class="mono">${Object.keys(b.ports).map(esc).join(" · ")}${b.exposes_pins_of ? " · + every MCU pin (@function)" : ""}</span></div>`).join("")).join("");
 }
 $("showlib").onclick = () => { renderLib(); $("libbox").hidden = false; $("libq").focus(); };
 $("libclose").onclick = () => $("libbox").hidden = true;
@@ -571,11 +571,11 @@ $("libq").oninput = renderLib;
 
 /* ---------- review */
 function renderSummary(s) {
-  $("stats").innerHTML = `<dt>Parça</dt><dd>${s.parts}</dd><dt>Ağ</dt><dd>${s.nets}</dd><dt>ERC</dt><dd id="ercv" class="muted">…</dd>`;
+  $("stats").innerHTML = `<dt>Parts</dt><dd>${s.parts}</dd><dt>Nets</dt><dd>${s.nets}</dd><dt>ERC</dt><dd id="ercv" class="muted">…</dd>`;
   const pins = Object.entries(s.pin_assignments || {});
-  if (pins.length) $("stats").innerHTML += `<dt>Pin ataması</dt><dd>${pins.map(([k, v]) => `${esc(k.split(".").pop())}→${esc(v)}`).join(" ")}</dd>`;
+  if (pins.length) $("stats").innerHTML += `<dt>Pin assignment</dt><dd>${pins.map(([k, v]) => `${esc(k.split(".").pop())}→${esc(v)}`).join(" ")}</dd>`;
   const cur = Object.entries(s.currents || {}).filter(([, a]) => a >= 0.3);
-  if (cur.length) $("stats").innerHTML += `<dt>Akım</dt><dd>${cur.map(([n, a]) => `${esc(n)} ${a} A`).join(" · ")}</dd>`;
+  if (cur.length) $("stats").innerHTML += `<dt>Current</dt><dd>${cur.map(([n, a]) => `${esc(n)} ${a} A`).join(" · ")}</dd>`;
   $("calcs").innerHTML = (s.calcs || []).slice(0, 8).map(c => `<div class="calc"><b>${esc(c.block)}</b> <span class="mono muted">${esc(c.fn)}</span>
     <table>${Object.entries(c.result).map(([k, v]) => `<tr><td class="muted">${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>
     ${(c.warnings || []).map(w => `<div class="warn">${esc(w)}</div>`).join("")}</div>`).join("");
@@ -587,7 +587,7 @@ async function loadReview(view) {
     if (S.view !== view) return;
     const e = r.erc;
     $("ercv").className = e.errors ? "bad" : e.warnings ? "warn" : "ok";
-    $("ercv").textContent = e.errors ? `${e.errors} hata, ${e.warnings} uyarı` : e.warnings ? `temiz · ${e.warnings} uyarı` : "temiz";
+    $("ercv").textContent = e.errors ? `${e.errors} errors, ${e.warnings} warnings` : e.warnings ? `clean · ${e.warnings} warnings` : "clean";
     $("ercitems").innerHTML = (e.items || []).slice(0, 12).map(i => `<div class="${i.severity === "error" ? "bad" : "warn"}" style="font-size:12px">${i.severity === "error" ? "✖" : "▲"} ${esc(i.description)}${(i.where || []).length ? `<div class="muted" style="padding-left:14px">${i.where.map(esc).join(" · ")}</div>` : ""}</div>`).join("");
   } catch { $("ercv").textContent = "—"; $("ercitems").innerHTML = ""; }
 }
@@ -598,17 +598,17 @@ function renderVersions() {
   const cur = S.view?.n;
   $("versions").innerHTML = (S.versions || []).slice().reverse().map(v => `<li class="${v.n === cur ? "cur" : ""}"><button data-n="${v.n}">v${v.n}</button>
     <span class="src">${v.source === "architect" ? "AI" : v.source === "graph_edit" ? "grafik" : "YAML"}</span><span class="muted">${esc(v.note)}</span>
-    ${v.n > 1 ? `<button class="ghost" data-diff="${v.n}" title="önceki sürümle farkı">Δ</button>` : ""}</li>`).join("") || `<li class="muted">—</li>`;
+    ${v.n > 1 ? `<button class="ghost" data-diff="${v.n}" title="difference from the previous version">Δ</button>` : ""}</li>`).join("") || `<li class="muted">—</li>`;
   document.querySelectorAll("#versions button[data-n]").forEach(b => b.onclick = () => openDesign(S.design, +b.dataset.n));
   document.querySelectorAll("#versions button[data-diff]").forEach(b => b.onclick = () => sayDiff(+b.dataset.diff));
   const latest = S.versions?.length ? S.versions[S.versions.length - 1].n : null;
   if (cur && latest && cur !== latest) {
     const li = document.createElement("li");
-    li.innerHTML = `<button id="restore">v${cur}'e dön (yeni sürüm)</button>`;
+    li.innerHTML = `<button id="restore">Restore v${cur} (as a new version)</button>`;
     $("versions").prepend(li);
     $("restore").onclick = async () => {
-      const v = await api(`/api/designs/${S.design}/versions`, {method: "POST", body: {design_yaml: S.view.yaml, note: `v${cur}'e dönüldü`}});
-      say(`v${cur}'e dönüldü → v${v.n}`, "sys"); await refreshVersions(); show(v);
+      const v = await api(`/api/designs/${S.design}/versions`, {method: "POST", body: {design_yaml: S.view.yaml, note: `restored v${cur}`}});
+      say(`restored v${cur} → v${v.n}`, "sys"); await refreshVersions(); show(v);
     };
   }
 }
@@ -618,7 +618,7 @@ $("showyaml").onclick = () => { if (!S.design) return; $("yamltext").value = S.v
 $("yamlclose").onclick = () => $("yamlbox").hidden = true;
 $("yamlsave").onclick = async () => {
   try {
-    const v = await api(`/api/designs/${S.design}/versions`, {method: "POST", body: {design_yaml: $("yamltext").value, note: "YAML düzenlemesi"}});
+    const v = await api(`/api/designs/${S.design}/versions`, {method: "POST", body: {design_yaml: $("yamltext").value, note: "YAML edit"}});
     $("yamlbox").hidden = true; say(`YAML kaydedildi → v${v.n}`, "sys"); await refreshVersions(); show(v); sayDiff(v.n);
   } catch (e) { $("yamlerr").textContent = errText(e); }
 };
@@ -628,14 +628,14 @@ $("chatform").onsubmit = async (ev) => {
   ev.preventDefault();
   const text = $("chatin").value.trim(); if (!text || !S.design) return;
   say(esc(text), "me"); $("chatin").value = ""; $("send").disabled = true;
-  const box = say(`<b>Mimar çalışıyor…</b><div class="steps"></div>`, "sys");
+  const box = say(`<b>Architect working…</b><div class="steps"></div>`, "sys");
   const steps = box.querySelector(".steps"), t0 = performance.now();
   const step = (html) => { const d = document.createElement("div"); d.innerHTML = html; steps.append(d); $("log").scrollTop = 1e9; };
-  const NAMES = {hf_list_blocks: "kütüphaneyi tarıyor", hf_block_info: "blok inceliyor", hf_check_design: "derleme denetimi",
-                 hf_submit_design: "tasarımı gönderdi", hf_propose_block: "yeni blok önerdi"};
+  const NAMES = {hf_list_blocks: "browsing the library", hf_block_info: "reading a block", hf_check_design: "compile check",
+                 hf_submit_design: "submitted the design", hf_propose_block: "proposed a new block"};
   try {
     const r = await fetch(`/api/designs/${S.design}/chat?stream=1`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({message: text})});
-    if (r.status === 401) { $("overlay").hidden = false; throw new Error("giriş gerekli"); }
+    if (r.status === 401) { $("overlay").hidden = false; throw new Error("sign-in required"); }
     if (!r.ok || !(r.headers.get("content-type") || "").includes("ndjson")) { const d = await r.json().catch(() => ({})); const e = new Error(d.error || r.statusText); e.data = d; throw e; }
     const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "", done = null;
     for (;;) {
@@ -647,19 +647,19 @@ $("chatform").onsubmit = async (ev) => {
         if (e.type === "text") step(`<span class="muted">${esc(e.text)}</span>`);
         else if (e.type === "tool") {
           const name = NAMES[e.tool] || e.tool;
-          const extra = e.block ? ` ${esc(e.block)}` : e.why ? ` — ${esc(e.why)}` : e.ok === true ? ` <span class="ok">✔ ${e.parts} parça, ${e.nets} ağ</span>`
+          const extra = e.block ? ` ${esc(e.block)}` : e.why ? ` — ${esc(e.why)}` : e.ok === true ? ` <span class="ok">✔ ${e.parts} parts, ${e.nets} nets</span>`
             : e.ok === false ? ` <span class="bad">✖ ${(e.errors || []).map(esc).join(" · ")}</span>` : "";
           step(`<span class="mono">${e.turn}·</span> ${name}${extra}`);
         } else if (e.type === "done") done = e;
       }
     }
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
-    box.querySelector("b").textContent = `Mimar · ${secs} s`;
-    if (!done) throw new Error("bağlantı kesildi");
+    box.querySelector("b").textContent = `Architect · ${secs} s`;
+    if (!done) throw new Error("connection lost");
     if (done.version) {
-      say(esc(done.architect.summary || "Tamamlandı.") + `\n<span class="src">${done.architect.turns} tur · ${done.architect.checks} denetim · v${done.version.n}</span>`);
+      say(esc(done.architect.summary || "Done.") + `\n<span class="src">${done.architect.turns} turns · ${done.architect.checks} checks · v${done.version.n}</span>`);
       await refreshVersions(); show(done.version); sayDiff(done.version.n);
-    } else say(esc(done.architect?.error || done.error || "Mimar tasarım üretemedi"), "sys");
+    } else say(esc(done.architect?.error || done.error || "The Architect could not produce a design"), "sys");
   } catch (e) { say(errText(e), "sys"); }
   $("send").disabled = !S.architect;
 };

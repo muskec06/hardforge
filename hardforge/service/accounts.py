@@ -64,9 +64,9 @@ class Accounts:
     def register(self, email: str, password: str, plan: str = "free") -> dict:
         email = (email or "").strip().lower()
         if not EMAIL.match(email):
-            raise AuthError("geçerli bir e-posta adresi girin")
+            raise AuthError("enter a valid email address")
         if len(password or "") < 8:
-            raise AuthError("parola en az 8 karakter olmalı")
+            raise AuthError("the password needs at least 8 characters")
         if plan not in PLANS:
             raise AuthError(f"bilinmeyen plan {plan}")
         salt = secrets.token_bytes(16)
@@ -81,7 +81,7 @@ class Accounts:
     def login(self, email: str, password: str) -> str:
         row = self.db.execute("SELECT * FROM users WHERE email = ?", ((email or "").strip().lower(),)).fetchone()
         if row is None or not hmac.compare_digest(_hash(password or "", row["salt"]), row["pw_hash"]):
-            raise AuthError("e-posta ya da parola hatalı", 401)
+            raise AuthError("wrong email or password", 401)
         token = secrets.token_urlsafe(32)
         with self.lock, self.db:
             self.db.execute("INSERT INTO sessions VALUES (?,?,?)",
@@ -120,9 +120,9 @@ class Accounts:
         """Record a job for the user, or raise if the plan does not allow it."""
         u = self.usage(user)
         if route and not u["route"]:
-            raise AuthError("planınız rota içermiyor (pro planı gerekir)", 402)
+            raise AuthError("your plan does not include routing (Pro plan needed)", 402)
         if u["jobs_this_month"] >= u["jobs_per_month"]:
-            raise AuthError(f"aylık iş kotası doldu ({u['jobs_per_month']})", 429)
+            raise AuthError(f"monthly job quota reached ({u['jobs_per_month']})", 429)
         with self.lock, self.db:
             self.db.execute("INSERT INTO jobs VALUES (?,?,?,?)", (jid, user["id"], name, time.time()))
 

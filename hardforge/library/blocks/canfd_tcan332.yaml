@@ -1,9 +1,9 @@
 name: canfd_tcan332
-title: CAN FD transceiver (TCAN332, 3.3 V, 5 Mbps) + sonlandırma + ESD
+title: "CAN FD transceiver (TCAN332, 3.3 V, 5 Mbps) + termination + ESD"
 description: >
-  3.3 V CAN FD transceiver; MCU'nun FDCAN çevresi ile doğrudan (STM32G4, ESP32 TWAI klasik CAN).
-  VCC'de 100 nF + 4.7 µF. Bölünmüş sonlandırma (2× 60 Ω + 4.7 nF orta nokta, EMC için) lehim
-  köprüsüyle seçilir. NUP2105L CANH/CANL ESD/geçici gerilim koruması.
+  3.3 V CAN FD transceiver; connects straight to the MCU's FDCAN peripheral (STM32G4; ESP32 TWAI for classic
+  CAN). 100 nF + 4.7 µF on VCC. Split termination (2× 60 Ω + 4.7 nF midpoint, for EMC) selected with a solder
+  jumper. NUP2105L ESD/transient protection on CANH/CANL.
 ports:
   VCC: power_in
   GND: ground

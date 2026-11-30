@@ -1,8 +1,8 @@
 name: relay_lowside_npn
-title: NPN düşük taraf röle sürücü
-description: GPIO → baz direnci → MMBT3904 → röle bobini; bobine ters paralel flyback diyot.
+title: "NPN low-side relay driver"
+description: "GPIO → base resistor → MMBT3904 → relay coil; flyback diode anti-parallel to the coil."
 params:
-  i_contact: {default: 1, doc: "kontak akımı (A) — kart izlerini belirler"}
+  i_contact: {default: 1, doc: "contact current (A) — sets the board tracks"}
   r_base: {default: 1k}
 ports:
   CTRL: {type: signal}

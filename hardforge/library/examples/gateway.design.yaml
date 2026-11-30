@@ -1,9 +1,9 @@
 # Endüstriyel ağ geçidi — 24 V PLC panosu için CAN FD ↔ Modbus RTU köprüsü, izole girişler, yük çıkışları.
 name: gateway
 description: >
-  24 V DC beslemeli STM32G431 tabanlı CAN FD / RS-485 (Modbus RTU) ağ geçidi. 2 izole dijital giriş
-  (PLC seviyesi), 2 MOSFET çıkış (valf/röle), çıkış hattında akım ölçümü (INA219), ayar saklama
-  EEPROM'u, ortam sensörü (BME280), durum LED'leri, SWD + UART hata ayıklama.
+  STM32G431-based CAN FD / RS-485 (Modbus RTU) gateway on a 24 V DC supply. 2 isolated digital inputs (PLC
+  level), 2 MOSFET outputs (valve/relay), current measurement on the output line (INA219), settings EEPROM,
+  ambient sensor (BME280), status LEDs, SWD + UART debug.
 board:
   layers: 4          # 86 parça / 78×46 mm: 2 katmanda 4–6 açık bağlantı + EMC 7/11; 4 katmanda 2 açık, EMC 11/11
 blocks:

@@ -1,18 +1,18 @@
 name: ina219_monitor
-title: INA219 akım / gerilim / güç ölçümü (yüksek taraf şönt)
+title: "INA219 current / voltage / power monitor (high-side shunt)"
 description: >
-  Şönt yük yoluna seri (yüksek taraf, ≤ 26 V). Şönt değeri i_max'tan hesaplanır: tam ölçek
-  320 mV ile %20 pay. IN+/IN− ayrı (Kelvin) izlerle şönt pedlerine. A0/A1 GND → adres 0x40.
+  Shunt in series with the load path (high side, ≤ 26 V). The shunt value is computed from i_max: 320 mV full
+  scale with 20 % margin. IN+/IN− to the shunt pads with separate (Kelvin) tracks. A0/A1 to GND → address 0x40.
 params:
-  i_max: {default: 2, doc: "en yüksek ölçülecek akım (A)"}
-  r_shunt: {default: auto, doc: "auto → i_max'tan E24 ile hesaplanır"}
+  i_max: {default: 2, doc: "highest current to measure (A)"}
+  r_shunt: {default: auto, doc: "auto → computed from i_max with E24"}
   pullups: {default: false, type: bool}
   r_pullup: {default: 4.7k}
 calc:
   - fn: shunt.design
     args: {i_max: "{i_max}", v_shunt_max: 0.32, margin: 0.8}
     set: {r_shunt: r_shunt}
-    doc: "Rşönt = 0.32 V × 0.8 / Imax (aşağı yuvarlanır); P = I² R"
+    doc: "Rshunt = 0.32 V × 0.8 / Imax (rounded down); P = I² R"
 ports:
   VS: power_in
   GND: ground

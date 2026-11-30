@@ -3,7 +3,7 @@
     hardforge serve --root /var/hardforge --port 8080
 
 POST /api/jobs                      {"design_yaml": "...", "route": true, "size": [w, h]?}
-                                    or {"request": "Türkçe istek"} — the AI architect writes the design first
+                                    or {"request": "natural-language request"} — the AI architect writes the design first
                                     (503 when the server has no Anthropic credentials)
                                     → 201 {"id", "status": "queued"}; 400 with compiler errors
 GET  /api/jobs/{id}                 → status (queued | running | done | failed), summary, file list
@@ -197,7 +197,7 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
             return {"id": 0, "email": "local", "plan": "local"}, None
         u = accounts.user_for(token_of(request))
         if u is None:
-            return None, JSONResponse({"error": "giriş gerekli"}, status_code=401)
+            return None, JSONResponse({"error": "sign-in required"}, status_code=401)
         return u, None
 
     def json_only(request: Request):
@@ -265,8 +265,8 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         rep: dict = {}
         if isinstance(req, str) and req.strip() and not text:
             if not can_architect:
-                return JSONResponse({"error": "AI Mimar bu sunucuda yapılandırılmamış (API anahtarı yok); "
-                                              "tasarım YAML'ı gönderin"}, status_code=503)
+                return JSONResponse({"error": "the AI Architect is not configured on this server (no API key); "
+                                              "submit a design YAML"}, status_code=503)
             if len(req) > MAX_REQUEST_CHARS:
                 return JSONResponse({"error": f"request over {MAX_REQUEST_CHARS} characters"}, status_code=413)
             text = ""
@@ -377,7 +377,7 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
             return bad
         text = b.get("design_yaml")
         try:
-            d = await run_in_threadpool(studio.create, u["id"], str(b.get("name") or "tasarım"),
+            d = await run_in_threadpool(studio.create, u["id"], str(b.get("name") or "design"),
                                         text if isinstance(text, str) and text.strip() else None)
         except EditError as ex:
             return err(ex)
@@ -441,7 +441,7 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         if e:
             return e
         if not can_architect:
-            return JSONResponse({"error": "AI Mimar bu sunucuda yapılandırılmamış (API anahtarı yok)"}, status_code=503)
+            return JSONResponse({"error": "the AI Architect is not configured on this server (no API key)"}, status_code=503)
         b, bad = await body_of(request)
         if bad:
             return bad

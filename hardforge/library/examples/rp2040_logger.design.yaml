@@ -1,8 +1,8 @@
 # USB ortam kaydedici — RP2040 + BME280, USB-C'den beslenir, veriyi QSPI flash'a yazar.
 name: rp2040_logger
 description: >
-  USB-C beslemeli RP2040 ortam kaydedici. BME280 ile sıcaklık/nem/basınç, 16 MB flash'ta kayıt,
-  USB üzerinden veri aktarımı (CDC/MSC), EEPROM'da kalibrasyon, iki durum LED'i, SWD başlığı.
+  USB-C powered RP2040 environment logger. Temperature/humidity/pressure with a BME280, logging to 16 MB flash,
+  data transfer over USB (CDC/MSC), calibration in EEPROM, two status LEDs, SWD header.
 board:
   size: [56, 36]          # USB-C kenarda; RP2040 + flash + kristal yoğun: ~%40 courtyard doluluğu
 blocks:

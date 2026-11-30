@@ -1,19 +1,19 @@
 name: motor_drv8871
-title: Fırçalı DC motor sürücü (DRV8871, 6.5–45 V, akım sınırlı)
+title: "Brushed DC motor driver (DRV8871, 6.5–45 V, current limited)"
 description: >
-  TI DRV8871 H-köprüsü; IN1/IN2 PWM ile ileri/geri/fren. Akım sınırı I_TRIP = 64 kΩ·A / R_ILIM.
-  VM'de 100 nF + 2× 10 µF/50 V seramik + elektrolitik toplu kondansatör (datasheet: VM'de ≥ 47 µF
-  toplu). Alt ped GND'ye termal vialarla. IN1/IN2 dahili pull-down'lı (MCU resetinde motor durur).
+  TI DRV8871 H-bridge; forward/reverse/brake with PWM on IN1/IN2. Current limit I_TRIP = 64 kΩ·A / R_ILIM. On VM
+  100 nF + 2× 10 µF/50 V ceramic + an electrolytic bulk capacitor (datasheet: ≥ 47 µF bulk on VM). Thermal pad
+  to GND with thermal vias. IN1/IN2 have internal pull-downs (the motor stops while the MCU is in reset).
 params:
-  i_trip: {default: 2, doc: "akım sınırı (A), ≤ 3.6"}
+  i_trip: {default: 2, doc: "current limit (A), ≤ 3.6"}
   r_ilim: {default: auto}
-  vm_max: {default: 24, doc: "motor besleme gerilimi (V)"}
+  vm_max: {default: 24, doc: "motor supply voltage (V)"}
   c_bulk: {default: 47uF/50V}
 calc:
   - fn: drv.ilim
     args: {i_trip: "{i_trip}"}
     set: {r_ilim: r_ilim}
-    doc: "R_ILIM = 64 kΩ·A / I_TRIP (yukarı yuvarlanır: sınır hedefin altında kalır)"
+    doc: "R_ILIM = 64 kΩ·A / I_TRIP (rounded up: the limit stays below the target)"
 ports:
   VM: power_in
   GND: ground

@@ -127,7 +127,7 @@ def package(pcb: Path, sch: Path, out_dir: Path, name: str | None = None, render
     subs = substitute_models(board)
     if subs:
         warnings.append({"type": "MODEL_SUBSTITUTED", "models": subs,
-                         "fix": "KiCad kütüphanesinde bu footprint'in 3D modeli yok; aynı gövdeli kardeş model kullanıldı"})
+                         "fix": "no 3D model for this footprint in the KiCad library; a sibling model with the same body was used"})
 
     def run(key: str, out: Path, *args: str, xvfb: bool = False):
         try:
@@ -148,7 +148,7 @@ def package(pcb: Path, sch: Path, out_dir: Path, name: str | None = None, render
         missing = sorted(set(re.findall(r"Could not add 3D model for (\S+?)\.", r.stdout + r.stderr)))
         if missing:
             warnings.append({"type": "MODEL_MISSING", "refs": missing,
-                             "fix": "bu footprint'lerin 3D modeli KiCad kütüphanesinde yok; STEP'te gövdeleri eksik"})
+                             "fix": "no 3D models for these footprints in the KiCad library; their bodies are missing from the STEP"})
     glb = dirs["3d"] / f"{name}.glb"
     run("glb", glb, "pcb", "export", "glb", "--subst-models", "--include-tracks", "--include-pads",
         "--include-zones", "--include-silkscreen", "--include-soldermask", "--force", "-o", str(glb), str(board))

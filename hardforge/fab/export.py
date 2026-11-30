@@ -211,13 +211,13 @@ def export(pcb: Path, out_dir: Path, fab: dict | None = None, drc: bool = True, 
     if no_lcsc:
         _write_csv(todo, ["Comment", "Footprint", "LCSC Part #", "Designator"], no_lcsc)
         warnings.append({"type": "LCSC_MISSING", "lines": len(no_lcsc), "of": len(bom_rows), "todo": str(todo),
-                         "fix": f"{todo.name} içindeki LCSC Part # sütununu doldurup tasarımın yanına "
-                                f"<tasarım>.lcsc.csv olarak koy (ya da --lcsc ile ver)"})
+                         "fix": f"fill in the LCSC Part # column of {todo.name} and save it next to the design "
+                                f"as <design>.lcsc.csv (or pass it with --lcsc)"})
     elif todo.exists():
         todo.unlink()
     bad_lc = [r["LCSC Part #"] for r in bom_rows if r["LCSC Part #"] and not LCSC_RX.match(r["LCSC Part #"])]
     if bad_lc:
-        errors.append({"type": "LCSC_FORMAT", "values": bad_lc, "fix": "LCSC numarası C ile başlar, ör. C123456"})
+        errors.append({"type": "LCSC_FORMAT", "values": bad_lc, "fix": "an LCSC number starts with C, e.g. C123456"})
     no_mpn = sorted((f["ref"] for f in fps if not f["mpn"] and not f["skip_bom"]
                      and not _ref_key(f["ref"])[0] in PASSIVE_PREFIX), key=_ref_key)
     if no_mpn:
@@ -226,7 +226,7 @@ def export(pcb: Path, out_dir: Path, fab: dict | None = None, drc: bool = True, 
     if unv:
         warnings.append({"type": "CPL_ROTATION_UNVERIFIED", "refs": unv,
                          "footprints": sorted({r["_footprint"] for r in cpl_rows if not r["_verified"]}),
-                         "fix": "açı tablosunda yok ya da alt yüz: JLC yerleşim önizlemesinde kontrol et"})
+                         "fix": "not in the rotation table or on the bottom side: check it in the JLC placement preview"})
 
     report = {"files": {"gerbers": str(zpath), "bom": str(out_dir / f"{name}-bom.csv"),
                         "cpl": str(out_dir / f"{name}-cpl.csv")},

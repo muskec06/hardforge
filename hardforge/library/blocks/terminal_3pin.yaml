@@ -1,6 +1,6 @@
 name: terminal_3pin
-title: 3 pinli vidalı klemens (şebeke / röle kontağı, 3 mm açıklık)
-description: Röle COM/NO/NC çıkışları gibi yüksek akım/gerilim bağlantıları için. Kart kenarına yerleştirilir.
+title: "3-pin screw terminal (mains / relay contact, 3 mm clearance)"
+description: "For high-current/high-voltage connections such as relay COM/NO/NC outputs. Placed at the board edge."
 ports:
   P1: {type: passive}
   P2: {type: passive}

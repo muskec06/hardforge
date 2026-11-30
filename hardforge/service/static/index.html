@@ -1,14 +1,10 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HardForge</title>
-<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js">refreshMe();
-fetch("/api/health").then(r => r.json()).then(h => {
-  if (!h.architect) { $("req").disabled = true; $("reqnote").textContent = "AI Mimar bu sunucuda henüz etkin değil (API anahtarı yok) — şimdilik tasarım YAML'ı gönderin."; }
-});
-</script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
 <style>
 :root{--bg:#f3f5f1;--card:#fff;--ink:#18231d;--muted:#5b6a61;--rule:#d5ddd6;--accent:#b0622a;--ok:#1d7a46;--warn:#9a6400;--bad:#a3302a}
 @media (prefers-color-scheme:dark){:root{--bg:#111915;--card:#17221c;--ink:#e4ebe6;--muted:#9aaba1;--rule:#2c3b33;--accent:#e29a5f;--ok:#6fd398;--warn:#e7b65a;--bad:#f08a80;color-scheme:dark}}
@@ -37,36 +33,36 @@ pre{margin:0;white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace}
 <main>
   <div class="row" style="justify-content:space-between"><h1>HardForge</h1><span id="who" class="status"></span></div>
   <section class="card" id="auth" hidden>
-    <b>Giriş</b>
+    <b>Sign in</b>
     <div class="row">
-      <input id="email" type="email" placeholder="e-posta" autocomplete="username">
-      <input id="pw" type="password" placeholder="parola (en az 8)" autocomplete="current-password">
-      <button id="login">Giriş</button><button id="register">Hesap aç</button>
+      <input id="email" type="email" placeholder="email" autocomplete="username">
+      <input id="pw" type="password" placeholder="password (8+ characters)" autocomplete="current-password">
+      <button id="login">Sign in</button><button id="register">Create account</button>
       <span id="amsg" class="status"></span>
     </div>
   </section>
   <section class="card" id="mine" hidden>
-    <div class="row" style="justify-content:space-between"><b>Projelerim</b><span id="usage" class="status"></span></div>
+    <div class="row" style="justify-content:space-between"><b>My projects</b><span id="usage" class="status"></span></div>
     <ul id="joblist"></ul>
   </section>
   <section class="card" id="new" hidden>
-    <label for="req"><b>İstek</b> — ne yapmak istediğinizi yazın; AI Mimar tasarımı çıkarır</label>
-    <textarea id="req" style="min-height:90px;font-family:inherit" placeholder="Örn: 12 V araç aküsünden beslenen ESP32-S3 CAN düğümü, USB-C ile programlanabilsin…"></textarea>
+    <label for="req"><b>Request</b> — describe what you want to build; the AI Architect writes the design</label>
+    <textarea id="req" style="min-height:90px;font-family:inherit" placeholder="e.g. ESP32-S3 CAN node powered from a 12 V car battery, programmable over USB-C…"></textarea>
     <span id="reqnote" class="status"></span>
-    <label for="yaml"><b>ya da Tasarım (YAML)</b> — blok + bağlantı; koordinat yok</label>
-    <textarea id="yaml" spellcheck="false" placeholder="name: ornek&#10;blocks:&#10;  ..."></textarea>
+    <label for="yaml"><b>or Design (YAML)</b> — blocks + connections; no coordinates</label>
+    <textarea id="yaml" spellcheck="false" placeholder="name: example&#10;blocks:&#10;  ..."></textarea>
     <div class="row">
-      <label><input type="checkbox" id="route" checked> Rota + üretim + CAD paketi (birkaç dakika)</label>
-      <button id="go">Gönder</button>
+      <label><input type="checkbox" id="route" checked> Routing + manufacturing + CAD package (a few minutes)</label>
+      <button id="go">Submit</button>
       <span id="msg" class="status"></span>
     </div>
   </section>
   <section class="card" id="result" hidden>
-    <div class="row"><b>İş</b><span id="jid" class="status"></span><span id="st" class="status"></span></div>
+    <div class="row"><b>Job</b><span id="jid" class="status"></span><span id="st" class="status"></span></div>
     <div id="summary"></div>
-    <model-viewer id="mv" hidden camera-controls auto-rotate shadow-intensity="0.6" alt="Kartın 3D modeli"></model-viewer>
+    <model-viewer id="mv" hidden camera-controls auto-rotate shadow-intensity="0.6" alt="3D model of the board"></model-viewer>
     <div class="imgs" id="imgs"></div>
-    <div><b>Dosyalar</b><ul id="files"></ul></div>
+    <div><b>Files</b><ul id="files"></ul></div>
   </section>
 </main>
 <script>
@@ -80,12 +76,12 @@ async function refreshMe() {
   $("auth").hidden = true; $("new").hidden = false;
   if (!m.usage) { $("mine").hidden = true; return; }               // local mode: no accounts
   $("mine").hidden = false;
-  $("who").innerHTML = `${esc(m.user.email)} · ${esc(m.user.plan)} <button class="link" id="logout">çıkış</button>`;
+  $("who").innerHTML = `${esc(m.user.email)} · ${esc(m.user.plan)} <button class="link" id="logout">sign out</button>`;
   $("logout").onclick = async () => { await fetch("/api/logout", {method: "POST"}); refreshMe(); };
-  $("usage").textContent = `bu ay ${m.usage.jobs_this_month}/${m.usage.jobs_per_month} iş` + (m.usage.route ? "" : " · rota pro planında");
+  $("usage").textContent = `${m.usage.jobs_this_month}/${m.usage.jobs_per_month} jobs this month` + (m.usage.route ? "" : " · routing on the Pro plan");
   $("route").checked = m.usage.route; $("route").disabled = !m.usage.route;
   $("joblist").innerHTML = m.jobs.map(j => `<li><button class="link" data-id="${esc(j.id)}">${esc(j.name || j.id)}</button>
-    <span class="status">${new Date(j.created * 1000).toLocaleString()} · ${esc(j.status || "?")}</span></li>`).join("") || "<li>Henüz proje yok.</li>";
+    <span class="status">${new Date(j.created * 1000).toLocaleString()} · ${esc(j.status || "?")}</span></li>`).join("") || "<li>No projects yet.</li>";
   document.querySelectorAll("#joblist button").forEach(b => b.onclick = () => { $("result").hidden = false; $("jid").textContent = b.dataset.id; poll(b.dataset.id); });
 }
 
@@ -117,9 +113,9 @@ $("go").onclick = async () => {
       $("go").disabled = false; return;
     }
     $("result").hidden = false; $("jid").textContent = j.id;
-    $("msg").textContent = j.parts ? `${j.parts} parça, ${j.nets} ağ — kuyruğa alındı` : "Mimar çalışıyor — kuyruğa alındı";
+    $("msg").textContent = j.parts ? `${j.parts} parts, ${j.nets} nets — queued` : "Architect working — queued";
     poll(j.id); refreshMe();
-  } catch (e) { $("msg").textContent = "Sunucuya ulaşılamadı: " + e; $("go").disabled = false; }
+  } catch (e) { $("msg").textContent = "Could not reach the server: " + e; $("go").disabled = false; }
 };
 
 async function poll(id) {
@@ -136,12 +132,12 @@ function render(id, j) {
   const s = j.summary || {};
   const lines = [];
   if (j.error) lines.push(`<span class="bad">${esc(j.error)}</span>`);
-  if (s.status) lines.push(`Durum: <b>${esc(s.status)}</b>`);
-  if (s.architect) lines.push(`Mimar: ${esc(s.architect.status)}, ${s.architect.turns} tur` +
+  if (s.status) lines.push(`Status: <b>${esc(s.status)}</b>`);
+  if (s.architect) lines.push(`Architect: ${esc(s.architect.status)}, ${s.architect.turns} turns` +
     (s.architect.summary ? `<pre>${esc(s.architect.summary)}</pre>` : "") + (s.architect.error ? ` — <span class="bad">${esc(s.architect.error)}</span>` : ""));
-  if (s.metrics) lines.push(`İnceleme ${esc(s.metrics.review)}, rotalanabilirlik ${esc(s.metrics.routable)}`);
-  if (s.routing) lines.push(`Rota: açık ${esc(s.routing.unconnected)}, DRC hata ${esc(s.routing.errors)}`);
-  if (s.emc) lines.push(`EMC: ${s.emc.passed}/${s.emc.total} kontrol`);
+  if (s.metrics) lines.push(`Review ${esc(s.metrics.review)}, routability ${esc(s.metrics.routable)}`);
+  if (s.routing) lines.push(`Routing: ${esc(s.routing.unconnected)} open, ${esc(s.routing.errors)} DRC errors`);
+  if (s.emc) lines.push(`EMC: ${s.emc.passed}/${s.emc.total} checks`);
   const sugg = (s.suggestions || []).map(x => `<li>${esc(x)}</li>`).join("");
   $("summary").innerHTML = lines.join("<br>") + (sugg ? `<ul>${sugg}</ul>` : "");
   const files = j.files || [];
@@ -154,7 +150,7 @@ function render(id, j) {
 }
 refreshMe();
 fetch("/api/health").then(r => r.json()).then(h => {
-  if (!h.architect) { $("req").disabled = true; $("reqnote").textContent = "AI Mimar bu sunucuda henüz etkin değil (API anahtarı yok) — şimdilik tasarım YAML'ı gönderin."; }
+  if (!h.architect) { $("req").disabled = true; $("reqnote").textContent = "The AI Architect is not enabled on this server yet (no API key) — submit a design YAML for now."; }
 });
 </script>
 </body>

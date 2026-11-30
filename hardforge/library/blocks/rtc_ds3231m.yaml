@@ -1,10 +1,10 @@
 name: rtc_ds3231m
-title: Pil yedekli gerçek zaman saati (DS3231M, CR2032)
+title: "Battery-backed real-time clock (DS3231M, CR2032)"
 description: >
-  I2C adresi 0x68. Dahili MEMS rezonatör: kristal ve yük kondansatörü yok, ±5 ppm (yılda ~2.6 dk).
-  Ana besleme kesilince CR2032'ye geçer (zaman tutma ~2 µA → yıllarca). VCC ve VBAT 100 nF.
-  nINT/SQW ve 32KHZ açık drenaj: kullanılırsa MCU iç pull-up'ı ya da harici direnç gerekir. nRST iç
-  50k ile çekili; bağlanmazsa boş kalır. I2C pull-up'ları başka blokta yoksa pullups: true.
+  I2C address 0x68. Internal MEMS resonator: no crystal or load capacitors, ±5 ppm (~2.6 min per year). Switches
+  to the CR2032 when main power fails (timekeeping ~2 µA → years). 100 nF on VCC and VBAT. nINT/SQW and 32KHZ
+  are open drain: if used, they need the MCU's internal pull-up or an external resistor. nRST has an internal
+  50k pull-up; it may stay open if unused. If the I2C pull-ups are not in another block, pullups: true.
 params:
   pullups: {default: false, type: bool}
   r_pullup: {default: 4.7k}

@@ -1,8 +1,9 @@
 name: lis3dh_i2c
-title: LIS3DH 3 eksen ivmeölçer (I2C)
+title: "LIS3DH 3-axis accelerometer (I2C)"
 description: >
-  CS VDD_IO'ya (I2C kipi). SDO/SA0 adres, 0 Ω seçim direnciyle: GND 0x18, VDD 0x19 (montajda değiştirilebilir). VDD 100 nF + 10 µF, VDD_IO 100 nF
-  (datasheet). INT1/INT2 port; ADC1–3 yardımcı analog girişleri GND'ye.
+  CS to VDD_IO (I2C mode). SDO/SA0 address via a 0 Ω selection resistor: GND 0x18, VDD 0x19 (changeable at
+  assembly). VDD 100 nF + 10 µF, VDD_IO 100 nF (datasheet). INT1/INT2 as ports; auxiliary analog inputs ADC1–3
+  to GND.
 params:
   addr: {default: GND, choices: [GND, VDD]}
   pullups: {default: false, type: bool}

@@ -1,8 +1,8 @@
 name: crystal_hse
-title: Harici kristal (HSE) + yük kondansatörleri
+title: "External crystal (HSE) + load capacitors"
 description: >
-  3225 SMD kristal, iki yük kondansatörü GND'ye; gövde pinleri GND. XIN/XOUT MCU'nun OSC_IN/OSC_OUT
-  pinlerine bağlanır (STM32F103: PD0/PD1). Yük kapasitesi ≈ 2·(CL − C_stray), CL kristal datasheet'inden.
+  3225 SMD crystal, two load capacitors to GND; case pins to GND. XIN/XOUT go to the MCU's OSC_IN/OSC_OUT pins
+  (STM32F103: PD0/PD1). Load capacitance ≈ 2·(CL − C_stray), CL from the crystal datasheet.
 params:
   freq: 8MHz
   cload: 20pF

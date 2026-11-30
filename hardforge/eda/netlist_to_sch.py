@@ -113,13 +113,13 @@ def import_netlist(net_text: str, symbols: dict[str, list], name: str = "importe
         blk = _block_id(names)
         if blk not in titles:
             order.append(blk)
-            titles[blk] = names if names != "/" else "/ (kök sayfa)"
+            titles[blk] = names if names != "/" else "/ (root sheet)"
         parts[ref] = _Part(ref, blk, ref, lib_id, lib_id, S.value(comp, "footprint"), S.value(comp, "value"))
     # drop nodes of parts we could not draw, so the comparison stays fair
     for net in board.nets.values():
         net.nodes = [n for n in net.nodes if n.ref in parts]
     ncs = [f"{n.ref}.{n.pin}" for net in board.nets.values() if len(net.nodes) == 1 for n in net.nodes]
-    design = SimpleNamespace(name=name, description=f"{name} (HardForge yeniden çizimi)",
+    design = SimpleNamespace(name=name, description=f"{name} (HardForge redraw)",
                              blocks={b: SimpleNamespace(block=b) for b in order})
     return ImportedDesign(design, board, parts, ncs, symbols, titles, skipped)
 

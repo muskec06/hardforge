@@ -340,3 +340,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Stüdyo uçtan uca (Playwright, yerel `hardforge serve --no-auth`): datalogger kart işi derin rota ile TEMİZ (0 açık,
   EMC 8/8, 765 s), 3D + CAD/rotalı kart/üretim indirmeleri çalışıyor, konsol hatasız. Düzeltmeler: hoş geldin mesajı
   tasarım açılınca kalkar; durumlar Türkçe (tamam, açık bağlantı var, dikkat gerekiyor…); açık bağlantı listesi "U2.9 ↔ R8.2".
+- Site İngilizce (30 Kas, kullanıcı kararı): Stüdyo + giriş sayfası arayüzü, API/servis mesajları, inceleme (review)
+  ayrıntıları, üretim/CAD uyarıları, blockcheck/kicad_cli/kicad_sch/kicad_lib mesajları, 42 blok YAML'ının başlık/açıklama/
+  parametre metinleri (yorumlar Türkçe kaldı), örnek tasarım açıklamaları (examples/ kopyaları eşlendi). Mimar özeti
+  İngilizce ister. CLI (cli.py) ve iç belgeler (STATE/HANDOFF/ROADMAP) Türkçe kaldı.

@@ -1,12 +1,12 @@
 name: ads1115_adc
-title: ADS1115 16 bit 4 kanallı ADC (I2C)
+title: "ADS1115 16-bit 4-channel ADC (I2C)"
 description: >
-  ADDR ile adres: GND 0x48, VDD 0x49, SDA 0x4A, SCL 0x4B. VDD 100 nF (datasheet). Her girişte
-  1k + 100 nF RC süzgeç (örnekleme gürültüsünü ve ESD akımını sınırlar). ALERT/RDY açık drenaj,
-  10k pull-up ile. Girişler GND − 0.3 V … VDD + 0.3 V aralığında kalmalı.
+  Address via ADDR: GND 0x48, VDD 0x49, SDA 0x4A, SCL 0x4B. 100 nF on VDD (datasheet). A 1k + 100 nF RC filter
+  on every input (limits sampling noise and ESD current). ALERT/RDY is open drain, with a 10k pull-up. Inputs
+  must stay within GND − 0.3 V … VDD + 0.3 V.
 params:
   addr: {default: GND, choices: [GND, VDD, SDA, SCL]}
-  filter: {default: true, type: bool, doc: "girişlerde 1k + 100 nF RC süzgeç"}
+  filter: {default: true, type: bool, doc: "1k + 100 nF RC filter on the inputs"}
   pullups: {default: false, type: bool}
   r_pullup: {default: 4.7k}
 ports:

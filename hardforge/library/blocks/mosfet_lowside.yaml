@@ -1,17 +1,17 @@
 name: mosfet_lowside
-title: Düşük taraf MOSFET anahtar (AO3400A, ≤ 3 A) + serbest geçiş diyotu
+title: "Low-side MOSFET switch (AO3400A, ≤ 3 A) + freewheeling diode"
 description: >
-  Mantık seviyesi N-MOSFET; 3.3 V GPIO ile sürülür. 100 Ω kapı direnci (çınlama/EMI), 100k
-  aşağı çekme (MCU reset sırasında kapalı). Endüktif yük (valf, motor, röle) için SS110 serbest
-  geçiş diyotu LOAD− → V+. Çok düşük frekanslı PWM ve aç/kapa için.
+  Logic-level N-MOSFET driven by a 3.3 V GPIO. 100 Ω gate resistor (ringing/EMI), 100k pull-down (off during MCU
+  reset). SS110 freewheeling diode LOAD− → V+ for inductive loads (valve, motor, relay). For very low-frequency
+  PWM and on/off.
 params:
-  i_load: {default: 1.5, doc: "sürekli yük akımı (A)"}
-  vgs: {default: 3.3, doc: "kapı sürme gerilimi (V)"}
-  flyback: {default: true, type: bool, doc: "endüktif yük için serbest geçiş diyotu"}
+  i_load: {default: 1.5, doc: "continuous load current (A)"}
+  vgs: {default: 3.3, doc: "gate drive voltage (V)"}
+  flyback: {default: true, type: bool, doc: "freewheeling diode for inductive loads"}
 calc:
   - fn: mosfet.lowside
     args: {i_load: "{i_load}", rds_on: 0.052, vgs: "{vgs}", vgs_th_max: 1.45, theta_ja: 125}
-    doc: "RDS(on) VGS = 2.5 V'ta en çok 52 mΩ (datasheet); P = I² RDS(on)"
+    doc: "RDS(on) at most 52 mΩ at VGS = 2.5 V (datasheet); P = I² RDS(on)"
 ports:
   CTRL: signal
   VLOAD: power_in

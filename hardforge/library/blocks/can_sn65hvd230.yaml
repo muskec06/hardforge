@@ -1,9 +1,9 @@
 name: can_sn65hvd230
-title: SN65HVD230 CAN transceiver + sonlandırma + ESD
+title: "SN65HVD230 CAN transceiver + termination + ESD"
 description: >
-  3.3 V CAN transceiver, Rs = GND (yüksek hız modu). VCC'de 100 nF. 120 Ω sonlandırma bir lehim
-  köprüsüyle seçilir (kart hattın ucundaysa kapatılır). NUP2105L CANH/CANL'ı ESD ve araç geçici
-  gerilimlerine karşı korur. Vref kullanılmaz.
+  3.3 V CAN transceiver, Rs = GND (high-speed mode). 100 nF on VCC. The 120 Ω termination is selected with a
+  solder jumper (closed when the board is at the end of the bus). NUP2105L protects CANH/CANL against ESD and
+  automotive transients. Vref unused.
 ports:
   VCC: power_in
   GND: ground

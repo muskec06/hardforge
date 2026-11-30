@@ -1,10 +1,10 @@
 name: eeprom_24lc02
 title: 24LC02 I2C EEPROM (2 Kbit)
 description: >
-  Kalibrasyon / seri numara / ayar saklama. A0–A2 GND (adres 0x50); WP param ile GND (yazılabilir)
-  veya VCC (yazma korumalı). Veri yolu pull-up'ları başka blokta varsa pullups: false.
+  Calibration / serial number / settings storage. A0–A2 to GND (address 0x50); WP via a parameter to GND
+  (writable) or VCC (write-protected). If the bus pull-ups are in another block, pullups: false.
 params:
-  wp: {default: GND, choices: [GND, VCC], doc: "GND = yazılabilir, VCC = yazma korumalı"}
+  wp: {default: GND, choices: [GND, VCC], doc: "GND = writable, VCC = write-protected"}
   pullups: {default: false, type: bool}
   r_pullup: {default: 4.7k}
 ports:

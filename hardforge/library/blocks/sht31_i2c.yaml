@@ -1,9 +1,9 @@
 name: sht31_i2c
-title: SHT31 nem / sıcaklık sensörü (I2C)
+title: "SHT31 humidity / temperature sensor (I2C)"
 description: >
-  Sensirion SHT31-DIS: ADDR GND = 0x44, VDD = 0x45. nRESET 10k ile VDD'ye (datasheet önerisi);
-  R pini (7) ve alt ped VSS'ye. VDD'de 100 nF. ALERT isteğe bağlı port. Isı kaynaklarından uzak ve
-  kart kesiğiyle ısıl ayrım önerilir.
+  Sensirion SHT31-DIS: ADDR GND = 0x44, VDD = 0x45. nRESET to VDD through 10k (datasheet recommendation); R pin
+  (7) and the bottom pad to VSS. 100 nF on VDD. ALERT as an optional port. Keep it away from heat sources;
+  thermal separation with a board cut-out is recommended.
 params:
   addr: {default: GND, choices: [GND, VDD], doc: "ADDR: GND = 0x44, VDD = 0x45"}
   pullups: {default: true, type: bool}

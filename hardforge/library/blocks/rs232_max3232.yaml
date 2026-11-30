@@ -1,9 +1,9 @@
 name: rs232_max3232
-title: RS-232 arayüzü (MAX3232E, 1 TX + 1 RX)
+title: "RS-232 interface (MAX3232E, 1 TX + 1 RX)"
 description: >
-  3.3 V UART'ı RS-232 seviyesine (±5.5 V) çevirir. Şarj pompası 4× 100 nF (3.0–3.6 V besleme için
-  veri sayfası değeri), VCC dekuplajı 100 nF. Kullanılmayan ikinci verici girişi T2IN toprağa bağlı;
-  R2IN dahili 5k ile çekili, boş kalabilir. Hat pinleri ±15 kV ESD dayanımlı (IEC 61000-4-2 hava).
+  Converts 3.3 V UART to RS-232 levels (±5.5 V). Charge pump 4× 100 nF (the datasheet value for a 3.0–3.6 V
+  supply), 100 nF VCC decoupling. The unused second driver input T2IN is tied to ground; R2IN is pulled by an
+  internal 5k and may stay open. Line pins rated ±15 kV ESD (IEC 61000-4-2 air).
 ports:
   VCC: power_in
   GND: ground

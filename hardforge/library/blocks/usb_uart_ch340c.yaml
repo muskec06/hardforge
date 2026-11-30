@@ -1,9 +1,9 @@
 name: usb_uart_ch340c
-title: USB–UART köprüsü (CH340C, kristalsiz) + otomatik program/reset
+title: "USB–UART bridge (CH340C, crystal-less) + auto program/reset"
 description: >
-  USB 2.0 tam hız, dahili osilatör. 5 V VBUS'tan beslenir; V3 dahili regülatör çıkışı 100 nF ile
-  (VCC = 5 V iken). TXD/RXD MCU'ya 1k seri dirençle (MCU kapalıyken geri besleme akımını sınırlar).
-  DTR/RTS port olarak açılır: ESP32/STM32 otomatik indirme devresine bağlanabilir.
+  USB 2.0 full speed, internal oscillator. Powered from 5 V VBUS; V3 is the internal regulator output, with 100
+  nF (VCC = 5 V). TXD/RXD to the MCU through 1k series resistors (limits back-feed current while the MCU is
+  off). DTR/RTS exposed as ports: can drive an ESP32/STM32 auto-download circuit.
 ports:
   VBUS: power_in
   GND: ground

@@ -1,13 +1,13 @@
 name: stm32g431_min
-title: STM32G431 minimum sistem (170 MHz Cortex-M4F, FDCAN, USB)
+title: STM32G431 minimal system (170 MHz Cortex-M4F, FDCAN, USB)
 description: >
-  Her VDD pinine 100 nF + 4.7 µF bulk; VDDA ve VREF+ birlikte, 1 µF + 100 nF (ferrit opsiyonu
-  yerleşimde). VBAT VDD'ye. NRST (PG10) 100 nF. PB8-BOOT0 10k ile GND'ye (flash'tan önyükleme);
-  bu yüzden PB8 port olarak açılmaz. hse: true → 8 MHz kristal PF0/PF1'de (FDCAN için hassas saat).
-  FDCAN1 PA11/PA12'de (USB ile paylaşılır). Tüm GPIO'lar ve SWD port olarak açılır.
+  100 nF on every VDD pin + 4.7 µF bulk; VDDA and VREF+ together, 1 µF + 100 nF (ferrite option at placement).
+  VBAT to VDD. 100 nF on NRST (PG10). PB8-BOOT0 to GND through 10k (boot from flash); so PB8 is not exposed as a
+  port. hse: true → 8 MHz crystal on PF0/PF1 (accurate clock for FDCAN). FDCAN1 on PA11/PA12 (shared with USB).
+  All GPIOs and SWD are exposed as ports.
 params:
-  hse: {default: true, type: bool, doc: "harici 8 MHz kristal (CAN/USB için önerilir)"}
-  cload: {default: 10pF, doc: "kristal yük kondansatörü"}
+  hse: {default: true, type: bool, doc: "external 8 MHz crystal (recommended for CAN/USB)"}
+  cload: {default: 10pF, doc: "crystal load capacitor"}
 ports:
   VDD: power_in
   GND: ground

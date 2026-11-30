@@ -1,14 +1,14 @@
 name: current_loop_4_20ma
-title: 4–20 mA akım döngüsü girişi (150 Ω şönt, PTC, TVS)
+title: "4–20 mA current loop input (150 Ω shunt, PTC, TVS)"
 description: >
-  2/3 telli 4–20 mA verici çıkışını MCU ADC'sine okur (alt taraf şönt). 150 Ω: 4 mA → 0.60 V,
-  20 mA → 3.00 V, 3.3 V ADC'de 22 mA'ya kadar ölçer (NAMUR NE43 hata bölgesi 3.6 / 21 mA okunur).
-  Şönt 2512 (1 W). Girişe 24 V doğrudan gelirse 160 mA akar: seri PTC (tutma 50 mA) açar, 2512 şönt
-  PTC açana kadar dayanır. SMAJ33A döngü hattındaki darbeyi sınırlar. ADC'ye 10k + 10 nF (τ 0.1 ms):
-  arıza anında MCU pinine giren akım ≤ 2 mA, örnekleme kondansatörü yükü 10 nF'tan gelir.
-  Doğruluk şönt toleransına bağlıdır: 0.1 % şönt seçin (BOM'da değer + tolerans).
+  Reads a 2/3-wire 4–20 mA transmitter output with the MCU ADC (low-side shunt). 150 Ω: 4 mA → 0.60 V, 20 mA →
+  3.00 V, measures up to 22 mA on a 3.3 V ADC (the NAMUR NE43 fault bands 3.6 / 21 mA are readable). 2512 shunt
+  (1 W). If 24 V reaches the input directly, 160 mA flows: the series PTC (50 mA hold) trips, and the 2512 shunt
+  survives until it does. SMAJ33A clamps surges on the loop line. 10k + 10 nF to the ADC (τ 0.1 ms): under a
+  fault at most 2 mA flows into the MCU pin, and the sampling capacitor charges from the 10 nF. Accuracy depends
+  on the shunt tolerance: choose a 0.1 % shunt (value + tolerance in the BOM).
 params:
-  r_shunt: {default: "150", doc: "şönt (Ω); 3.3 V ADC için 150, 2.5 V referans için 120"}
+  r_shunt: {default: "150", doc: "shunt (Ω); 150 for a 3.3 V ADC, 120 for a 2.5 V reference"}
 ports:
   IN: signal
   GND: ground

@@ -1,33 +1,32 @@
 name: buck_lmr36510
-title: LMR36510 buck regülatör (3.3 V, 1 A)
+title: "LMR36510 buck regulator (3.3 V, 1 A)"
 description: >
-  TI LMR36510 senkron buck, 4.2–65 V giriş. VOUT = 1.0 V × (1 + RFBT/RFBB); 100k/43.2k → 3.31 V
-  (datasheet örnek tasarımıyla aynı). 22 µH bobin, giriş 2× 10 µF/50 V + 100 nF (sıcak döngü için
-  100 nF VIN–PGND'ye en yakın), çıkış 2× 22 µF. EN 100k ile VIN'e çekili (her zaman açık).
-  PG kullanılmıyor.
+  TI LMR36510 synchronous buck, 4.2–65 V input. VOUT = 1.0 V × (1 + RFBT/RFBB); 100k/43.2k → 3.31 V (same as the
+  datasheet example design). 22 µH inductor, input 2× 10 µF/50 V + 100 nF (the 100 nF closest to VIN–PGND for
+  the hot loop), output 2× 22 µF. EN pulled up to VIN with 100k (always on). PG unused.
 params:
-  vout: {default: 3.3, doc: "hedef çıkış gerilimi (V)"}
-  vin_min: {default: 6, doc: "en düşük giriş (V) — marş anında 12 V akü ~6 V'a düşer"}
-  vin_max: {default: 28, doc: "en yüksek sürekli giriş (V) — 24 V kamyon sistemi"}
-  iout: {default: 1, doc: "en yüksek yük akımı (A)"}
-  fsw: {default: 400k, doc: "anahtarlama frekansı (LMR36510 sabit 400 kHz)"}
+  vout: {default: 3.3, doc: "target output voltage (V)"}
+  vin_min: {default: 6, doc: "minimum input (V) — a 12 V battery drops to ~6 V during cranking"}
+  vin_max: {default: 28, doc: "maximum continuous input (V) — 24 V truck system"}
+  iout: {default: 1, doc: "maximum load current (A)"}
+  fsw: {default: 400k, doc: "switching frequency (LMR36510 fixed 400 kHz)"}
   rfbt: {default: 100k}
-  rfbb: {default: auto, doc: "auto → vout'tan E96 ile hesaplanır"}
+  rfbb: {default: auto, doc: "auto → computed from vout with E96"}
   l: {default: 22uH}
 calc:
   - fn: buck.feedback
     args: {vout: "{vout}", vref: 1.0, rfbt: "{rfbt}"}
     set: {rfbb: rfbb}
-    doc: "VOUT = 1.0 V × (1 + RFBT/RFBB), RFBB E96'ya yuvarlanır"
+    doc: "VOUT = 1.0 V × (1 + RFBT/RFBB), RFBB rounded to E96"
   - fn: buck.vout_check
     args: {vout: "{vout}", vref: 1.0, rfbt: "{rfbt}", rfbb: "{rfbb}", tol_pct: 2}
   - fn: buck.inductor
     args: {vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}", fsw: "{fsw}", ripple: 0.4}
-    doc: "en kötü durum (VIN max) için en küçük L; seçilen L bundan büyük olmalı"
+    doc: "smallest L for the worst case (VIN max); the chosen L must be larger"
   - fn: buck.stage
     args: {vin_min: "{vin_min}", vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}",
            fsw: "{fsw}", l: "{l}", cout: 30u, esr: 0.005}
-    doc: "COUT 2×22 µF seramik, 3.3 V DC öngerilimde ~30 µF etkin kabul edildi"
+    doc: "COUT 2×22 µF ceramic, taken as ~30 µF effective under 3.3 V DC bias"
 ports:
   VIN: power_in
   VOUT: power_out

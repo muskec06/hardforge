@@ -261,8 +261,8 @@ class Studio:
         import uuid
         did = uuid.uuid4().hex[:16]
         with self.lock, self.db:
-            self.db.execute("INSERT INTO designs VALUES (?,?,?,?)", (did, user_id, name[:80] or "tasarım", time.time()))
-        v = self.add_version(did, text, "user_edit", "ilk sürüm") if text else None
+            self.db.execute("INSERT INTO designs VALUES (?,?,?,?)", (did, user_id, name[:80] or "design", time.time()))
+        v = self.add_version(did, text, "user_edit", "first version") if text else None
         return {"id": did, "name": name, "version": v["n"] if v else 0}
 
     def owner(self, did: str) -> Optional[int]:
@@ -278,7 +278,7 @@ class Studio:
     def add_version(self, did: str, text: str, source: str, note: str = "") -> dict:
         cd, rep = compile_text(text)
         if cd is None:
-            raise EditError("tasarım derlenmiyor", rep.get("errors"))
+            raise EditError("the design does not compile", rep.get("errors"))
         summ = summary(cd)
         with self.lock, self.db:
             n = (self.db.execute("SELECT MAX(n) FROM versions WHERE design_id = ?", (did,)).fetchone()[0] or 0) + 1
@@ -325,7 +325,7 @@ class Studio:
             from hardforge.eda.kicad_sch import write_schematic
             cd, rep = compile_text(text)
             if cd is None:
-                raise EditError("tasarım derlenmiyor", rep.get("errors"))
+                raise EditError("the design does not compile", rep.get("errors"))
             d.mkdir(parents=True, exist_ok=True)
             name = (yamlio.loads(text) or {}).get("name", "design")
             sch = d / f"{name}.kicad_sch"
@@ -334,7 +334,7 @@ class Studio:
                                capture_output=True, text=True, timeout=120)
             out = next(iter(sorted(d.glob("*.svg"))), None)
             if r.returncode != 0 or out is None:
-                raise EditError(f"şema çizilemedi: {(r.stderr or r.stdout)[-300:]}", status=500)
+                raise EditError(f"schematic could not be drawn: {(r.stderr or r.stdout)[-300:]}", status=500)
             out.rename(svg)
             self._prune()
         return svg
@@ -377,7 +377,7 @@ class Studio:
         if not out.exists():
             r = subprocess.run(["kicad-cli", *cmd], capture_output=True, text=True, timeout=120)
             if r.returncode != 0 or not out.exists():
-                raise EditError(f"dışa aktarım başarısız: {(r.stderr or r.stdout)[-300:]}", status=500)
+                raise EditError(f"export failed: {(r.stderr or r.stdout)[-300:]}", status=500)
         return out
 
     def review(self, text: str) -> dict:

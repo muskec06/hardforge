@@ -1,20 +1,20 @@
 name: opto_input_pc817
-title: İzole dijital giriş (PC817, 12/24 V PLC seviyesi)
+title: "Isolated digital input (PC817, 12/24 V PLC level)"
 description: >
-  Endüstriyel 24 V sinyalleri MCU'dan galvanik ayırır. Giriş: 2× 1206 seri direnç (gerilim ve güç
-  paylaşımı), ters gerilime karşı 1N4148W (LED'e ters paralel). Çıkış: açık kollektör, 10k ile
-  MCU VCC'ye çekili, aktif düşük (giriş varken OUT = 0). Giriş tarafı toprağı (IN_COM) MCU
-  toprağından ayrıdır; yerleşimde izolasyon aralığı korunur.
+  Galvanically isolates industrial 24 V signals from the MCU. Input: 2× 1206 series resistors (sharing voltage
+  and power), 1N4148W against reverse voltage (anti-parallel to the LED). Output: open collector, pulled up to
+  the MCU VCC with 10k, active low (OUT = 0 while the input is on). The input-side ground (IN_COM) is separate
+  from the MCU ground; placement keeps the isolation gap.
 params:
-  vin_min: {default: 15, doc: "IEC 61131-2 Tip 1 '1' eşiği (V)"}
-  vin_max: {default: 30, doc: "en yüksek giriş (V)"}
-  i_f: {default: 3m, doc: "en düşük girişte hedef LED akımı (A)"}
-  r_in: {default: auto, doc: "her bir seri direnç; auto → hesap"}
+  vin_min: {default: 15, doc: "IEC 61131-2 Type 1 '1' threshold (V)"}
+  vin_max: {default: 30, doc: "maximum input (V)"}
+  i_f: {default: 3m, doc: "target LED current at the minimum input (A)"}
+  r_in: {default: auto, doc: "each series resistor; auto → computed"}
 calc:
   - fn: opto.input
     args: {vin_max: "{vin_max}", vin_min: "{vin_min}", vf: 1.2, i_f: "{i_f}"}
     set: {r_in: r_half}
-    doc: "2 × R = (VIN_min − VF) / IF, aşağı yuvarlanır; VIN_max'ta akım ve güç kontrolü"
+    doc: "2 × R = (VIN_min − VF) / IF, rounded down; current and power checked at VIN_max"
 ports:
   IN: signal
   IN_COM: ground

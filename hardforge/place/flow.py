@@ -258,7 +258,7 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
             from hardforge.fab.cad import package
             report["cad"] = package(Path(rt["pcb"]), sch, out_dir, design.name)
             if rt.get("unconnected") or rt.get("errors"):
-                report["cad"]["note"] = "rota tamamlanmadı: KiCad projesinde kalan bağlantıyı elle tamamlayın"
+                report["cad"]["note"] = "routing incomplete: finish the remaining connections by hand in the KiCad project"
     kept = {x.get("id") for x in sp["rules"]}
     dropped = [f for f in findings if f.rule and f.rule.startswith(("llm", "user")) and f.rule not in kept]
     report.update(_status(report, dropped, drc_errors, parity))

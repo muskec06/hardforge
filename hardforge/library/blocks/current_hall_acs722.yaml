@@ -1,13 +1,13 @@
 name: current_hall_acs722
-title: Hall etkili akım ölçümü ±5 A (ACS722, 3.3 V)
+title: "Hall-effect current sensing ±5 A (ACS722, 3.3 V)"
 description: >
-  Ölçülen akım IP+ → IP− arasındaki 0.65 mΩ'luk bakır yoldan geçer; devreye seri girer, kayıp 5 A'de
-  ~16 mW. Çıkış VCC/2 ± 264 mV/A (3.3 V'ta 0.33…2.97 V, iki yönlü), doğrudan 3.3 V ADC'ye. BW_SEL:
-  GND → 80 kHz, VCC → 20 kHz (daha az gürültü). Çıkışta 1k + 1 nF süzgeç (veri sayfasının en büyük
-  yük kapasitesinin altında). Yalıtım yalnız işlevseldir: SOIC-8 sürünme mesafesi şebeke için yetmez,
-  60 V DC'ye kadar kullanın. Akım yolu izleri geniş tutulur (currents:).
+  The measured current flows through the 0.65 mΩ copper path between IP+ and IP−; it is inserted in series, ~16
+  mW loss at 5 A. Output VCC/2 ± 264 mV/A (0.33…2.97 V at 3.3 V, bidirectional), straight to a 3.3 V ADC.
+  BW_SEL: GND → 80 kHz, VCC → 20 kHz (less noise). 1k + 1 nF filter on the output (below the datasheet's maximum
+  load capacitance). The isolation is functional only: SOIC-8 creepage is not enough for mains, use up to 60 V
+  DC. Current-path tracks are kept wide (currents:).
 params:
-  i_max: {default: 5, doc: "yoldan geçen en yüksek akım (A), ≤ 5"}
+  i_max: {default: 5, doc: "highest current through the path (A), ≤ 5"}
   bw: {default: GND, choices: [GND, VCC], doc: "GND = 80 kHz, VCC = 20 kHz"}
 ports:
   VCC: power_in

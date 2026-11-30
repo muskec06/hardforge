@@ -1,9 +1,9 @@
 name: usb_uart_cp2104
-title: CP2104 USB–UART + ESP32 otomatik programlama
+title: CP2104 USB–UART + ESP32 auto-programming
 description: >
-  CP2104 kendi dahili regülatörüyle VBUS'tan beslenir (REGIN = VBUS, VDD = 3.3 V çıkış, VIO = VDD).
-  TXD/RXD hatlarında 470 Ω seri direnç. DTR/RTS → 2× MMBT3904 çapraz bağlantı ile EN ve IO0
-  sürülür (ESP32 DevKitC devresi): esptool kartı kendiliğinden programlama moduna alır.
+  The CP2104 is powered from VBUS by its own internal regulator (REGIN = VBUS, VDD = 3.3 V output, VIO = VDD).
+  470 Ω series resistors on TXD/RXD. DTR/RTS → 2× MMBT3904 cross-coupled to drive EN and IO0 (ESP32 DevKitC
+  circuit): esptool puts the board into programming mode by itself.
 ports:
   VBUS: power_in
   GND: ground

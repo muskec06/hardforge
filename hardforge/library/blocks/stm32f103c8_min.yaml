@@ -1,8 +1,8 @@
 name: stm32f103c8_min
-title: STM32F103C8 minimum sistem
+title: STM32F103C8 minimal system
 description: >
-  Her VDD pinine 100 nF + 4.7 µF bulk, VDDA için ayrı 100 nF, BOOT0 10k ile GND'ye,
-  NRST'de 100 nF. Dahili HSI saat (kristal yok). Tüm GPIO'lar port olarak dışa açılır.
+  100 nF on every VDD pin + 4.7 µF bulk, a separate 100 nF for VDDA, BOOT0 to GND through 10k, 100 nF on NRST.
+  Internal HSI clock (no crystal). All GPIOs are exposed as ports.
 params: {}
 ports:
   VDD: power_in

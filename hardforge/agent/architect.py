@@ -39,7 +39,7 @@ Work like this:
 1. hf_list_blocks to see the library; hf_block_info for each block you plan to use.
 2. Write the design, then hf_check_design. Fix every error it reports and check again.
 3. hf_submit_design once it compiles with no errors. Warnings you keep must be explained.
-4. Finish with a short summary for the user: blocks used, key parameter choices, and every
+4. Finish with a short summary for the user, in English: blocks used, key parameter choices, and every
    assumption you made about things the request did not say (voltages, currents, connectors).
 
 Rules:
@@ -210,7 +210,7 @@ class Architect:
                 d = self.out.parent / "proposed_blocks"
                 d.mkdir(parents=True, exist_ok=True)
                 p = d / f"{b.name}.yaml"
-                p.write_text(f"# öneri (onay bekliyor): {args['why']}\n" + args["yaml"].rstrip() + "\n",
+                p.write_text(f"# proposal (awaiting approval): {args['why']}\n" + args["yaml"].rstrip() + "\n",
                              encoding="utf-8")
                 self.proposals.append(str(p))
                 return json.dumps({"saved": str(p), "status": "awaiting user approval"}), False

@@ -1,9 +1,9 @@
 name: esp32s3_module
-title: ESP32-S3-WROOM-1 modül + BOOT/EN
+title: "ESP32-S3-WROOM-1 module + BOOT/EN"
 description: >
-  3V3'te 10 µF + 100 nF (modül datasheet önerisi). EN: 10 kΩ pull-up + 1 µF RC gecikmesi.
-  BOOT (IO0) ve EN butonları GND'ye çeker. Anten bölgesi kart kenarına, altında bakır yok (M2).
-  Kullanılmayan GPIO'lar port olarak dışa açılır.
+  10 µF + 100 nF on 3V3 (module datasheet recommendation). EN: 10 kΩ pull-up + 1 µF RC delay. The BOOT (IO0) and
+  EN buttons pull to GND. Antenna area at the board edge, no copper under it (M2). Unused GPIOs are exposed as
+  ports.
 ports:
   VDD: power_in
   GND: ground

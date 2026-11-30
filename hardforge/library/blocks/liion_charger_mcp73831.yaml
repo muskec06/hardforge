@@ -1,12 +1,13 @@
 name: liion_charger_mcp73831
-title: Tek hücre Li-ion/Li-Po şarj (MCP73831, ≤ 500 mA) + durum LED'i
+title: "Single-cell Li-ion/Li-Po charger (MCP73831, ≤ 500 mA) + status LED"
 description: >
-  USB 5 V'tan doğrusal şarj, 4.20 V sonlandırma. VDD ve VBAT'ta 4.7 µF (datasheet). PROG direnci
-  I_REG (mA) = 1000 / R_PROG (kΩ). STAT: şarj sırasında düşük → kırmızı LED yanar. Isıl: (VDD − VBAT) × I;
-  500 mA'de SOT-23-5 ısınır (θJA 230 K/W); entegre ısıl regülasyonla akımı kendisi düşürür, kart bakırı önerilir.
+  Linear charging from USB 5 V, 4.20 V termination. 4.7 µF on VDD and VBAT (datasheet). PROG resistor: I_REG
+  (mA) = 1000 / R_PROG (kΩ). STAT: low while charging → the red LED lights. Thermal: (VDD − VBAT) × I; at 500 mA
+  the SOT-23-5 heats up (θJA 230 K/W); its built-in thermal regulation lowers the current itself, board copper
+  is recommended.
 params:
-  i_chg: {default: 0.2, doc: "şarj akımı (A), 15–500 mA"}
-  r_prog: {default: auto, doc: "auto → i_chg'den"}
+  i_chg: {default: 0.2, doc: "charge current (A), 15–500 mA"}
+  r_prog: {default: auto, doc: "auto → from i_chg"}
 calc:
   - fn: charger.prog
     args: {i_chg: "{i_chg}"}
@@ -14,7 +15,7 @@ calc:
     doc: "R_PROG = 1000 V / I_REG"
   - fn: ldo.thermal
     args: {vin_max: 5.25, vout: 3.5, iout: "{i_chg}", theta_ja: 230, t_amb: 30}
-    doc: "en kötü (boş hücre 3.5 V) ısıl yük"
+    doc: "worst-case (empty cell 3.5 V) thermal load"
 ports:
   VIN: power_in
   VBAT: power_out

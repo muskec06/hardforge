@@ -1,25 +1,25 @@
 name: buck_ap6320x
-title: AP6320x buck regülatör (3.3 / 5 V, 2 A)
+title: "AP6320x buck regulator (3.3 / 5 V, 2 A)"
 description: >
-  Diodes AP63203 (3.3 V) / AP63205 (5 V) sabit çıkışlı senkron buck, 3.8–32 V giriş, 1.1 MHz.
-  Datasheet uygulama devresi: CIN 10 µF/50 V + 100 nF, L 4.7 µH (3.3 V) / 6.8 µH (5 V), COUT 2× 22 µF,
-  BST 100 nF. FB doğrudan VOUT'a. EN 100k ile VIN'e çekili. 12 V ve regüleli 24 V hatlar için; korumasız 24 V
-  endüstriyel veya araç yük atımı görebilen girişlerde 65 V'luk buck_lmr36510 tercih edilir (TVS kırpma
-  gerilimi AP6320x'in 35 V mutlak sınırını aşar).
+  Diodes AP63203 (3.3 V) / AP63205 (5 V) fixed-output synchronous buck, 3.8–32 V input, 1.1 MHz. Datasheet
+  application circuit: CIN 10 µF/50 V + 100 nF, L 4.7 µH (3.3 V) / 6.8 µH (5 V), COUT 2× 22 µF, BST 100 nF. FB
+  straight to VOUT. EN pulled up to VIN with 100k. For 12 V and regulated 24 V rails; on unprotected 24 V
+  industrial inputs or inputs that can see automotive load dump, prefer the 65 V buck_lmr36510 (the TVS clamping
+  voltage exceeds the AP6320x 35 V absolute maximum).
 params:
-  vout: {default: "3.3", choices: ["3.3", "5.0"], doc: "çıkış gerilimi (V)"}
-  vin_min: {default: 6, doc: "en düşük giriş (V)"}
-  vin_max: {default: 28, doc: "en yüksek sürekli giriş (V), ≤ 32"}
-  iout: {default: 1.5, doc: "en yüksek yük akımı (A), ≤ 2"}
-  l: {default: 4.7uH, doc: "3.3 V → 4.7 µH, 5 V → 6.8 µH (datasheet tablosu)"}
+  vout: {default: "3.3", choices: ["3.3", "5.0"], doc: "output voltage (V)"}
+  vin_min: {default: 6, doc: "minimum input (V)"}
+  vin_max: {default: 28, doc: "maximum continuous input (V), ≤ 32"}
+  iout: {default: 1.5, doc: "maximum load current (A), ≤ 2"}
+  l: {default: 4.7uH, doc: "3.3 V → 4.7 µH, 5 V → 6.8 µH (datasheet table)"}
 calc:
   - fn: buck.inductor
     args: {vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}", fsw: 1.1M, ripple: 0.4}
-    doc: "VIN max'ta en küçük L; seçilen L bundan büyük olmalı"
+    doc: "smallest L at VIN max; the chosen L must be larger"
   - fn: buck.stage
     args: {vin_min: "{vin_min}", vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}",
            fsw: 1.1M, l: "{l}", cout: 30u, esr: 0.005}
-    doc: "COUT 2×22 µF seramik, DC öngerilimde ~30 µF etkin"
+    doc: "COUT 2×22 µF ceramic, ~30 µF effective under DC bias"
 ports:
   VIN: power_in
   VOUT: power_out

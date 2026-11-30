@@ -1,10 +1,10 @@
 name: status_led
-title: Durum LED'i (aktif yüksek)
+title: "Status LED (active high)"
 params:
-  r: {default: 1k, doc: "auto → i_target'tan E24 ile hesaplanır"}
-  vsupply: {default: 3.3, doc: "CTRL yüksekken gerilim (V)"}
-  vf: {default: 2.0, doc: "LED ileri gerilimi (V) — kırmızı/yeşil ~2.0, mavi/beyaz ~3.0"}
-  i_target: {default: 2m, doc: "hedef akım (A), r: auto iken"}
+  r: {default: 1k, doc: "auto → computed from i_target with E24"}
+  vsupply: {default: 3.3, doc: "voltage when CTRL is high (V)"}
+  vf: {default: 2.0, doc: "LED forward voltage (V) — red/green ~2.0, blue/white ~3.0"}
+  i_target: {default: 2m, doc: "target current (A), when r: auto"}
 calc:
   - fn: led.resistor
     args: {vsupply: "{vsupply}", vf: "{vf}", i_target: "{i_target}"}

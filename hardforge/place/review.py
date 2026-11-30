@@ -74,11 +74,11 @@ def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
     # 1, 2
     budget = int(fab.get("layers", 2))
     checks.append(Check("LAYER_BUDGET", b["copper_layers"] <= budget,
-                        f"{b['copper_layers']} bakır katman (profil {budget})"))
+                        f"{b['copper_layers']} copper layers (profile {budget})"))
     bottom = sorted(r for r, f in fps.items() if f["side"] == "B")
     one_sided = int(getattr(compiled.design.board, "sides", 1)) == 1
     checks.append(Check("SINGLE_SIDE", not (one_sided and bottom),
-                        "tüm parçalar üst yüzde" if not bottom else f"alt yüzde: {', '.join(bottom)}", bottom))
+                        "all parts on the top side" if not bottom else f"on the bottom side: {', '.join(bottom)}", bottom))
 
     # 3, 4 near rules (block, derived, validated llm/user)
     hot = {x for r in rules if r["type"] in ("hot_loop", "noisy") for x in r.get("parts", [])}
@@ -104,7 +104,7 @@ def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
                 "DECAP_PROXIMITY" if src.startswith("C") and power_pin else "NEAR")
         tag = "" if str(r.get("source", "")).startswith("block:") else f" [{r.get('source')}]"
         checks.append(Check(code, d <= mx + 1e-6 and same,
-                            f"{src} → {what}: {d:.2f} mm (≤ {mx:g}){'' if same else ', farklı yüz'}{tag}", [src, tg["ref"]]))
+                            f"{src} → {what}: {d:.2f} mm (≤ {mx:g}){'' if same else ', other side'}{tag}", [src, tg["ref"]]))
 
     # 5 noisy
     env = [r for r, g in geo.items() if g.antenna]
@@ -120,7 +120,7 @@ def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
                 dm = rect_dist(a, world(e, geo[e].rect))
                 amm, mmm = float(rr.get("antenna_mm", ANT_MM)), float(rr.get("module_mm", MCU_MM))
                 checks.append(Check("NOISY_KEEPOUT", da >= amm - 1e-6 and dm >= mmm - 1e-6,
-                                    f"{src}: antene {da:.1f} mm (≥ {amm:g}), modüle {dm:.1f} mm (≥ {mmm:g})",
+                                    f"{src}: {da:.1f} mm to the antenna (≥ {amm:g}), {dm:.1f} mm to the module (≥ {mmm:g})",
                                     [src, e]))
 
     # 6 UI
@@ -128,8 +128,8 @@ def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
         if rr["type"] == "ui":
             parts = [p for p in rr.get("parts", []) if p in fps]
             back = [p for p in parts if fps[p]["side"] == "B"]
-            checks.append(Check("UI_ACCESS", not back, f"{', '.join(parts)} üst yüzde" if not back
-                                else f"alt yüzde: {', '.join(back)}", parts))
+            checks.append(Check("UI_ACCESS", not back, f"{', '.join(parts)} on the top side" if not back
+                                else f"on the bottom side: {', '.join(back)}", parts))
 
     # edge connectors and antenna
     def at_edge(ref):
@@ -154,7 +154,7 @@ def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
         e, d, facing = at_edge(ref)
         code = "ANTENNA_KEEPOUT" if geo[ref].antenna else "EDGE_CONNECTOR"
         ok = abs(d) <= EDGE_TOL and facing
-        detail = f"{ref}: {e} kenarına {d:+.2f} mm, {'dışa bakıyor' if facing else 'içe bakıyor'}"
+        detail = f"{ref}: {d:+.2f} mm to the {e} edge, {'facing out' if facing else 'facing in'}"
         if geo[ref].antenna:
             inside = []
             for k in geo[ref].keepouts:
@@ -166,7 +166,7 @@ def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
                     if o != ref and f["crt"] and _overlap(_bbox(f["crt"]), kr) > 1e-6:
                         inside.append(o)
             ok = ok and not inside
-            detail += "; keep-out boş" if not inside else f"; keep-out içinde: {', '.join(sorted(set(inside)))}"
+            detail += "; keep-out clear" if not inside else f"; inside the keep-out: {', '.join(sorted(set(inside)))}"
         checks.append(Check(code, ok, detail, [ref]))
 
     # intent rules (AI architect / user): apart, relative, region — courtyard boxes on the board
@@ -186,7 +186,7 @@ def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
             e = ((ax - cx - rr.get("dx", 0)) ** 2 + (ay - cy - rr.get("dy", 0)) ** 2) ** 0.5
             tol = rr.get("tol", 2.0)
             checks.append(Check("RELATIVE", e <= tol + 1e-6,
-                                f"{a} − {c} = ({ax - cx:.1f}, {ay - cy:.1f}) mm, hedef ({rr.get('dx', 0):g}, "
+                                f"{a} − {c} = ({ax - cx:.1f}, {ay - cy:.1f}) mm, target ({rr.get('dx', 0):g}, "
                                 f"{rr.get('dy', 0):g}) ± {tol:g}{tag}", [a, c]))
         elif t == "height":
             rc = region_rect(rr, {"w": X1 - X0, "h": Y1 - Y0})
@@ -196,8 +196,8 @@ def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
             inside = [p for p in rr.get("parts", []) if p in fps and
                       min(rc[2], box(p)[2]) - max(rc[0], box(p)[0]) > 0.05 and
                       min(rc[3], box(p)[3]) - max(rc[1], box(p)[1]) > 0.05]
-            checks.append(Check("HEIGHT", not inside, f"≤{rr['max_mm']:g} mm bölgede yüksek parça yok" if not inside else
-                                f"≤{rr['max_mm']:g} mm bölgede yüksek parça: {', '.join(inside)}" + tag, inside))
+            checks.append(Check("HEIGHT", not inside, f"≤{rr['max_mm']:g} mm zone: no tall part" if not inside else
+                                f"≤{rr['max_mm']:g} mm zone: tall parts: {', '.join(inside)}" + tag, inside))
         elif t == "region":
             rc = region_rect(rr, {"w": X1 - X0, "h": Y1 - Y0})
             if rc is None:
@@ -210,8 +210,8 @@ def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
                     o = max(0.0, rc[0] - q[0]) + max(0.0, q[2] - rc[2]) + max(0.0, rc[1] - q[1]) + max(0.0, q[3] - rc[3])
                     if o > 0.05:
                         out_.append(f"{p} {o:.1f} mm")
-            checks.append(Check("REGION", not out_, f"{'/'.join(rr['parts'])} bölgede" if not out_ else
-                                f"bölge dışında: {', '.join(out_)}" + ("" if rr.get("hard") else " (yumuşak)") + tag,
+            checks.append(Check("REGION", not out_, f"{'/'.join(rr['parts'])} inside the region" if not out_ else
+                                f"outside the region: {', '.join(out_)}" + ("" if rr.get("hard") else " (soft)") + tag,
                                 list(rr["parts"])))
 
     order = ["LAYER_BUDGET", "SINGLE_SIDE", "DECAP_PROXIMITY", "BUCK_HOT_LOOP", "NOISY_KEEPOUT", "UI_ACCESS",

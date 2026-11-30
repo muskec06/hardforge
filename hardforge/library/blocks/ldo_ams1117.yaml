@@ -1,9 +1,9 @@
 name: ldo_ams1117
-title: AMS1117 sabit çıkışlı LDO regülatör
-description: Giriş/çıkışta 10 µF tantal/seramik ile kararlı. Vin ≤ 15 V, Iout ≤ 800 mA (ısıl sınır).
+title: "AMS1117 fixed-output LDO regulator"
+description: "Stable with 10 µF tantalum/ceramic on the input and output. Vin ≤ 15 V, Iout ≤ 800 mA (thermal limit)."
 params:
-  iout: {default: 800mA, doc: "en yüksek yük akımı (AMS1117 en çok 1 A)"}
-  vout: {default: "3.3", choices: ["3.3", "5.0"], doc: Çıkış gerilimi (V)}
+  iout: {default: 800mA, doc: "maximum load current (AMS1117 at most 1 A)"}
+  vout: {default: "3.3", choices: ["3.3", "5.0"], doc: "Output voltage (V)"}
   cin: {default: 10uF}
   cout: {default: 10uF}
 ports:

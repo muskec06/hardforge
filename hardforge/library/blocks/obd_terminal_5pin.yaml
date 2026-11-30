@@ -1,8 +1,8 @@
 name: obd_terminal_5pin
-title: 5 pinli araç konnektörü (VBAT, GND×2, CANH, CANL)
+title: "5-pin vehicle connector (VBAT, GND×2, CANH, CANL)"
 description: >
-  3.5 mm vidalı klemens. OBD2 soketinde: pin 16 = +12 V (VBAT), pin 4/5 = şasi/sinyal GND,
-  pin 6 = CAN-H, pin 14 = CAN-L.
+  3.5 mm screw terminal. On the OBD2 socket: pin 16 = +12 V (VBAT), pins 4/5 = chassis/signal GND, pin 6 =
+  CAN-H, pin 14 = CAN-L.
 ports:
   VBAT: power_out
   GND: ground

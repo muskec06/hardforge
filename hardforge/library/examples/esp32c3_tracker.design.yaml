@@ -1,9 +1,10 @@
 # Pilli ESP32-C3 hareket/ortam kaydedici — USB-C şarj, Li-Po, ivmeölçer, nem/sıcaklık.
 name: esp32c3_tracker
 description: >
-  Li-Po pille çalışan ESP32-C3 (Wi-Fi/BLE) kaydedici. USB-C'den şarj (MCP73831, 200 mA) ve doğrudan
-  USB-JTAG/CDC programlama; pil 3.0–4.2 V'tan AP2112K ile 3.3 V (düşüm ~0.25 V: pil ≈ 3.55 V altında 3.3 V hattı
-  düşer, yazılım pil gerilimini izler). LIS3DH ivmeölçer (uyandırma kesmesi), SHT31 nem/sıcaklık, durum LED'i.
+  Li-Po battery-powered ESP32-C3 (Wi-Fi/BLE) logger. Charging from USB-C (MCP73831, 200 mA) and direct USB-
+  JTAG/CDC programming; 3.3 V from the 3.0–4.2 V battery with an AP2112K (dropout ~0.25 V: the 3.3 V rail sags
+  below ≈ 3.55 V battery, firmware watches the battery voltage). LIS3DH accelerometer (wake-up interrupt), SHT31
+  humidity/temperature, status LED.
 board:
   size: [50, 30]
 blocks:

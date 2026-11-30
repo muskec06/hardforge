@@ -1,12 +1,12 @@
 name: ldo_ap2112k
-title: AP2112K 3.3 V LDO (600 mA, düşük gürültü)
+title: "AP2112K 3.3 V LDO (600 mA, low noise)"
 description: >
-  5 V (USB) veya Li-ion girişten 3.3 V. CIN/COUT 1 µF seramik (datasheet), EN VIN'e bağlı.
-  Vin ≤ 6 V. Isıl hesap SOT-23-5 θJA ≈ 250 K/W ile yapılır.
+  3.3 V from 5 V (USB) or a Li-ion input. CIN/COUT 1 µF ceramic (datasheet), EN tied to VIN. Vin ≤ 6 V. The
+  thermal calculation uses SOT-23-5 θJA ≈ 250 K/W.
 params:
-  vin_max: {default: 5.25, doc: "en yüksek giriş (V)"}
-  iout: {default: 150mA, doc: "en yüksek yük akımı (A); 5 V girişte > 150 mA için buck önerilir"}
-  t_amb: {default: 40, doc: "ortam sıcaklığı (°C)"}
+  vin_max: {default: 5.25, doc: "maximum input (V)"}
+  iout: {default: 150mA, doc: "maximum load current (A); above 150 mA from a 5 V input a buck is recommended"}
+  t_amb: {default: 40, doc: "ambient temperature (°C)"}
 calc:
   - fn: ldo.thermal
     args: {vin_max: "{vin_max}", vout: 3.3, iout: "{iout}", theta_ja: 250, t_amb: "{t_amb}"}

@@ -73,7 +73,7 @@ def _check_block(block_yaml, parts_yaml, erc, lib) -> dict:
     except Exception as e:
         checks.append(_check("schema", False, f"{type(e).__name__}: {e}"))
         return _report(checks, None, new_parts)
-    checks.append(_check("schema", True, f"{len(blk.parts)} parça, {len(blk.ports)} port, {len(blk.params)} parametre"))
+    checks.append(_check("schema", True, f"{len(blk.parts)} parts, {len(blk.ports)} ports, {len(blk.params)} parameters"))
     lib.blocks[blk.name] = blk
 
     # 3) compile
@@ -86,7 +86,7 @@ def _check_block(block_yaml, parts_yaml, erc, lib) -> dict:
     errs = [f"{i.path}: {i.message}" for i in cd.issues if i.severity == "error"]
     warns = [f"{i.path}: {i.message}" for i in cd.issues if i.severity == "warning"
              and "not connected" not in i.message]
-    checks.append(_check("compile", not errs, "; ".join(errs[:6]) or f"{len(cd.parts)} parça, {len(cd.board.nets)} ağ"))
+    checks.append(_check("compile", not errs, "; ".join(errs[:6]) or f"{len(cd.parts)} parts, {len(cd.board.nets)} nets"))
     if warns:
         checks.append(_check("calc/warnings", False, "; ".join(warns[:6]), severity="warning"))
     if errs:
@@ -102,8 +102,8 @@ def _check_block(block_yaml, parts_yaml, erc, lib) -> dict:
                                   for p in net.nodes):
             continue                                  # pass-through supply (switch, load, pull-up only)
         has = any(p.ref.startswith("C") for p in net.nodes)
-        checks.append(_check(f"decoupling {port}", has, "kondansatör var" if has else
-                             "bu güç girişinde blok içinde kondansatör yok", severity="warning"))
+        checks.append(_check(f"decoupling {port}", has, "capacitor present" if has else
+                             "no capacitor inside the block on this power input", severity="warning"))
 
     # 5) placement rules
     try:
@@ -124,7 +124,7 @@ def _check_block(block_yaml, parts_yaml, erc, lib) -> dict:
 def _erc(cd, ports: set = frozenset()) -> dict:
     from hardforge.eda import kicad_cli
     if not kicad_cli.available():
-        return _check("erc", True, "kicad-cli yok: atlandı", severity="ok")
+        return _check("erc", True, "no kicad-cli: skipped", severity="ok")
     import json
     import subprocess
     from hardforge.eda.kicad_sch import write_schematic
@@ -135,7 +135,7 @@ def _erc(cd, ports: set = frozenset()) -> dict:
         subprocess.run(["kicad-cli", "sch", "erc", "--format", "json", "--severity-all", "-o", str(out), str(sch)],
                        capture_output=True, text=True, timeout=120)
         if not out.exists():
-            return _check("erc", False, "ERC çalışmadı")
+            return _check("erc", False, "ERC did not run")
         viol = [v for s in json.loads(out.read_text()).get("sheets", []) for v in s.get("violations", [])]
     pin_net = {(p.ref, p.pin): n for n, net in cd.board.nets.items() for p in net.nodes}
 
@@ -151,7 +151,7 @@ def _erc(cd, ports: set = frozenset()) -> dict:
     errs = [v for v in viol if v.get("severity") == "error" and not external(v)]
     detail = "; ".join(f"{v.get('description')} ({', '.join(i.get('description', '') for i in v.get('items', [])[:2])})"
                        for v in errs[:4])
-    return _check("erc", not errs, detail or f"0 hata, {len(viol)} uyarı")
+    return _check("erc", not errs, detail or f"0 errors, {len(viol)} warnings")
 
 
 def _report(checks: list[dict], blk: Optional[BlockDef], new_parts: list[str]) -> dict:

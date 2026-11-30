@@ -58,7 +58,7 @@ def install() -> int:
     tmp.replace(DEFAULT_JAR)
     print(f"Freerouting: {DEFAULT_JAR} ({DEFAULT_JAR.stat().st_size // 1024} KB)")
     if not shutil.which("java"):
-        print("▲ java bulunamadı (Java 17+ gerekli)")
+        print("▲ java not found (Java 17+ needed)")
     return 0
 
 

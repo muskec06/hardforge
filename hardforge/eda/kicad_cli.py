@@ -25,7 +25,7 @@ def erc(sch: Path) -> list[dict]:
         out = Path(td) / "erc.json"
         _run("sch", "erc", "--format", "json", "--severity-all", "-o", str(out), str(sch))
         if not out.exists():
-            raise RuntimeError(f"kicad-cli ERC çalışmadı: {sch}")
+            raise RuntimeError(f"kicad-cli ERC did not run: {sch}")
         data = json.loads(out.read_text())
     return [v for s in data.get("sheets", []) for v in s.get("violations", [])]
 
@@ -65,13 +65,13 @@ def roundtrip(expected: Board, sch: Path) -> list[Finding]:
     out: list[Finding] = []
     for grp in sorted(a - b, key=sorted):
         out.append(Finding("error", "SCH_NET_MISMATCH",
-                           "derleyici netini şemada bulamadım: " + ", ".join(f"{r}.{p}" for r, p in sorted(grp))))
+                           "compiler net not found in the schematic: " + ", ".join(f"{r}.{p}" for r, p in sorted(grp))))
     for grp in sorted(b - a, key=sorted):
         out.append(Finding("error", "SCH_NET_MISMATCH",
-                           "şemada fazladan/farklı net: " + ", ".join(f"{r}.{p}" for r, p in sorted(grp))))
+                           "extra/different net in the schematic: " + ", ".join(f"{r}.{p}" for r, p in sorted(grp))))
     missing = set(expected.components) - set(got.components)
     if missing:
-        out.append(Finding("error", "SCH_MISSING_PART", "şemada eksik parça: " + ", ".join(sorted(missing))))
+        out.append(Finding("error", "SCH_MISSING_PART", "part missing from the schematic: " + ", ".join(sorted(missing))))
     return out
 
 
@@ -93,7 +93,7 @@ def pcb_drc(pcb: Path, parity: bool = True) -> dict:
             args.append("--schematic-parity")
         _run(*args, str(pcb))
         if not out.exists():
-            raise RuntimeError(f"kicad-cli DRC çalışmadı: {pcb}")
+            raise RuntimeError(f"kicad-cli DRC did not run: {pcb}")
         data = json.loads(out.read_text())
     return {k: data.get(k, []) for k in ("violations", "unconnected_items", "schematic_parity")}
 

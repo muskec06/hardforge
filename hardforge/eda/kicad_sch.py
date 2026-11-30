@@ -297,8 +297,8 @@ class SchematicWriter:
             if bottom <= ph - 15:
                 break
         else:
-            self.warnings.append(f"şema {paper} sayfasına sığmadı (alt kenar {bottom:.0f} mm > {ph - 15:.0f} mm); "
-                                 "hiyerarşik sayfalara bölünmeli")
+            self.warnings.append(f"schematic does not fit on {paper} (bottom {bottom:.0f} mm > {ph - 15:.0f} mm); "
+                                 "split it into hierarchical sheets")
         out, frames = [], []
         self._flags_at = (25.4, 25.4)
         for inst, placed, bx, by, w, h in pos:
@@ -469,12 +469,12 @@ class SchematicWriter:
             if (px, py) in seen:                         # stacked pins share one connection
                 other = seen[(px, py)]
                 if (net.name if net else None) != other:
-                    self.warnings.append(f"{key}: üst üste pinler farklı netlerde ({other} / {net and net.name})")
+                    self.warnings.append(f"{key}: overlapping pins on different nets ({other} / {net and net.name})")
                 continue
             seen[(px, py)] = net.name if net else None
             if net is None or len(net.nodes) == 1:
                 if net is not None and key not in self.nc and pin.type != PinType.NO_CONNECT:
-                    self.warnings.append(f"{key}: tek pinli net {net.name}; no-connect olarak işaretlendi")
+                    self.warnings.append(f"{key}: single-pin net {net.name}; marked no-connect")
                 if not pin.hidden:
                     self._no_connect(px, py, key)
                 continue
