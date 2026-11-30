@@ -269,6 +269,15 @@ class Studio:
         r = self.db.execute("SELECT user_id FROM designs WHERE id = ?", (did,)).fetchone()
         return r[0] if r else None
 
+    def delete(self, did: str) -> list[str]:
+        """Remove a design with its versions and board records; returns the board job ids."""
+        jobs = [r[0] for r in self.db.execute("SELECT job_id FROM boards WHERE design_id = ?", (did,))]
+        with self.lock, self.db:
+            self.db.execute("DELETE FROM boards WHERE design_id = ?", (did,))
+            self.db.execute("DELETE FROM versions WHERE design_id = ?", (did,))
+            self.db.execute("DELETE FROM designs WHERE id = ?", (did,))
+        return jobs
+
     def designs(self, user_id: int) -> list[dict]:
         rows = self.db.execute(
             "SELECT d.id, d.name, d.created, MAX(v.n) AS versions FROM designs d LEFT JOIN versions v "

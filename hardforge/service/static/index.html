@@ -63,6 +63,7 @@ pre{margin:0;white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace}
     <model-viewer id="mv" hidden camera-controls auto-rotate shadow-intensity="0.6" alt="3D model of the board"></model-viewer>
     <div class="imgs" id="imgs"></div>
     <div><b>Files</b><ul id="files"></ul></div>
+    <p class="status" style="margin:0;font-size:12px;color:var(--muted)">Generated output needs review by a qualified engineer before manufacturing. DRC, EMC and design-review checks are automated aids, not certification.</p>
   </section>
 </main>
 <script>
@@ -76,8 +77,15 @@ async function refreshMe() {
   $("auth").hidden = true; $("new").hidden = false;
   if (!m.usage) { $("mine").hidden = true; return; }               // local mode: no accounts
   $("mine").hidden = false;
-  $("who").innerHTML = `${esc(m.user.email)} · ${esc(m.user.plan)} <button class="link" id="logout">sign out</button>`;
+  $("who").innerHTML = `${esc(m.user.email)} · ${esc(m.user.plan)} <button class="link" id="logout">sign out</button> · <button class="link" id="delacct">delete account</button>`;
   $("logout").onclick = async () => { await fetch("/api/logout", {method: "POST"}); refreshMe(); };
+  $("delacct").onclick = async () => {
+    const pw = prompt("Delete your account with all designs, boards and files? This cannot be undone.\nEnter your password to confirm:");
+    if (!pw) return;
+    const r = await fetch("/api/me", {method: "DELETE", headers: {"Content-Type": "application/json"}, body: JSON.stringify({password: pw})});
+    if (!r.ok) { alert((await r.json()).error || "could not delete the account"); return; }
+    refreshMe();
+  };
   $("usage").textContent = `${m.usage.jobs_this_month}/${m.usage.jobs_per_month} jobs this month` + (m.usage.route ? "" : " · routing on the Pro plan");
   $("route").checked = m.usage.route; $("route").disabled = !m.usage.route;
   $("joblist").innerHTML = m.jobs.map(j => `<li><button class="link" data-id="${esc(j.id)}">${esc(j.name || j.id)}</button>

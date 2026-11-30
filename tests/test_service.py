@@ -155,3 +155,48 @@ def test_restart_requeues_queued_and_fails_interrupted_jobs(tmp_path):
     assert _wait(c, q["id"])["status"] == "done"
     j = c.get(f"/api/jobs/{r['id']}").json()
     assert j["status"] == "failed" and "restarted" in j["error"]
+
+
+def _signed_in(tmp_path, email="d@d.co"):
+    c = TestClient(create_app(tmp_path, runner=fake_runner, warm=False))
+    c.post("/api/register", json={"email": email, "password": "longenough"})
+    c.post("/api/login", json={"email": email, "password": "longenough"})
+    return c
+
+
+def test_failed_sign_ins_are_throttled(tmp_path):
+    from hardforge.service.accounts import LOGIN_MAX, Accounts, AuthError
+    a = Accounts(tmp_path / "a.sqlite")
+    a.register("t@t.co", "longenough")
+    for _ in range(LOGIN_MAX):
+        try:
+            a.login("t@t.co", "wrong-password", now=1000.0)
+        except AuthError as e:
+            assert e.status == 401
+    try:
+        a.login("t@t.co", "longenough", now=1001.0)      # even the right password waits out the window
+        raise AssertionError("not throttled")
+    except AuthError as e:
+        assert e.status == 429
+    assert a.login("t@t.co", "longenough", now=1000.0 + 16 * 60)   # window over
+
+
+def test_delete_design_removes_it(tmp_path):
+    c = _signed_in(tmp_path)
+    did = c.post("/api/designs", json={"name": "t", "design_yaml": GOOD}).json()["id"]
+    assert c.delete(f"/api/designs/{did}").json() == {"ok": True}
+    assert c.get(f"/api/designs/{did}").status_code == 404
+    other = _signed_in(tmp_path, "e@e.co")
+    did2 = c.post("/api/designs", json={"name": "t2", "design_yaml": GOOD}).json()["id"]
+    assert other.delete(f"/api/designs/{did2}").status_code == 404       # not the owner
+
+
+def test_delete_account_needs_the_password_and_removes_everything(tmp_path):
+    c = _signed_in(tmp_path)
+    did = c.post("/api/designs", json={"name": "t", "design_yaml": GOOD}).json()["id"]
+    assert c.request("DELETE", "/api/me", json={"password": "nope"}).status_code == 403
+    assert c.request("DELETE", "/api/me", json={"password": "longenough"}).json() == {"ok": True}
+    assert c.get("/api/me").status_code == 401
+    assert c.post("/api/login", json={"email": "d@d.co", "password": "longenough"}).status_code == 401
+    c2 = _signed_in(tmp_path, "d@d.co")                                   # the address is free again
+    assert c2.get(f"/api/designs/{did}").status_code == 404

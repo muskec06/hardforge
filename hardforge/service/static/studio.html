@@ -46,7 +46,11 @@ aside,section{min-height:0}
 .scroll{overflow:auto;min-height:0}
 
 #designs{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+#designs li{display:flex;align-items:center}
 #designs li button{width:100%;text-align:left;background:none;border:0;padding:6px 8px}
+#designs li button.del{width:auto;padding:6px 8px;color:var(--muted);visibility:hidden}
+#designs li:hover button.del{visibility:visible}
+#designs li button.del:hover{color:var(--bad)}
 #designs li button.on{background:var(--panel2);color:var(--accent)}
 #chat{flex:1;display:flex;flex-direction:column;min-height:0}
 #log{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
@@ -264,8 +268,14 @@ $("register").onclick = () => auth("/api/register");
 /* ---------- designs */
 async function listDesigns() {
   const ds = (await api("/api/designs")).designs;
-  $("designs").innerHTML = ds.map(d => `<li><button data-id="${esc(d.id)}" class="${S.design === d.id ? "on" : ""}">${esc(d.name)} <span class="src">v${d.versions || 0}</span></button></li>`).join("") || `<li class="muted">No designs yet.</li>`;
-  document.querySelectorAll("#designs button").forEach(b => b.onclick = () => openDesign(b.dataset.id));
+  $("designs").innerHTML = ds.map(d => `<li><button data-id="${esc(d.id)}" class="${S.design === d.id ? "on" : ""}">${esc(d.name)} <span class="src">v${d.versions || 0}</span></button><button class="del" data-del="${esc(d.id)}" data-name="${esc(d.name)}" title="Delete design" aria-label="Delete design ${esc(d.name)}">×</button></li>`).join("") || `<li class="muted">No designs yet.</li>`;
+  document.querySelectorAll("#designs button[data-id]").forEach(b => b.onclick = () => openDesign(b.dataset.id));
+  document.querySelectorAll("#designs button[data-del]").forEach(b => b.onclick = async () => {
+    if (!confirm(`Delete design “${b.dataset.name}” with all its versions and boards? This cannot be undone.`)) return;
+    try { await api(`/api/designs/${b.dataset.del}`, {method: "DELETE"}); } catch (e) { say(esc(e.message), "sys"); return; }
+    if (S.design === b.dataset.del) { S.design = null; S.view = null; clearViews(); $("dname").textContent = "—"; }
+    await listDesigns();
+  });
 }
 $("newblank").onclick = async () => {
   const name = prompt("Design name", "new_board"); if (!name) return;
@@ -283,7 +293,7 @@ $("examplesel").onchange = async () => {
 async function openDesign(id, n) {
   S.design = id;
   $("welcome")?.remove();                      // the greeting belongs to the empty start only
-  document.querySelectorAll("#designs button").forEach(b => b.classList.toggle("on", b.dataset.id === id));
+  document.querySelectorAll("#designs button[data-id]").forEach(b => b.classList.toggle("on", b.dataset.id === id));
   const info = await api(`/api/designs/${id}`);
   S.versions = info.versions;
   const view = n ? await api(`/api/designs/${id}/versions/${n}`) : info.latest;
@@ -532,7 +542,7 @@ function renderBoard(view, b) {
     `<div style="display:grid;gap:12px;align-content:start">` +
     (glb ? `<figure><model-viewer src="${fileUrl(b.job, glb.path)}" camera-controls camera-orbit="25deg 55deg auto" auto-rotate shadow-intensity="0.7" exposure="1.1" alt="3D model of the board"></model-viewer><figcaption>3D (GLB)</figcaption></figure>`
          : top ? `<figure><img src="${fileUrl(b.job, top.path)}" alt="Top view"><figcaption>top</figcaption></figure>` : "") +
-    `<figure><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${openBox}${sug}${again}${dl ? `<div class="dl">${dl}</div>` : ""}</figure></div>` +
+    `<figure><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${openBox}${sug}${again}${dl ? `<div class="dl">${dl}</div>` : ""}<div class="muted" style="font-size:11.5px;margin-top:8px">Generated output needs review by a qualified engineer before manufacturing. DRC, EMC and design-review checks are automated aids, not certification.</div></figure></div>` +
     (plImg && plImg !== pcbImg ? `<figure style="grid-column:1/-1"><img src="${fileUrl(b.job, plImg.path)}" alt="Placement"><figcaption>placement and rules</figcaption></figure>` : "") +
     (b.error ? `<div class="bad" style="grid-column:1/-1">${esc(b.error)}</div>` : "");
   if ($("deeproute")) $("deeproute").onclick = () => startBoard(true, true);

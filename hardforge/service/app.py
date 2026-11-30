@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import queue
+import shutil
 import threading
 import time
 import uuid
@@ -88,6 +89,13 @@ class JobStore:
 
     def dir(self, jid: str) -> Path:
         return self.root / jid
+
+    def remove(self, jid: str) -> None:
+        """Delete a finished job's files (a running job is left to finish; its files go with the next delete)."""
+        j = self.read(jid)
+        if j is None or j.get("status") in ("queued", "running"):
+            return
+        shutil.rmtree(self.dir(jid), ignore_errors=True)
 
     def read(self, jid: str) -> Optional[dict]:
         p = self.dir(jid) / "job.json"
@@ -605,6 +613,35 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         studio.add_board(did, n, job["id"])
         return JSONResponse(board_view({"n": n, "job": job["id"], "created": job["created"]}), status_code=201)
 
+    async def design_delete(request: Request):
+        u, did, e = design_of(request)
+        if e:
+            return e
+        for jid in await run_in_threadpool(studio.delete, did):
+            store.remove(jid)
+        return JSONResponse({"ok": True})
+
+    async def me_delete(request: Request):
+        """Delete the account and everything it owns (designs, versions, boards, jobs); password required."""
+        if accounts is None:
+            return JSONResponse({"error": "no accounts on this server"}, status_code=400)
+        if (bad := json_only(request)) is not None:
+            return bad
+        u, e = user_of(request)
+        if e:
+            return e
+        body = await request.json()
+        if not accounts.check_password(u["id"], body.get("password", "")):
+            return JSONResponse({"error": "wrong password"}, status_code=403)
+        for d in studio.designs(u["id"]):
+            for jid in await run_in_threadpool(studio.delete, d["id"]):
+                store.remove(jid)
+        for jid in accounts.delete_user(u["id"]):
+            store.remove(jid)
+        r = JSONResponse({"ok": True})
+        r.delete_cookie(COOKIE)
+        return r
+
     async def boards_list(request: Request):
         u, did, e = design_of(request)
         if e:
@@ -618,6 +655,7 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         Route("/api/login", login, methods=["POST"]),
         Route("/api/logout", logout, methods=["POST"]),
         Route("/api/me", me),
+        Route("/api/me", me_delete, methods=["DELETE"]),
         Route("/studio", studio_page),
         Mount("/static", app=_Static(directory=str(Path(__file__).parent / "static")), name="static"),
         Route("/api/blocks", blocks),
@@ -625,6 +663,7 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         Route("/api/designs", designs_list, methods=["GET", "POST"]),
         Route("/api/designs/{did}/versions/{n:int}/export/{kind}", version_export),
         Route("/api/designs/{did}", design_get),
+        Route("/api/designs/{did}", design_delete, methods=["DELETE"]),
         Route("/api/designs/{did}/versions", version_add, methods=["POST"]),
         Route("/api/designs/{did}/versions/{n:int}", version_get),
         Route("/api/designs/{did}/versions/{n:int}/schematic.svg", schematic_svg),

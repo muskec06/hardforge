@@ -344,3 +344,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   ayrıntıları, üretim/CAD uyarıları, blockcheck/kicad_cli/kicad_sch/kicad_lib mesajları, 42 blok YAML'ının başlık/açıklama/
   parametre metinleri (yorumlar Türkçe kaldı), örnek tasarım açıklamaları (examples/ kopyaları eşlendi). Mimar özeti
   İngilizce ister. CLI (cli.py) ve iç belgeler (STATE/HANDOFF/ROADMAP) Türkçe kaldı.
+- Hesap güvenliği: giriş sınırı (e-posta başına 15 dk'da 10 başarısız → 429), DELETE /api/designs/{id} (sürüm, kart,
+  iş dosyaları), DELETE /api/me (parola onayı; tüm tasarım/iş/oturum). Stüdyo tasarım listesinde × sil, ana sayfada
+  "delete account". Sorumluluk notu (mühendis onayı; DRC/EMC/inceleme sertifika değildir) kart sonucunda ve ana sayfada.
+  Parola sıfırlama yok (e-posta servisi gerekir — barındırma kararına bağlı).

@@ -34,7 +34,11 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE TABLE IF NOT EXISTS jobs (
   id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), name TEXT, created REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS jobs_user ON jobs(user_id, created);
+CREATE TABLE IF NOT EXISTS login_failures (email TEXT NOT NULL, ts REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS login_failures_email ON login_failures(email, ts);
 """
+LOGIN_MAX = 10           # failed sign-ins per email ...
+LOGIN_WINDOW = 15 * 60   # ... within this many seconds, then 429 until the window passes
 
 
 class AuthError(Exception):
@@ -78,15 +82,38 @@ class Accounts:
             raise AuthError("bu e-posta ile bir hesap var", 409)
         return {"id": cur.lastrowid, "email": email, "plan": plan}
 
-    def login(self, email: str, password: str) -> str:
-        row = self.db.execute("SELECT * FROM users WHERE email = ?", ((email or "").strip().lower(),)).fetchone()
+    def login(self, email: str, password: str, now: Optional[float] = None) -> str:
+        email = (email or "").strip().lower()
+        now = time.time() if now is None else now
+        fails = self.db.execute("SELECT COUNT(*) FROM login_failures WHERE email = ? AND ts > ?",
+                                (email, now - LOGIN_WINDOW)).fetchone()[0]
+        if fails >= LOGIN_MAX:
+            raise AuthError("too many failed sign-in attempts; try again in 15 minutes", 429)
+        row = self.db.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
         if row is None or not hmac.compare_digest(_hash(password or "", row["salt"]), row["pw_hash"]):
+            with self.lock, self.db:
+                self.db.execute("INSERT INTO login_failures VALUES (?,?)", (email, now))
+                self.db.execute("DELETE FROM login_failures WHERE ts < ?", (now - LOGIN_WINDOW,))
             raise AuthError("wrong email or password", 401)
         token = secrets.token_urlsafe(32)
         with self.lock, self.db:
+            self.db.execute("DELETE FROM login_failures WHERE email = ?", (email,))
             self.db.execute("INSERT INTO sessions VALUES (?,?,?)",
                             (hashlib.sha256(token.encode()).hexdigest(), row["id"], time.time() + SESSION_DAYS * 86400))
         return token
+
+    def check_password(self, user_id: int, password: str) -> bool:
+        row = self.db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        return row is not None and hmac.compare_digest(_hash(password or "", row["salt"]), row["pw_hash"])
+
+    def delete_user(self, user_id: int) -> list[str]:
+        """Remove the account, its sessions and its job records; returns the job ids (their files go too)."""
+        jobs = [r[0] for r in self.db.execute("SELECT id FROM jobs WHERE user_id = ?", (user_id,))]
+        with self.lock, self.db:
+            self.db.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+            self.db.execute("DELETE FROM jobs WHERE user_id = ?", (user_id,))
+            self.db.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        return jobs
 
     def logout(self, token: str) -> None:
         with self.lock, self.db:
