@@ -1,6 +1,8 @@
 # STATE — HardForge (2026-11-29)
 
 ## Son yapılanlar
+- `hardforge bench`: referans kartlar × 2 koşu, temel ölçümle karşılaştırma (evals/bench_baseline*.json).
+  Temel: gateway 1 açık, datalogger 3, BM1 0.5 (1/2 temiz); EMC 11/11, 8/8, 11–13/16.
 - Kristal: sabit iz (uzak ped → MCU pini), EMC bağ kırıcı, facing yerleşim terimleri (koridor, yön, sıra, hiza).
   Datalogger 1 açık, DRC 0, EMC 8/8 (kristal 11.6 mm); gateway 4K 1 açık, DRC 0, EMC 11/11.
 - tvs_local bloğu (konnektör pini TVS); datalogger +24V döngü beslemesi korundu (ESD_DISTANCE geçti).

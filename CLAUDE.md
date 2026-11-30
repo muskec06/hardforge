@@ -17,6 +17,8 @@ Tüm repoyu tarama.
 ## Kurulum ve komutlar
 - Kurulum (konteyner geçici): `HANDOFF.md` başındaki komutlar + `hardforge route-install`.
 - Hızlı test: `python -m pytest -q -m "not slow"` (~3 dk) · Yavaş: `-m slow` · xdist yok.
+- Yerleşim/rota değişikliği: `hardforge bench -o out/bench` (3 kart × 2 koşu, ~1 sa; temel: evals/bench_baseline.json)
+  · ön eleme `--placement-only` (~2 dk). Tek rota koşusuyla karar verme; vekil ölçü rotayı öngörmez.
 
 ## Oturum düzeni
 - Adım adım ilerle; belirsizlikte en makul seçimi yap, STATE.md "Açık kararlar"a yaz, devam et.
