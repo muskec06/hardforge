@@ -376,4 +376,4 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 ### 30 Kas — tanıtım videoları ve yatırımcı sunumu
 - docs/media/promo: 3 video kaynağı (HTML sahne motoru, three.js GLB, Piper seslendirme, ffmpeg); README'de yeniden üretim.
   Görseller gerçek Studio işinden: gateway derin rota 26 dk (CPU paylaşımlı), 2 açık, 0 DRC, EMC 11/11, inceleme 50/50, 91 via.
-  BM1 aynı oturumda 1 açık + 1 DRC hatası verdi (rota varyansı). Sunum: https://claude.ai/artifact/RJQAveo171PCTBcA3qWrmd
+  BM1 aynı oturumda 1 açık + 1 DRC hatası (rota varyansı); datalogger TEMİZ (0 açık, 0 DRC, EMC 8/8, 234 s rota). Sunum: https://claude.ai/artifact/RJQAveo171PCTBcA3qWrmd

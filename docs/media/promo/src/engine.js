@@ -20,7 +20,7 @@ function caption(sc,lt){
   const total=chunks.reduce((a,s)=>a+s.length,0); let acc=0, k=(lt-sc.vo_start)/sc.vo_dur;
   if(k<0||k>1.02){c.style.opacity=0;return}
   for(const ch of chunks){acc+=ch.length/total; if(k<=acc+1e-6){c.textContent=ch;break}}
-  c.style.opacity=1;
+  c.style.opacity=1; const top=window.CAP_TOP&&window.CAP_TOP[sc.id]; c.style.bottom=top?'auto':'30px'; c.style.top=top?'40px':'auto';
 }
 window.seek=function(t){
   const T=window.TIMING;
