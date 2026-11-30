@@ -11,7 +11,7 @@
   müzakereli yerel rota (wip/*). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Bekleme listesinden anahtarsız iş: ızgara rota kontrolü / yerleşim 4 katmanı bilmiyor (kötümser), buck döngüsü
+1. Bekleme listesinden anahtarsız iş (ızgara kontrolü 4K yapıldı): yerleşim motoru 4 katmanı bilmiyor, buck döngüsü
    rota kalitesi, LQFP GND adacıkları, HS çift menderes.
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 

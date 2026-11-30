@@ -1,10 +1,11 @@
-"""Routability check (M3.0): 2-layer grid router, A* per connection inside PathFinder
+"""Routability check (M3.0): grid router over the board's signal layers (top, bottom and, on 4 layers, the
+inner signal layer; a plane layer is not routed), A* per connection inside PathFinder
 negotiated congestion. Not the final router — it answers "does this placement route?"
 and points at the congested spots, so the placer can react.
 
 Grid pitch = track + clearance (one track per cell). Pads of other nets are blocked
-with their clearance halo (SMD: top layer, THT: both); the on-board antenna keep-out
-blocks both layers; ground nets are left to the copper pour (one via per pad is
+with their clearance halo (SMD: top layer, THT: all); the on-board antenna keep-out
+blocks every layer; ground nets are left to the copper pour (one via per pad is
 checked for room). Bottom-layer cells cost more so the bottom stays mostly a ground
 plane; a via costs a few cells.
 """
@@ -42,9 +43,12 @@ class RouteResult:
 class GridRouter:
     VIA_COST = 6.0
     BOTTOM_COST = 1.8
+    INNER_COST = 1.3      # an inner signal layer (4 layers: In2 with a ground pour; In1 is the plane)
 
     def __init__(self, pcb: Path, track: float = 0.2, clearance: float = 0.2, edge_clear: float = 0.3,
-                 keepouts: list | None = None):
+                 keepouts: list | None = None, inner: int = 0):
+        """inner: routable inner signal layers (layer indices 2..), besides top (0) and bottom (1)."""
+        self.NL = 2 + max(0, int(inner))
         self.b = read_board(pcb)
         ex = [v for e in self.b["edges"] for v in (e[0], e[2])]
         ey = [v for e in self.b["edges"] for v in (e[1], e[3])]
@@ -54,24 +58,26 @@ class GridRouter:
         self.ny = int((self.y1 - self.y0) / self.p)
         self.halo = clearance + track / 2
         n = self.nx * self.ny
-        self.block = [bytearray(n), bytearray(n)]          # 1 = blocked for every net
-        self.owner: list[dict[int, str]] = [{}, {}]        # cell -> net allowed (pad copper)
+        self.block = [bytearray(n) for _ in range(self.NL)]          # 1 = blocked for every net
+        self.owner: list[dict[int, str]] = [{} for _ in range(self.NL)]  # cell -> net allowed (pad copper)
         m = edge_clear + track / 2
         for j in range(self.ny):
             for i in range(self.nx):
                 x, y = self.xy(i, j)
                 if x - self.x0 < m or self.x1 - x < m or y - self.y0 < m or self.y1 - y < m:
-                    self.block[0][self.id(i, j)] = self.block[1][self.id(i, j)] = 1
+                    for L in range(self.NL):
+                        self.block[L][self.id(i, j)] = 1
         for k in keepouts or []:
             for c in self.cells_in((k[0], k[1], k[2], k[3]), 0.0):
-                self.block[0][c] = self.block[1][c] = 1
+                for L in range(self.NL):
+                    self.block[L][c] = 1
         self.terminals: dict[str, list[list[tuple[int, int]]]] = {}   # net -> pads -> [(layer, cell)]
         self.pad_names: dict[str, list[str]] = {}
         halo_cells: list[tuple[int, int, str]] = []
         for f in self.b["footprints"]:
             for pd in f["pads"]:
                 tht = bool(pd.get("tht"))
-                layers = (0, 1) if tht else ((0,) if pd["front"] else (1,))
+                layers = tuple(range(self.NL)) if tht else ((0,) if pd["front"] else (1,))
                 r = (pd["x"] - pd["w"] / 2, pd["y"] - pd["h"] / 2, pd["x"] + pd["w"] / 2, pd["y"] + pd["h"] / 2)
                 net = pd["net"] if pd["net"] and not pd["net"].startswith("unconnected-") else ""
                 own = self.cells_in(r, 0.0) or [self.nearest(pd["x"], pd["y"])]
@@ -85,7 +91,7 @@ class GridRouter:
                         for c in own:
                             self.owner[L][c] = net
         # halo: blocked unless the cell is copper of the same net
-        self.halo_net: list[dict[int, set]] = [{}, {}]
+        self.halo_net: list[dict[int, set]] = [{} for _ in range(self.NL)]
         for L, c, net in halo_cells:
             self.halo_net[L].setdefault(c, set()).add(net)
 
@@ -163,7 +169,7 @@ class GridRouter:
                 nbrs.append((L, c - self.nx))
             if j < self.ny - 1:
                 nbrs.append((L, c + self.nx))
-            nbrs.append((1 - L, c))
+            nbrs += [(o, c) for o in range(self.NL) if o != L]
             for nb in nbrs:
                 NL, nc = nb
                 if not self.free(NL, nc, net):
@@ -173,7 +179,7 @@ class GridRouter:
                         continue
                     step = self.VIA_COST
                 else:
-                    step = self.BOTTOM_COST if NL == 1 else 1.0
+                    step = self.BOTTOM_COST if NL == 1 else self.INNER_COST if NL >= 2 else 1.0
                 others = occ[NL].get(nc)
                 n_other = 0 if not others else len(others - {net})
                 cost = (step + hist[NL].get(nc, 0.0)) * (1.0 + pres * n_other)
@@ -209,12 +215,12 @@ class GridRouter:
 
     def route(self, max_iter: int = 20) -> RouteResult:
         conns = self.connections()
-        hist = [{}, {}]
+        hist = [{} for _ in range(self.NL)]
         pres = 0.5
         paths: dict[int, list] = {}
         it = 0
         for it in range(1, max_iter + 1):
-            occ: list[dict[int, set]] = [{}, {}]
+            occ: list[dict[int, set]] = [{} for _ in range(self.NL)]
             for k, path in paths.items():
                 for L, c in path:
                     occ[L].setdefault(c, set()).add(conns[k][0])
@@ -230,14 +236,14 @@ class GridRouter:
                 paths[k] = p
                 for L, c in p:
                     occ[L].setdefault(c, set()).add(net)
-            over = [(L, c) for L in (0, 1) for c, s in occ[L].items() if len(s) > 1]
+            over = [(L, c) for L in range(self.NL) for c, s in occ[L].items() if len(s) > 1]
             if not over and len(paths) == len(conns):
                 break
             for L, c in over:
                 hist[L][c] = hist[L].get(c, 0.0) + 1.0
             pres *= 1.6
         occ = self._occ_without(paths, conns, None)
-        over = [(L, c) for L in (0, 1) for c, s in occ[L].items() if len(s) > 1]
+        over = [(L, c) for L in range(self.NL) for c, s in occ[L].items() if len(s) > 1]
         failed = [f"{conns[k][0]}: {self.pad_names[conns[k][0]][conns[k][1]]}→{self.pad_names[conns[k][0]][conns[k][2]]}"
                   for k in range(len(conns)) if k not in paths]
         length = vias = bottom = 0
@@ -250,13 +256,13 @@ class GridRouter:
                 else:
                     length += self.p
                     bottom += self.p if L1 == 1 else 0
-        hot = sorted(((hist[L].get(c, 0), c) for L in (0, 1) for c in hist[L]), reverse=True)[:8]
+        hot = sorted(((hist[L].get(c, 0), c) for L in range(self.NL) for c in hist[L]), reverse=True)[:8]
         return RouteResult(len(conns), len(paths), failed, len(over), it, round(length, 1), vias,
                            round(bottom / length, 3) if length else 0.0, self._gnd_via_room(),
                            [self.xy(*self.ij(c)) for _, c in hot], by_net)
 
     def _occ_without(self, paths, conns, skip):
-        occ: list[dict[int, set]] = [{}, {}]
+        occ: list[dict[int, set]] = [{} for _ in range(self.NL)]
         for k, path in paths.items():
             if k == skip:
                 continue
@@ -282,7 +288,7 @@ class GridRouter:
                             ii, jj = i + di, j + dj
                             if 0 <= ii < self.nx and 0 <= jj < self.ny:
                                 cc = self.id(ii, jj)
-                                if self.free(0, cc, net) and self.free(1, cc, net):
+                                if all(self.free(L, cc, net) for L in range(self.NL)):
                                     ok = True
                                     break
                         if ok:
@@ -297,9 +303,11 @@ class GridRouter:
 def check(pcb: Path, fab: dict, keepouts: list | None = None, max_iter: int = 20) -> RouteResult:
     nc = fab.get("netclasses", {}).get("Default", {})
     r = fab.get("rules", {})
+    from hardforge.eda.kicad_pcb import copper_layers
+    inner = sum(1 for _, name, kind in copper_layers(fab) if kind == "signal" and name.startswith("In"))
     router = GridRouter(pcb, track=float(nc.get("track_width", 0.2)),
                         clearance=float(nc.get("clearance", 0.2)),
-                        edge_clear=float(r.get("min_copper_edge_clearance", 0.3)), keepouts=keepouts)
+                        edge_clear=float(r.get("min_copper_edge_clearance", 0.3)), keepouts=keepouts, inner=inner)
     return router.route(max_iter)
 
 

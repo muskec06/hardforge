@@ -334,3 +334,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   evals/bench_baseline.json (gateway 1/1 açık, 607 s; datalogger 3/3, 397 s; BM1 1/0, 194 s; EMC 11/11, 8/8, 11–13/16).
   Kötüleşme: açık ort. +0.75, DRC hatası, EMC −0.5, süre ×1.35 (çıkış kodu 1). --placement-only vekil (~2 dk, deterministik,
   maliyet/HPWL +%5) yalnız ön eleme. Temel ölçümü yalnız kabul edilen bir değişiklikten sonra yenile.
+- Izgara rota kontrolü (route/grid.py) artık fab profilindeki iç sinyal katmanlarını (4K: In2) rotalıyor; düzlem
+  katmanı (In1) dışarıda, THT pad ve yasak alanlar tüm katmanlarda. Gateway/datalogger yerleşimlerinde eski kontrol de
+  0 hata veriyordu (onarım tetiklenmiyordu): via tahmini 96→78, 46→41; yerleşim bench'i "aynı".
