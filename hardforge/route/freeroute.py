@@ -77,6 +77,11 @@ def _ops(op: str, **args) -> dict:
     return json.loads(line)
 
 
+# Freerouting max passes per stage. Gateway (4 layers), same DSN: rest stage 4 → 6 open/14 s, 8 → 4 open/21 s,
+# 20 → 4 open/46 s; rip-up stage alike: the passes after ~8 only retry what cannot route. HF_ROUTE_PASSES overrides.
+PASSES = int(os.environ.get("HF_ROUTE_PASSES", "8"))
+
+
 def _freerouting(dsn: Path, ses: Path, ignore: list[str], passes: int, timeout: int, log: Path) -> dict:
     cmd = ["java", "-jar", str(jar()), "-de", str(dsn), "-do", str(ses), "-mp", str(passes), "-dct", "0", "-da"]
     if ignore:
@@ -171,7 +176,7 @@ def _targets(d: dict, net: str) -> list[dict]:
 
 
 def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = None,
-          critical: Optional[list[str]] = None, pour_net: str = "GND", passes: int = 20,
+          critical: Optional[list[str]] = None, pour_net: str = "GND", passes: Optional[int] = None,
           timeout: int = 240, pour_rounds: int = 3, rip_rounds: int = 2, rip_radius: float = 2.5,
           work: Optional[Path] = None, fanout: bool = True, widths: Optional[dict] = None,
           pairs: Optional[list[dict]] = None, heat: Optional[list[dict]] = None, crystal: str = "full") -> dict:
@@ -181,6 +186,7 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
         return {"ok": False, "error": f"Freerouting not available (java + {DEFAULT_JAR} or ${JAR_ENV}); "
                                       f"download: {JAR_URL}"}
     t0 = time.time()
+    passes = passes or PASSES
     pcb_in, pcb_out = Path(pcb_in), Path(pcb_out)
     work = Path(work) if work else pcb_out.parent / "route_work"
     work.mkdir(parents=True, exist_ok=True)
