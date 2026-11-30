@@ -1,0 +1,12 @@
+{"pace": 1.02, "scenes": [
+ {"id":"s_hook","lead":0.8,"vo":"Every connected product, from a smart thermostat to an industrial controller, starts with a circuit board.","tail":0.6},
+ {"id":"s_problem","vo":"Designing one still takes a specialist weeks. Schematic, part selection, placement, routing, checks, and manufacturing files, mostly done by hand.","tail":0.8},
+ {"id":"s_logo","lead":0.6,"vo":"HardForge turns a plain-language description into a manufacturing-ready board.","tail":1.4},
+ {"id":"s_input","vo":"Describe the device. The AI Architect, built on Claude, chooses verified circuit blocks and connects them. The AI decides intent. It never draws geometry.","tail":0.8},
+ {"id":"s_sch","vo":"In under a second, the compiler produces a complete KiCad schematic. Pins are assigned, values calculated, and every rule checked.","tail":0.6},
+ {"id":"s_board","vo":"Then a deterministic engine places the parts, routes the board, pours the ground planes, and checks design rules and E M C.","tail":0.8},
+ {"id":"s_3d","vo":"Out come Gerbers, drill files, a bill of materials and pick-and-place data, ready to order. Plus STEP, ODB plus plus, and IPC 2581 for any CAD tool.","tail":0.8},
+ {"id":"s_numbers","vo":"Today, forty-eight verified blocks across eight microcontroller families. Four-layer boards with eighty-six parts. In minutes, not weeks.","tail":1.0},
+ {"id":"s_control","vo":"And the engineer stays in control. Every step is reviewable, and every file opens in KiCad.","tail":0.8},
+ {"id":"s_end","lead":0.5,"vo":"HardForge. From words to boards.","tail":3.0}
+]}

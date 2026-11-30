@@ -1,0 +1,130 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="engine.css">
+<script src="../out/v1_overview/timing.js"></script><script src="engine.js"></script><script src="logo.js"></script>
+<style>
+#tracesvg{position:absolute;inset:0}
+.step{position:absolute;width:400px;height:150px;padding:26px 30px;display:flex;flex-direction:column;justify-content:space-between}
+.step .n{font-family:"JetBrains Mono";color:var(--cu);font-size:20px;letter-spacing:.1em}
+.step .t{font-size:36px;font-weight:700}
+.step .bar{height:6px;border-radius:3px;background:#22342b;overflow:hidden}.step .bar i{display:block;height:100%;background:linear-gradient(90deg,#8a4a22,#e9a368)}
+#logo-big{width:220px;height:220px}
+.prompt{position:absolute;left:110px;top:230px;width:780px;height:600px;padding:40px}
+.prompt .txt{font-size:33px;line-height:1.5;color:var(--ink);min-height:400px}
+.caret{display:inline-block;width:3px;height:36px;background:var(--cu);vertical-align:-6px;margin-left:2px}
+.yaml{position:absolute;left:1010px;top:230px;width:800px;height:600px;padding:34px 40px;font-family:"JetBrains Mono";font-size:23px;line-height:1.62}
+.yaml div{white-space:nowrap}.yaml .k{color:var(--cu)}.yaml .b{color:var(--ok)}.yaml .c{color:#6f8478}
+.arrow{position:absolute;left:905px;top:500px;width:90px;height:60px}
+.lbl{position:absolute;font-family:"JetBrains Mono";font-size:20px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+#schwrap{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden}
+#schimg{position:absolute;transform-origin:0 0}
+.chips{position:absolute;display:flex;flex-direction:column;gap:16px}
+#board3d{position:absolute;left:0;top:0;width:1920px;height:1080px}
+.files{position:absolute;right:110px;top:220px;display:flex;flex-direction:column;gap:14px;width:470px}
+.file{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;font-size:27px;font-weight:600}
+.file span{font-family:"JetBrains Mono";font-size:19px;color:var(--muted);font-weight:400}
+.stat{display:flex;flex-direction:column;gap:6px;padding:40px 44px;width:390px;height:300px;justify-content:flex-end}
+.stat b{font-family:"Inter Display";font-size:130px;font-weight:800;letter-spacing:-.04em;line-height:1;color:var(--cu)}
+.stat span{font-size:29px;color:var(--muted);line-height:1.3}
+</style></head><body><div id="stage">
+<div class="bggrid"></div><div class="glow" style="width:900px;height:900px;left:-200px;top:-300px;background:#c9783d"></div><div class="glow" style="width:800px;height:800px;right:-250px;bottom:-350px;background:#1f7a4a"></div>
+
+<section class="scene" id="s_hook"><svg id="tracesvg" viewBox="0 0 1920 1080"></svg>
+ <div class="center" style="gap:22px"><div class="kicker" id="hk1">Hardware starts here</div>
+ <div class="h1" id="hk2" style="max-width:1500px">Every connected product<br>starts with a <span class="cu">circuit board.</span></div></div></section>
+
+<section class="scene" id="s_problem"><div style="position:absolute;left:120px;top:120px" id="pr0"><div class="kicker">Today</div><div class="h2" style="margin-top:14px">Weeks of specialist work, <span class="cu">by hand.</span></div></div>
+ <div id="steps"></div></section>
+
+<section class="scene" id="s_logo"><div class="center"><div id="logo-big"></div>
+ <div class="h1" id="lg1">Hard<span class="cu">Forge</span></div><div class="lead" id="lg2" style="font-size:40px;color:var(--ink)">Plain language in. <span class="cu">Manufacturing-ready board out.</span></div></div></section>
+
+<section class="scene" id="s_input"><div class="lbl" style="left:110px;top:180px">1 · Describe it</div><div class="lbl" style="left:1010px;top:180px">2 · AI Architect (Claude) → verified blocks</div>
+ <div class="panel prompt"><div class="txt"><span id="ptxt"></span><span class="caret" id="caret"></span></div></div>
+ <svg class="arrow" viewBox="0 0 90 60"><path d="M5 30h70M58 12l18 18-18 18" stroke="#e9a368" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ <div class="panel yaml" id="yaml"></div>
+ <div class="chip" id="ichip" style="position:absolute;left:1010px;top:860px"><i></i>Intent from AI · geometry from deterministic code</div></section>
+
+<section class="scene" id="s_sch"><div id="schwrap"><img id="schimg" src="../assets/gateway_sch.png"></div>
+ <div class="chips" style="right:70px;top:120px" id="schchips"><div class="chip"><i></i>KiCad 9 schematic</div><div class="chip"><i></i>ERC clean · 86 parts · 54 nets</div><div class="chip"><i></i>Generated in 0.75 s</div><div class="chip"><i style="background:var(--cu)"></i>@FDCAN1_TX → PA12</div><div class="chip"><i style="background:var(--cu)"></i>Buck feedback 43.2 kΩ → 3.31 V</div></div></section>
+
+<section class="scene" id="s_board"><div class="shot" id="bshot" style="left:130px;top:150px;width:1160px;height:780px;background:#0d0f0e"><img id="bplace" src="../assets/gateway_place.png" style="position:absolute;object-fit:contain"><img id="broute" src="../assets/gateway_routed.png" style="position:absolute;object-fit:contain"></div>
+ <div style="position:absolute;left:1340px;top:170px;width:520px" id="bside"><div class="kicker">Deterministic engine</div><div class="h3" style="margin:14px 0 30px">Placed, routed,<br>poured, checked.</div>
+ <div class="chips" style="position:static" id="bchips"></div></div></section>
+
+<section class="scene" id="s_3d"><canvas id="board3d" width="1920" height="1080"></canvas>
+ <div style="position:absolute;left:110px;top:120px" id="f0"><div class="kicker">Ready to order</div><div class="h2" style="margin-top:12px">Every file, <span class="cu">open formats.</span></div></div>
+ <div class="files" id="files"></div></section>
+
+<section class="scene" id="s_numbers"><div style="position:absolute;left:120px;top:130px"><div class="kicker">Built and measured</div><div class="h2" style="margin-top:14px">Minutes, <span class="cu">not weeks.</span></div></div>
+ <div id="stats" style="position:absolute;left:120px;top:420px;display:flex;gap:28px"></div></section>
+
+<section class="scene" id="s_control"><div class="shot" id="cshot" style="left:120px;top:150px;width:1200px;height:675px"><img src="../assets/st_load.png"></div>
+ <div class="callout" id="cc1"></div>
+ <div style="position:absolute;left:1390px;top:200px;width:430px;display:flex;flex-direction:column;gap:30px" id="ctl"><div class="h3">The engineer<br>stays in control.</div>
+ <div class="chip"><i></i>Every step reviewable</div><div class="chip"><i></i>Versions &amp; diffs</div><div class="chip"><i></i>Opens in KiCad</div></div></section>
+
+<section class="scene" id="s_end"><div class="center"><div id="logo-end" style="width:170px;height:170px"></div><div class="h1" id="e1">Hard<span class="cu">Forge</span></div>
+ <div class="h3" id="e2" style="color:var(--muted);font-weight:500">From words to boards.</div><div class="chip" id="e3" style="margin-top:30px">Partner with us · AI-native hardware design</div></div></section>
+
+<div id="brand">Hard<b>Forge</b></div><div id="cap"></div><div id="prog"></div><div class="vignette"></div></div>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from '../node_modules/three/examples/jsm/loaders/GLTFLoader.js';
+import {RoomEnvironment} from '../node_modules/three/examples/jsm/environments/RoomEnvironment.js';
+$('#logo-big').innerHTML=LOGO; $('#logo-end').innerHTML=LOGO;
+// ---- hook: procedural traces
+{const svg=$('#tracesvg');let h='';let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(let i=0;i<34;i++){let x=-40,y=60+r()*960;let d=`M${x} ${y}`;let L=0;
+  while(x<1960){const dx=80+r()*220;x+=dx;d+=` L${x} ${y}`;L+=dx;const dy=(r()-.5)*240;x+=Math.abs(dy);y=Math.max(30,Math.min(1050,y+dy));d+=` L${x} ${y}`;L+=Math.abs(dy)*1.42}
+  h+=`<path class="tr" d="${d}" data-l="${L}" data-d="${(r()*1.6).toFixed(2)}" stroke="${i%5?'#2b4a39':'#c9783d'}" stroke-width="${i%5?3:4}" fill="none" stroke-linejoin="round" opacity=".9"/>`}
+ svg.innerHTML=h;$$('.tr').forEach(p=>{const L=p.getTotalLength();p.dataset.l=L;p.style.strokeDasharray=L})}
+scene('s_hook',(lt)=>{$$('.tr').forEach(p=>{const k=E.inout(prog(lt,+p.dataset.d,3.2));p.style.strokeDashoffset=p.dataset.l*(1-k)});show($('#hk1'),lt,.6);show($('#hk2'),lt,1.0,.8,{y:40})});
+// ---- problem: steps
+{const st=['Schematic','Part selection','Placement','Routing','Design checks','Manufacturing files'];
+ $('#steps').innerHTML=st.map((s,i)=>`<div class="panel step" style="left:${120+(i%3)*560}px;top:${400+Math.floor(i/3)*230}px"><div class="n">0${i+1} · MANUAL</div><div class="t">${s}</div><div class="bar"><i></i></div></div>`).join('')}
+scene('s_problem',(lt)=>{show($('#pr0'),lt,0);$$('#steps .step').forEach((el,i)=>{show(el,lt,.8+i*.9,.6);el.querySelector('i').style.width=(100*E.inout(prog(lt,1+i*.9,2.6)))+'%'})});
+scene('s_logo',(lt)=>{const k=E.back(prog(lt,.1,.9));$('#logo-big').style.transform=`scale(${.4+.6*k}) rotate(${(1-k)*-30}deg)`;$('#logo-big').style.opacity=prog(lt,.1,.4);show($('#lg1'),lt,.5,.7);show($('#lg2'),lt,1.3,.7)});
+// ---- input
+const PROMPT="An industrial gateway for a 24 V PLC panel: CAN FD to Modbus RTU, two isolated digital inputs, two MOSFET outputs with current measurement, a settings EEPROM, an ambient sensor, status LEDs, and an SWD debug header.";
+const YAML=[['c','# gateway.design.yaml'],['k','board: <b>{layers: 4}</b>'],['k','blocks:'],['','  pwr_in: <b>conn_power_2pin</b>'],['','  prot:   <b>input_protection_auto</b>'],['','  buck:   <b>buck_lmr36510</b>  <span class="c"># 24 V → 3.3 V</span>'],['','  mcu:    <b>stm32g431_min</b>'],['','  can:    <b>canfd_tcan332</b>'],['','  rs485:  <b>rs485_thvd1450</b>'],['','  di1/2:  <b>opto_input_pc817</b>'],['','  imon:   <b>ina219_monitor</b>'],['','  do1/2:  <b>mosfet_lowside</b>'],['k','connections:'],['','  FDCAN_TX: [mcu.<b>@FDCAN1_TX</b>, can.TXD]']];
+$('#yaml').innerHTML=YAML.map(([c,s])=>`<div class="${c}">${s.replace(/<b>/g,'<span class="b">').replace(/<\/b>/g,'</span>')}</div>`).join('');
+scene('s_input',(lt)=>{typeText($('#ptxt'),PROMPT,lt,.3,44);$('#caret').style.opacity=(Math.floor(lt*2)%2)?0:1;
+ $$('#yaml div').forEach((d,i)=>show(d,lt,5.2+i*.22,.4,{x:-20,y:0}));show($('#ichip'),lt,8.2)});
+// ---- schematic: ken burns from full view to MCU block
+scene('s_sch',(lt,dur)=>{const k=E.inout(prog(lt,.3,dur-.6));const W=4200,H=2970;
+ const s0=1920/W*1.0, x0=0,y0=(1080-H*s0)/2; const s1=1.15, cx=2900,cy=650; const s=lerp(s0,s1,k);
+ const x=lerp(x0,960-cx*s1,k), y=lerp(y0,540-cy*s1,k);$('#schimg').style.transform=`translate(${x}px,${y}px) scale(${s})`;
+ $$('#schchips .chip').forEach((c,i)=>show(c,lt,1+i*.7,.5,{x:40,y:0}))});
+// ---- board
+window.BOARD_CHIPS=window.BOARD_CHIPS||[];
+function fit(img,box){const r=Math.min(box.w/img.naturalWidth,box.h/img.naturalHeight);const w=img.naturalWidth*r,h=img.naturalHeight*r;Object.assign(img.style,{left:(box.w-w)/2+'px',top:(box.h-h)/2+'px',width:w+'px',height:h+'px'})}
+scene('s_board',(lt,dur)=>{const z=1+.06*E.inout(prog(lt,0,dur));$('#bshot').style.transform=`scale(${z})`;show($('#bshot'),lt,0,.6,{y:40});
+ $('#broute').style.opacity=E.inout(prog(lt,2.4,1.6));$('#broute').style.clipPath=`inset(0 ${100-100*E.inout(prog(lt,2.2,2.6))}% 0 0)`;
+ show($('#bside'),lt,.5);$$('#bchips .chip').forEach((c,i)=>show(c,lt,3+i*.6,.5,{x:30,y:0}))});
+// ---- files
+const FILES=[['Gerber + drill','fab.zip'],['Bill of materials','JLCPCB BOM'],['Pick-and-place','CPL'],['KiCad project','.kicad_pcb/.sch'],['3D model','STEP · GLB'],['ODB++ · IPC-2581','CAM exchange'],['Fabrication drawing','PDF']];
+$('#files').innerHTML=FILES.map(([a,b])=>`<div class="panel file">${a}<span>${b}</span></div>`).join('');
+// three.js board
+const ren=new THREE.WebGLRenderer({canvas:$('#board3d'),antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setSize(1920,1080,false);ren.toneMapping=THREE.ACESFilmicToneMapping;ren.outputColorSpace=THREE.SRGBColorSpace;
+const sc3=new THREE.Scene();const pm=new THREE.PMREMGenerator(ren);sc3.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
+const cam=new THREE.PerspectiveCamera(30,1920/1080,.1,5000);sc3.add(new THREE.HemisphereLight(0xffffff,0x223322,1.2));const dl=new THREE.DirectionalLight(0xffe0c0,2.2);dl.position.set(200,400,300);sc3.add(dl);
+const root=new THREE.Group();sc3.add(root);let R=60;
+async function loadGLB(){try{const g=await new GLTFLoader().loadAsync('../assets/gateway.glb');const m=g.scene;const bb=new THREE.Box3().setFromObject(m);const c=bb.getCenter(new THREE.Vector3());const sz=bb.getSize(new THREE.Vector3());m.position.sub(c);
+ const flat=sz.y<sz.z; if(!flat)m.rotation.x=-Math.PI/2; root.add(m);R=Math.max(sz.x,sz.y,sz.z);}catch(e){console.error('glb',e.message)}}
+scene('s_3d',(lt,dur)=>{const a=-.7+lt*.14, el=.78-.12*E.inout(prog(lt,0,dur));const d=R*2.25*(1-.08*E.inout(prog(lt,0,dur)));
+ cam.position.set(Math.sin(a)*d*Math.cos(el),d*Math.sin(el),Math.cos(a)*d*Math.cos(el));const rx=new THREE.Vector3(Math.cos(a),0,-Math.sin(a));cam.lookAt(rx.multiplyScalar(R*.32).add(new THREE.Vector3(0,-R*.05,0)));ren.render(sc3,cam);
+ show($('#f0'),lt,.3);$$('#files .file').forEach((f,i)=>show(f,lt,1.8+i*.75,.5,{x:40,y:0}))});
+// ---- numbers
+const ST=[[48,'verified circuit blocks'],[8,'microcontroller families'],[86,'parts on a 4-layer board'],[0,'']];
+$('#stats').innerHTML=`<div class="panel stat"><b id="n0">0</b><span>verified circuit blocks</span></div><div class="panel stat"><b id="n1">0</b><span>microcontroller families</span></div><div class="panel stat"><b id="n2">0</b><span>parts · 4-layer board, routed</span></div><div class="panel stat"><b id="n3">~10</b><span>minutes from design to fab files</span></div>`;
+scene('s_numbers',(lt)=>{$$('#stats .stat').forEach((s,i)=>show(s,lt,.4+i*.5,.6));count($('#n0'),48,lt,.6);count($('#n1'),8,lt,1.1,.8);count($('#n2'),86,lt,1.6);$('#n3').textContent='~'+Math.round(10*E.out(prog(lt,2.1,1)))});
+scene('s_control',(lt,dur)=>{show($('#cshot'),lt,0,.6,{y:30});const c=$('#cc1');Object.assign(c.style,{left:120+1582*1200/1920+'px',top:150+60*675/1080+'px',width:338*1200/1920+'px',height:520*675/1080+'px'});show(c,lt,1.4,.5,{y:0,s:.1});
+ $$('#ctl > *').forEach((e,i)=>show(e,lt,.5+i*.6,.5,{x:30,y:0}))});
+scene('s_end',(lt)=>{const k=E.back(prog(lt,.1,.9));$('#logo-end').style.transform=`scale(${k})`;show($('#e1'),lt,.4);show($('#e2'),lt,1);show($('#e3'),lt,1.8)});
+// ---- ready
+await Promise.all($$('img').map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+const box={w:1160,h:780};fit($('#bplace'),box);fit($('#broute'),box);
+if(window.BOARD_CHIPS.length===0)window.BOARD_CHIPS=['86 parts · 4 layers · GND plane','DRC: 0 errors','EMC: 11 / 11 passed','Design review: 50 / 50'];
+$('#bchips').innerHTML=window.BOARD_CHIPS.map(s=>`<div class="chip"><i></i>${s}</div>`).join('');
+await loadGLB();window.READY=true;
+</script></body></html>

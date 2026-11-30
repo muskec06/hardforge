@@ -1,6 +1,7 @@
 # STATE — HardForge (2026-11-30)
 
 ## Son yapılanlar
+- Tanıtım: 3 video (genel, Studio, motor; docs/media/promo, MP4 commit edilmez) + yatırımcı sunumu (claude.ai artifact).
 - Site İngilizce (UI, API, inceleme, kütüphane metinleri). Genel değerlendirme: docs/reports/2026-11-30-genel-degerlendirme.md
 - `hardforge bench`: referans kartlar × 2 koşu, temel ölçümle karşılaştırma (evals/bench_baseline*.json).
   Temel: gateway 1 açık, datalogger 3, BM1 0.5 (1/2 temiz); EMC 11/11, 8/8, 11–13/16.

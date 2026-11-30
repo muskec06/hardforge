@@ -1,0 +1,13 @@
+{"pace": 1.0, "chord":[98.0,146.83,196.0,246.94,293.66], "scenes": [
+ {"id":"s_title","lead":0.6,"vo":"This is HardForge Studio, running live. Let's take a design from idea to factory files.","tail":0.8},
+ {"id":"s_load","vo":"We start from an example: an industrial gateway with CAN FD, Modbus, isolated inputs and switched outputs. Eighty-six parts on a twenty-four volt supply.","tail":0.6},
+ {"id":"s_sch","vo":"The complete schematic appears in under a second. Every block is labelled, every part is a real KiCad symbol with a real footprint.","tail":0.6},
+ {"id":"s_graph","vo":"Below it, the block graph. Each node is a verified circuit; each edge is a net. Add, remove or rewire blocks, and every change becomes a new version.","tail":0.6},
+ {"id":"s_review","vo":"On the right, the engineering review. E R C is clean. Microcontroller pins are assigned automatically. Rail currents are budgeted, and the buck converter is fully calculated: feedback resistors, inductor and ripple.","tail":0.6},
+ {"id":"s_lib","vo":"Everything comes from a library of forty-eight verified blocks: power, protection, interfaces, sensors and microcontrollers.","tail":0.6},
+ {"id":"s_job","vo":"One click sends the design to the board engine. Placement, routing, manufacturing and CAD packages run on the server.","tail":0.6},
+ {"id":"s_board","vo":"Minutes later, a routed board, with design-rule, E M C and design-review results right next to it.","tail":0.6},
+ {"id":"s_down","vo":"Download Gerbers, the bill of materials and pick-and-place files for assembly, or the complete KiCad project to keep working.","tail":0.6},
+ {"id":"s_quality","vo":"And a quality dashboard tracks what every board job delivered, so progress is measured, not claimed.","tail":0.6},
+ {"id":"s_end","lead":0.4,"vo":"HardForge Studio. From words to boards.","tail":2.8}
+]}

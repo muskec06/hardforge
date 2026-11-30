@@ -1,0 +1,127 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="engine.css">
+<script src="../out/v3_engine/timing.js"></script><script src="engine.js"></script><script src="logo.js"></script>
+<script>const BLOCKS=["ads1115_adc", "bme280_i2c", "buck_ap6320x", "buck_lmr36510", "button_input", "can_sn65hvd230", "canfd_tcan332", "conn_power_2pin", "crystal_hse", "current_hall_acs722", "current_loop_4_20ma", "eeprom_24lc02", "esp32c3_module", "esp32c6_module", "esp32s3_module", "header_uart_swd", "ina219_monitor", "input_protection_auto", "ldo_ams1117", "ldo_ap2112k", "level_shift_txs0102", "liion_charger_mcp73831", "lis3dh_i2c", "mosfet_lowside", "motor_drv8871", "mounting_hole_m3", "ntc_input", "obd_terminal_5pin", "opto_input_pc817", "relay_lowside_npn", "rp2040_min", "rs232_max3232", "rs485_thvd1450", "rtc_ds3231m", "sht31_i2c", "spi_flash_w25q128", "status_led", "stm32f103c8_min", "stm32g031_min", "stm32g431_min", "stm32l433_min", "terminal_3pin", "terminal_3pin_lv", "tmp102_i2c", "tvs_local", "usb_c_device", "usb_uart_ch340c", "usb_uart_cp2104"];</script>
+<style>
+.col{position:absolute;top:290px;width:760px;height:500px;padding:44px 50px;display:flex;flex-direction:column;gap:22px}
+.col h4{font-size:40px;font-weight:750;display:flex;align-items:center;gap:16px}
+.row{font-size:31px;display:flex;align-items:center;gap:16px;color:var(--ink)}.row::before{content:"";width:12px;height:12px;border-radius:3px;background:currentColor;opacity:.7}
+.code{position:absolute;font-family:"JetBrains Mono";font-size:21px;line-height:1.6;padding:34px 38px;white-space:pre;color:#cfdad3}
+.code .k{color:var(--cu)}.code .c{color:#6f8478}.code .v{color:var(--ok)}
+#bcloud{position:absolute;left:1080px;top:230px;width:760px;display:flex;flex-wrap:wrap;gap:10px}
+#bcloud span{font-family:"JetBrains Mono";font-size:17px;padding:7px 12px;border:1px solid var(--rule);border-radius:8px;background:rgba(16,26,21,.85);color:#c4d2c9}
+.pin{position:absolute;font-family:"JetBrains Mono";font-size:28px;padding:12px 20px;border-radius:10px;background:rgba(16,26,21,.9);border:1px solid var(--rule)}
+#pinsvg,#placesvg{position:absolute;left:0;top:0}
+.meter{position:absolute;font-family:"JetBrains Mono";font-size:24px;color:var(--muted)}
+.meter b{display:block;font-family:"Inter Display";font-size:64px;color:var(--ink);font-weight:800}
+.stepl{display:flex;gap:18px;align-items:center;font-size:30px;padding:18px 24px}
+.stepl .d{width:44px;height:44px;border-radius:50%;border:2px solid var(--rule);display:grid;place-items:center;font-family:"JetBrains Mono";font-size:20px;flex:none}
+.chk{display:flex;justify-content:space-between;align-items:center;padding:16px 26px;font-size:28px}
+.chk .r{font-family:"JetBrains Mono";font-size:22px;color:var(--ok)}
+table.bench{position:absolute;left:120px;top:330px;width:1680px;border-collapse:separate;border-spacing:0 12px;font-size:32px}
+table.bench th{font-family:"JetBrains Mono";font-size:20px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:500;padding:0 26px}
+table.bench td{background:rgba(16,26,21,.88);padding:22px 26px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+table.bench td:first-child{border-left:1px solid var(--rule);border-radius:12px 0 0 12px;font-weight:700}table.bench td:last-child{border-right:1px solid var(--rule);border-radius:0 12px 12px 0}
+.tile{width:300px;height:200px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;font-size:34px;font-weight:750}
+.tile span{font-family:"JetBrains Mono";font-size:18px;color:var(--muted);font-weight:400}
+</style></head><body><div id="stage"><div class="bggrid"></div>
+<div class="glow" style="width:900px;height:900px;right:-250px;top:-300px;background:#c9783d"></div><div class="glow" style="width:800px;height:800px;left:-300px;bottom:-350px;background:#1f7a4a"></div>
+
+<section class="scene" id="s_title"><div class="center"><div class="kicker" id="t1">Under the hood</div><div class="h1" id="t2">AI for intent.<br><span class="cu">Code for physics.</span></div></div></section>
+
+<section class="scene" id="s_split"><div style="position:absolute;left:120px;top:120px" id="sp0"><div class="kicker">The split</div><div class="h2" style="margin-top:12px">Each does what it is <span class="cu">good at.</span></div></div>
+ <div class="panel col" style="left:120px" id="colA"><h4><span class="chip" style="font-size:18px">AI · Claude</span>Decides what</h4></div>
+ <div class="panel col" style="left:1040px;border-color:#7a4a28" id="colB"><h4><span class="chip" style="font-size:18px;color:var(--cu)">Deterministic</span>Decides where &amp; how much</h4></div></section>
+
+<section class="scene" id="s_blocks"><div style="position:absolute;left:120px;top:110px" id="bl0"><div class="kicker">Verified library</div><div class="h2" style="margin-top:12px"><span class="cu" id="bln">48</span> proven circuits.</div></div>
+ <div class="panel code" id="blcode" style="left:120px;top:330px;width:900px"></div><div id="bcloud"></div></section>
+
+<section class="scene" id="s_compile"><div style="position:absolute;left:120px;top:110px" id="cp0"><div class="kicker">Compiler</div><div class="h2" style="margin-top:12px">Functions → <span class="cu">real pins.</span> Values → <span class="cu">physics.</span></div></div>
+ <svg id="pinsvg" width="1920" height="1080"></svg><div id="pins"></div>
+ <div class="panel code" id="calc" style="left:1180px;top:340px;width:640px;font-size:23px"></div></section>
+
+<section class="scene" id="s_place"><div style="position:absolute;left:120px;top:110px" id="pl0"><div class="kicker">Placement</div><div class="h2" style="margin-top:12px">Optimised, <span class="cu">rule by rule.</span></div></div>
+ <div class="panel" style="position:absolute;left:120px;top:290px;width:1100px;height:680px;overflow:hidden;transform:scale(.9);transform-origin:0 0"><svg id="placesvg" width="1100" height="680"></svg></div>
+ <div class="meter" style="left:1300px;top:320px">COST<b id="pcost">0</b></div><div class="meter" style="left:1300px;top:470px">TEMPERATURE<b id="ptemp">0</b></div>
+ <div style="position:absolute;left:1300px;top:640px;display:flex;flex-direction:column;gap:14px" id="prules"><div class="chip"><i></i>Decoupling at power pins</div><div class="chip"><i></i>Crystal beside its pins</div><div class="chip"><i></i>Connectors on the edge</div></div></section>
+
+<section class="scene" id="s_route"><div class="shot" id="rshot" style="left:120px;top:150px;width:1150px;height:800px;background:#0d0f0e"><img id="rimg" src="../assets/gateway_routed.png" style="position:absolute"></div>
+ <div style="position:absolute;left:1340px;top:170px;width:480px;display:flex;flex-direction:column;gap:14px" id="rsteps"><div class="kicker" style="margin-bottom:16px">Routing pipeline</div></div></section>
+
+<section class="scene" id="s_checks"><div style="position:absolute;left:120px;top:110px" id="ck0"><div class="kicker">Verification</div><div class="h2" style="margin-top:12px">Checked before <span class="cu">you see it.</span></div></div>
+ <div id="checks" style="position:absolute;left:120px;top:320px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:16px 30px"></div></section>
+
+<section class="scene" id="s_bench"><div style="position:absolute;left:120px;top:110px" id="bn0"><div class="kicker">Regression bench · hardforge bench</div><div class="h2" style="margin-top:12px">Measured, <span class="cu">not claimed.</span></div></div>
+ <table class="bench" id="bench"><tr><th>Reference board</th><th>Size</th><th>Runs</th><th>DRC errors</th><th>EMC passed</th><th>Left for engineer</th><th>Time</th></tr></table></section>
+
+<section class="scene" id="s_open"><div style="position:absolute;left:120px;top:110px" id="op0"><div class="kicker">Open output</div><div class="h2" style="margin-top:12px">Standard files. <span class="cu">No lock-in.</span></div></div>
+ <div id="tiles" style="position:absolute;left:120px;top:380px;width:1680px;display:flex;flex-wrap:wrap;gap:30px"></div></section>
+
+<section class="scene" id="s_end"><div class="center"><div id="logo-end" style="width:170px;height:170px"></div><div class="h1" id="e1">Hard<span class="cu">Forge</span></div><div class="h3" id="e2" style="color:var(--muted);font-weight:500">AI for intent. Engineering for everything else.</div></div></section>
+
+<div id="brand">Hard<b>Forge</b></div><div id="cap"></div><div id="prog"></div><div class="vignette"></div></div>
+<script>
+$('#logo-end').innerHTML=LOGO;
+scene('s_title',lt=>{show($('#t1'),lt,.2);show($('#t2'),lt,.6,.8,{y:40})});
+const A=['Which blocks to use','Block parameters','Connections between blocks','Board constraints'],B=['Pin assignment','Component values','Part placement','Copper routing','DRC · EMC · review','Manufacturing files'];
+$('#colA').insertAdjacentHTML('beforeend',A.map(s=>`<div class="row" style="color:#cfe0d6">${s}</div>`).join(''));
+$('#colB').insertAdjacentHTML('beforeend',B.map(s=>`<div class="row" style="color:#f1cfae">${s}</div>`).join(''));
+scene('s_split',lt=>{show($('#sp0'),lt,0);show($('#colA'),lt,1.5,.6,{x:-40,y:0});show($('#colB'),lt,6.5,.6,{x:40,y:0});
+ $$('#colA .row').forEach((r,i)=>show(r,lt,2.2+i*.4,.4,{x:-20,y:0}));$$('#colB .row').forEach((r,i)=>show(r,lt,7.2+i*.35,.4,{x:20,y:0}))});
+$('#blcode').innerHTML=`<span class="c"># library/blocks/buck_lmr36510.yaml</span>
+<span class="k">name:</span> buck_lmr36510
+<span class="k">title:</span> LMR36510 buck regulator (3.3 V, 1 A)
+<span class="k">params:</span>
+  vin_max: <span class="v">28</span>   iout: <span class="v">1</span>   fsw: <span class="v">400k</span>
+  rfbb: <span class="v">auto</span>  <span class="c"># computed, E96</span>
+<span class="k">calc:</span>
+  - fn: <span class="v">buck.feedback</span>   <span class="c"># VOUT = 1.0 V (1+RFBT/RFBB)</span>
+  - fn: <span class="v">buck.vout_check</span> <span class="c"># ±2 %</span>
+  - fn: <span class="v">buck.inductor</span>   <span class="c"># worst case VIN max</span>
+  - fn: <span class="v">buck.stage</span>      <span class="c"># ripple, peak, RMS</span>
+<span class="c"># symbols &amp; footprints: official KiCad libraries</span>`;
+$('#bcloud').innerHTML=BLOCKS.map(b=>`<span>${b}</span>`).join('');
+scene('s_blocks',lt=>{show($('#bl0'),lt,0);count($('#bln'),48,lt,.2,1.4);show($('#blcode'),lt,.8,.6,{x:-30,y:0});$$('#bcloud span').forEach((s,i)=>show(s,lt,1.5+i*.07,.35,{y:14}))});
+const PINS=[['@FDCAN1_TX','PA12'],['@FDCAN1_RX','PA11'],['@USART2_TX','PA2'],['@USART2_RX','PA3'],['@I2C1_SCL','PA15'],['@I2C1_SDA','PB7'],['@SWDIO','PA13']];
+$('#pins').innerHTML=PINS.map(([a,b],i)=>`<div class="pin" style="left:120px;top:${300+i*82}px;color:var(--cu)">${a}</div><div class="pin pb" style="left:820px;top:${300+i*82}px;color:var(--ok)">${b}</div>`).join('');
+$('#pinsvg').innerHTML=PINS.map((_,i)=>{const y=300+i*82+30;return `<path class="pl" d="M430 ${y} C 600 ${y}, 650 ${y}, 810 ${y}" stroke="#e9a368" stroke-width="3" fill="none" stroke-dasharray="400" stroke-dashoffset="400"/>`}).join('');
+$('#calc').innerHTML=`<span class="c">buck.feedback</span>
+rfbb        <span class="v">43.2 kΩ</span>  <span class="c">(ideal 43.5k, E96)</span>
+vout_actual <span class="v">3.31 V</span>   <span class="c">(+0.45 %)</span>
+<span class="c">buck.inductor</span>
+L_min       <span class="v">18.2 µH</span>  → L_std <span class="v">22 µH</span>
+<span class="c">buck.stage</span>
+ripple      <span class="v">331 mA</span>   i_peak <span class="v">1.17 A</span>
+vout_ripple <span class="v">5.1 mV</span>`;
+scene('s_compile',lt=>{show($('#cp0'),lt,0);$$('#pins .pin').forEach((p,i)=>show(p,lt,.6+Math.floor(i/2)*.35+(i%2)*.9,.4,{x:i%2?20:-20,y:0}));
+ $$('.pl').forEach((p,i)=>p.style.strokeDashoffset=400*(1-E.inout(prog(lt,1.1+i*.35,.7))));show($('#calc'),lt,4.5,.6,{x:30,y:0})});
+// placement anneal: deterministic
+let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const parts=[];const W=1100,H=680;
+const tgt=[{n:'MCU',w:150,h:150,x:470,y:250,c:'#e9a368'},{n:'Y1',w:60,h:34,x:470,y:190,c:'#7cc4ff'}];
+for(let i=0;i<8;i++){const a=i/8*Math.PI*2;tgt.push({n:'C',w:30,h:18,x:545+Math.cos(a)*110-15,y:325+Math.sin(a)*110-9,c:'#6fd398'})}
+tgt.push({n:'J1',w:70,h:140,x:20,y:120,c:'#b48cff'},{n:'J2',w:70,h:140,x:20,y:420,c:'#b48cff'},{n:'J3',w:140,h:60,x:880,y:600,c:'#b48cff'},{n:'U3',w:110,h:90,x:760,y:120,c:'#e9a368'},{n:'U4',w:110,h:90,x:760,y:330,c:'#e9a368'},{n:'L1',w:80,h:80,x:220,y:90,c:'#d9d26a'},{n:'U1',w:90,h:70,x:200,y:220,c:'#e9a368'});
+for(let i=0;i<14;i++)tgt.push({n:'R',w:34,h:16,x:180+(i%7)*70+(i>6?40:0),y:i>6?560:480,c:'#8fb3a0'});
+tgt.forEach(t=>{t.sx=rnd()*(W-t.w);t.sy=rnd()*(H-t.h);t.ph=rnd()*6.28});
+const sv=document.getElementById('placesvg');sv.innerHTML=`<rect x="10" y="10" width="${W-20}" height="${H-20}" rx="14" fill="#16331f" stroke="#2f6b46" stroke-width="3"/>`+tgt.map((t,i)=>`<g class="pp"><rect width="${t.w}" height="${t.h}" rx="5" fill="${t.c}" opacity=".85"/>${t.w>50?`<text x="${t.w/2}" y="${t.h/2+8}" text-anchor="middle" font-family="JetBrains Mono" font-size="20" fill="#0b120f" font-weight="700">${t.n}</text>`:''}</g>`).join('');
+scene('s_place',(lt,dur)=>{show($('#pl0'),lt,0);const k=E.inout(prog(lt,.6,dur-2.2));const temp=(1-k);
+ $$('.pp').forEach((g,i)=>{const t=tgt[i];const j=temp*60;const x=lerp(t.sx,t.x,k)+Math.sin(lt*7+t.ph)*j,y=lerp(t.sy,t.y,k)+Math.cos(lt*6+t.ph)*j;g.setAttribute('transform',`translate(${x+10},${y+10})`)});
+ $('#pcost').textContent=Math.round(980*Math.pow(temp,1.4)+534*(1-Math.pow(temp,1.4))*0+534+446*Math.pow(temp,1.4)-446*0);
+ $('#ptemp').textContent=(temp*100).toFixed(1);$$('#prules .chip').forEach((c,i)=>show(c,lt,2+i*1.8,.5,{x:20,y:0}))});
+const RS=[['Parallel Freerouting variants','2×'],['Repair round on what is left','↻'],['Finishing pass · grid A*','A*'],['Ground pour + stitching vias','GND'],['Open ends marked for KiCad','✓']];
+$('#rsteps').insertAdjacentHTML('beforeend',RS.map(([a,b])=>`<div class="panel stepl"><div class="d">${b}</div>${a}</div>`).join(''));
+scene('s_route',(lt,dur)=>{show($('#rshot'),lt,0,.6,{y:30});const z=1+.08*E.inout(prog(lt,0,dur));$('#rimg').style.transform=`scale(${z})`;
+ $$('#rsteps .stepl').forEach((s,i)=>{show(s,lt,.8+i*1.3,.5,{x:30,y:0});s.querySelector('.d').style.borderColor=lt>1.2+i*1.3?'#e9a368':'#22342b'})});
+const CK=[['Design rules (DRC)','KiCad DRC'],['Electrical rules (ERC)','KiCad ERC'],['EMC · crystal loop','CRYSTAL'],['EMC · return path','RETURN_PATH'],['EMC · edge signals','EDGE_SIGNAL'],['EMC · edge stitching','EDGE_STITCH'],['EMC · ESD distance','ESD_DISTANCE'],['EMC · high-voltage clearance','HV_CLEARANCE'],['Design review','rules'],['Schematic ↔ board parity','netlist']];
+$('#checks').innerHTML=CK.map(([a,b])=>`<div class="panel chk">${a}<span class="r">${b} ✓</span></div>`).join('');
+scene('s_checks',lt=>{show($('#ck0'),lt,0);$$('#checks .chk').forEach((c,i)=>show(c,lt,.6+i*.45,.4,{y:20}))});
+window.BENCH=window.BENCH||[['Industrial gateway','86 parts · 4 layers','2','0','11 / 11','1 connection','~10 min'],['Analog datalogger','58 parts · 4 layers','2','0','8 / 8','3 connections','~7 min'],['ESP32-S3 CAN node','44 parts · 2 layers','2','0','11–13 / 16','0–1 connection','~3 min']];
+scene('s_bench',lt=>{show($('#bn0'),lt,0);$$('#bench tr').forEach((r,i)=>show(r,lt,.6+i*.7,.5,{y:20}))});
+const TL=[['KiCad 9','project'],['Gerber','+ drill'],['BOM · CPL','JLCPCB'],['STEP','3D MCAD'],['GLB','web 3D'],['ODB++','CAM'],['IPC-2581','CAM'],['PDF','drawings'],['Netlist','KiCad']];
+$('#tiles').innerHTML=TL.map(([a,b])=>`<div class="panel tile">${a}<span>${b}</span></div>`).join('');
+scene('s_open',lt=>{show($('#op0'),lt,0);$$('#tiles .tile').forEach((t,i)=>show(t,lt,.5+i*.25,.45,{y:20,s:.06}))});
+scene('s_end',lt=>{const k=E.back(prog(lt,.1,.9));$('#logo-end').style.transform=`scale(${k})`;show($('#e1'),lt,.4);show($('#e2'),lt,1)});
+(async()=>{$('#bench').insertAdjacentHTML('beforeend',window.BENCH.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join(''));
+await Promise.all($$('img').map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+const im=$('#rimg');if(im.naturalWidth){const r=Math.min(1150/im.naturalWidth,800/im.naturalHeight);Object.assign(im.style,{width:im.naturalWidth*r+'px',height:im.naturalHeight*r+'px',left:(1150-im.naturalWidth*r)/2+'px',top:(800-im.naturalHeight*r)/2+'px'})}
+window.READY=true})();
+</script></body></html>

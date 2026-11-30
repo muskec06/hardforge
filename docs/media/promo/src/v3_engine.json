@@ -1,0 +1,12 @@
+{"pace": 1.0, "chord":[87.31,130.81,174.61,220.0,261.63], "scenes": [
+ {"id":"s_title","lead":0.6,"vo":"Under the hood: why HardForge boards can be trusted.","tail":0.8},
+ {"id":"s_split","vo":"Language models are excellent at understanding intent, and unreliable with millimetres. So HardForge splits the work. The AI decides what to build. Deterministic code decides where every copper track goes.","tail":0.8},
+ {"id":"s_blocks","vo":"The AI only chooses from verified blocks: proven sub-circuits with datasheet values, checked against the official KiCad symbol and footprint libraries.","tail":0.6},
+ {"id":"s_compile","vo":"The compiler resolves peripheral functions to real pins on each microcontroller, and calculates component values from the physics, not from guesses.","tail":0.6},
+ {"id":"s_place","vo":"Placement is an optimisation engine that follows engineering rules: decoupling capacitors at their power pins, crystals beside the chip, connectors on the board edge.","tail":0.6},
+ {"id":"s_route","vo":"Routing runs parallel router variants, a repair round, and a finishing pass. Then ground planes are poured and stitched.","tail":0.6},
+ {"id":"s_checks","vo":"Every board is checked: design rules, six families of E M C rules, and a design review. Anything left open is marked for the engineer.","tail":0.6},
+ {"id":"s_bench","vo":"And every change to the engine is measured. Reference boards are routed again and again, and compared against a baseline before anything ships.","tail":0.6},
+ {"id":"s_open","vo":"The output is open and standard. KiCad, Gerber, STEP, ODB plus plus, IPC 2581. No lock-in.","tail":0.6},
+ {"id":"s_end","lead":0.4,"vo":"HardForge. AI for intent. Engineering for everything else.","tail":2.8}
+]}
