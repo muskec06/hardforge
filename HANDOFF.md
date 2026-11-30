@@ -307,3 +307,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   6–7/8); 12 → ~%10 hızlı, gateway 2/1, datalogger 2/3. 20'de kaldı (HF_ROUTE_PASSES ile değiştirilebilir). Tek aşama
   testi (8 geçişte 20 ile aynı) yanıltıcıydı: rip-up turları geçiş azalınca daha çok açık bırakıyor.
 - Karar: EMC olduğu gibi kalır, yeni EMC geliştirmesi bekleme listesinde; odak 0 açık bağlantı.
+- Yerleşim↔rota onarım turu (ROUTE_ROUNDS=1) ölçüldü, 2'şer koşu: gateway 8→2 ve 10→3 (tutuldu), BM1 1→1 ve 2→0
+  (temiz kart), datalogger 3→4 iki kez (tutulmadı). Asıl açık azaltıcı bu tur; açık sayısına göre eşik yok → değişmedi.
+  Süre: gateway toplam 715–786 s (ilk rota ~263 s), datalogger 396–493 s, BM1 292–347 s.
