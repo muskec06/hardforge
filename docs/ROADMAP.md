@@ -54,7 +54,7 @@ gerekli) sahnelenmiş senaryo; Playwright ile kayıt + altyazı, 2–3 dk (istek
 - A: lisans, README, CI iş akışı hazır; GitHub Actions faturalandırma yüzünden başlamıyor (kullanıcı ayarı). Mimar gerçek API koşusu anahtar bekliyor.
 - B: Stüdyo v1 çalışıyor — sohbet (anahtar bekliyor), canlı şema (sıcak 0.2–0.6 s), blok grafiği (parametre, bağlantı/ayırma,
   blok ekle/kaldır), inceleme (ERC + konumlar, hesaplar, pin atamaları, akımlar), sürümler + **fark**, YAML, KiCad/PDF/BOM.
-  Kalan: Mimar yanıtının akışla gelmesi.
+  Mimar yanıtı akışla geliyor (/chat?stream=1).
 - C ilk dalga: 13 yeni çekirdek blok (STM32G431, RP2040, AP6320x, AP2112K, RS-485, CAN FD, EEPROM, BME280, INA219, MOSFET
   anahtar, opto giriş, CH340C, saha klemensi) + 4 yeni hesap (LDO ısıl, şönt, opto, MOSFET); toplam 30 blok. Vitrin örnekleri:
   24 V CAN FD/Modbus ağ geçidi (86 parça), RP2040 USB kaydedici. Datasheet → blok AI hattı anahtar bekliyor.
@@ -141,8 +141,12 @@ döküm, Gerber g1/g2. gateway (86 parça, 78×46): 2K 4–6 açık / EMC 7–9/
 **M3.9 ✅ Akım şeritleri**: genişletilemeyen yüksek akım izine aynı ağdan, gereken genişliğin 2 katı bir bölge (GND dökümünün
 üstünde öncelik); etkin genişlik = dolgu / uzunluk, %90'ı tutarsa dar sayılmaz. Gereken genişlikten dar pede bağlanan kısa parça
 boyun sayılır. Datalogger 4 A Hall yolu: dar 7 mm → yalnız boyun; +24V 18.7 mm → 0.
-Kalan M3: ızgara rota kontrolü ve yerleşim 4 katmanı bilmiyor (kötümser), buck döngüsü rota kalitesi, HS çift için menderes, LQFP GND adacıkları, doğrulanmış LCSC verisi; JLCPCB'ye gerçek
-yükleme testi (kullanıcı).
+**M3 durumu (30 Kasım 2026)**: ızgara rota kontrolü iç sinyal katmanını kullanıyor; LQFP GND adacıkları GND kurtarma
+turuyla çözülü; kristal (sabit iz + facing yerleşim), tvs_local, rota tamamlama adımı ve açık bağlantıların kullanıcıya
+gösterilmesi eklendi; regresyon ölçümü `hardforge bench` (temel: gateway 1, datalogger 3, BM1 0.5 açık). Karar: kalan 1–3
+açık bağlantı (MCU pin çıkışı kapasite sınırı; 7 deneme HANDOFF'ta) kullanıcı tarafından KiCad'de tamamlanır; EMC olduğu
+gibi kalır. Kalan M3: buck döngüsü rota kalitesi, HS çift menderesi, yerleşimin katman sayısına göre sıkılığı, doğrulanmış
+LCSC verisi; JLCPCB'ye gerçek yükleme testi (kullanıcı).
 
 ## M4 — Ürün
 KiCad IPC API ile canlı çalışma (açık editörde değişiklik), masaüstü sohbet paneli + hızlı eylemler
