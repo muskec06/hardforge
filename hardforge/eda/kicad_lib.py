@@ -287,7 +287,7 @@ def validate_part(part, sym_root: Optional[Path] = None,
             got = official.get(p.number)
             if not got:
                 out.append(Finding("error", "PIN_MISMATCH",
-                                   f"{key}: pin {p.number} ({p.name}) sembolde yok", [key]))
+                                   f"{key}: pin {p.number} ({p.name}) is not in the symbol", [key]))
                 continue
             names = {_norm_name(g.name) for g in got}
             mine = _norm_name(p.name)
@@ -318,7 +318,7 @@ def validate_part(part, sym_root: Optional[Path] = None,
         missing = sorted(set(official) - {p.number for p in part.pins}, key=_numkey)
         if missing:
             out.append(Finding("error", "PIN_MISMATCH",
-                               f"{key}: katalogda eksik pinler: {', '.join(missing[:12])}"
+                               f"{key}: pins missing from the catalog: {', '.join(missing[:12])}"
                                f"{' …' if len(missing) > 12 else ''}", [key]))
     fp = load_footprint(part.footprint, fp_root)
     if fp is None:
@@ -330,7 +330,7 @@ def validate_part(part, sym_root: Optional[Path] = None,
         extra = sorted(fp.pad_numbers - sym_nums, key=_numkey)
         if no_pad:
             out.append(Finding("error", "PAD_MISMATCH",
-                               f"{key}: sembol pinleri footprintte yok: {', '.join(no_pad[:12])}", [key]))
+                               f"{key}: symbol pins without a footprint pad: {', '.join(no_pad[:12])}", [key]))
         if extra:
             out.append(Finding("warning", "PAD_MISMATCH",
                                f"{key}: footprintte sembolde olmayan pad: {', '.join(extra[:12])}", [key]))

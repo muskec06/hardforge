@@ -4,7 +4,7 @@
 - Uçtan uca hat: tasarım (YAML/Mimar) → şema + ERC → yerleşim → rota (+ onarım turu, ikinci dalga, tamamlama) →
   DRC/EMC/inceleme → üretim (Gerber, delik, BOM, CPL) + CAD (KiCad, STEP, GLB, PDF, ODB++, IPC-2581).
 - Stüdyo (İngilizce): şema, blok grafiği, sürüm/fark, kart sekmesi, 3D, indirmeler; tarayıcıda uçtan uca denendi.
-- 43 doğrulanmış blok, 5 örnek; regresyon ölçümü `hardforge bench` (temel: gateway 1, datalogger 3, BM1 0.5 açık).
+- 42 doğrulanmış blok (şimdi 48), 5 örnek; regresyon ölçümü `hardforge bench` (temel: gateway 1, datalogger 3, BM1 0.5 açık).
 
 ## Eksikler — ürünü engelleyen (kullanıcı kararı / girdisi gerekir)
 1. **LCSC numaraları**: hiçbir blokta doğrulanmış LCSC yok → her kartta üretim "needs attention"; JLCPCB'ye gerçek

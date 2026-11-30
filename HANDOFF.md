@@ -11,7 +11,7 @@ Kurulum (konteyner geçici; her yeni oturumda):
 Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
   docker/ca/*.crt commit etme; YAML'ı yamlio ile oku (NO/NC tuzağı).
 Durum özeti:
-  - Kütüphane 49 blok (Faz C dalga 1–3 + tvs_local + dalga 4), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
+  - Kütüphane 48 blok (Faz C dalga 1–3 + tvs_local + dalga 4), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
   - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
     (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
   - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.
@@ -351,21 +351,24 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Kalite panosu: /quality (Stüdyo başlığında "Quality"), /api/quality (hesaplı modda kullanıcının işleri, yerelde
   hepsi): iş/bitmiş/başarısız, temiz kart oranı, kart başına açık, DRC hatalı kart, EMC ve inceleme geçme oranı,
   medyan süre, son 25 iş (tasarım adıyla) + bench temel ölçümü (evals/ varsa). hardforge/service/quality.py.
-- Kütüphane dalga 4 (46 blok, elle küratörlü, mevcut katalog parçaları): spi_flash_w25q128 (SPI NOR, /CS-/WP-/HOLD
+- Kütüphane dalga 4 (45 blok, elle küratörlü, mevcut katalog parçaları): spi_flash_w25q128 (SPI NOR, /CS-/WP-/HOLD
   10k çekme), ntc_input (10k NTC bölücü, 1k + 100 nF, JST-XH), button_input (10k çekme, 1k + 100 nF debounce, ui kuralı).
   Testte STM32G431'e SPI1/ADC/GPIO ile bağlanan wave4 tasarımı temiz derleniyor. Parça kataloğu açıklamaları İngilizce.
-- stm32l433_min (47. blok): STM32L433CC LQFP48, AN4555 dekuplajı, VDDUSB ayrı 100 nF, PH3-BOOT0 10k, NRST 100 nF,
+- stm32l433_min (46. blok): STM32L433CC LQFP48, AN4555 dekuplajı, VDDUSB ayrı 100 nF, PH3-BOOT0 10k, NRST 100 nF,
   isteğe bağlı 8 MHz HSE (varsayılan kapalı: USB kristalsiz). mcu_db STM32L433 (DS11449 AF, ortak çevre birimleri).
   Derleyici: `when` ile devre dışı parçanın yerleşim kuralı düşer (önceden REF_UNKNOWN). L433 + flash + NTC + CAN FD
   tasarımı: 45×26 mm, 0 açık, DRC 0, EMC 6/6, inceleme 21/21.
-- stm32g031_min (48. blok): STM32G031K8 LQFP32 (ucuz M0+; USB/CAN yok), VDD 100 nF + 4.7 µF, NRST (PF2) 100 nF, kristal
+- stm32g031_min (47. blok): STM32G031K8 LQFP32 (ucuz M0+; USB/CAN yok), VDD 100 nF + 4.7 µF, NRST (PF2) 100 nF, kristal
   ve BOOT0 yok (seçenek baytı). mcu_db STM32G031 (DS12992; "PA9/PA11"/"PA10/PA12" adlarıyla). Tasarım testi 39×23 mm,
   0 açık, DRC 0, EMC 2/2, inceleme 15/15.
 - Derleyici: '@FONKSİYON' atamaları artık MCU başına eşleştirme (her uç ayrı istek; önce boş aday = ilk uygun, yoksa
   önceki isteği başka adaya kaydır). G031'de SPI1_MOSI PA2'yi alıp USART2_TX'i pinsiz bırakıyordu. Tüm örneklerin ve
   test tasarımlarının pin atamaları değişmedi (eski/yeni karşılaştırıldı).
-- esp32c6_module (49. blok): ESP32-C6-MINI-1 (Wi-Fi 6, BLE 5, Thread/Zigbee), 10 µF + 100 nF, EN 10k + 1 µF, IO9 BOOT,
+- esp32c6_module (48. blok): ESP32-C6-MINI-1 (Wi-Fi 6, BLE 5, Thread/Zigbee), 10 µF + 100 nF, EN 10k + 1 µF, IO9 BOOT,
   IO8 10k; mcu_db ESP32C6 (GPIO matrisi, ADC1 IO0–6, USB IO12/IO13, RXD0/TXD0). Tasarım testi (USB-C + LDO + SHT31 +
   NTC + buton + LED): 51×30 mm, 0 açık, DRC 0, inceleme 17/17, anten kenarda ve altı boş.
 - EMC EDGE_STITCH düzeltmesi: kenardaki yasak alan (anten) uçları boşluğu böler; anten kenarındaki via'sız uzunluk artık
   hata sayılmıyor (önceden boşluğun orta noktası antenin dışına düşünce düşüyordu). Antenli kartlarda EMC +1.
+- CLI İngilizce (30 Kas): tüm `hardforge` çıktıları, yardım metinleri ve hata mesajları; blockcheck/kicad_lib/accounts
+  kalan Türkçe mesajları da. Paket içinde Türkçe dizge kalmadı (yorumlar hariç). Not: blok sayısı 48 (önceki notlarda
+  bir fazla sayılmıştı).

@@ -111,7 +111,7 @@ def _check_block(block_yaml, parts_yaml, erc, lib) -> dict:
         # role targets ('connector', 'peer') name parts of other blocks: unresolvable in a one-block harness
         bad = [f.message for f in pspec.validate(pspec.build_spec(cd), cd)
                if f.severity == "error" and "target not resolvable" not in f.message]
-        checks.append(_check("placement", not bad, "; ".join(bad[:4]) or f"{len(blk.placement)} kural"))
+        checks.append(_check("placement", not bad, "; ".join(bad[:4]) or f"{len(blk.placement)} rules"))
     except Exception as e:
         checks.append(_check("placement", False, f"{type(e).__name__}: {e}"))
 

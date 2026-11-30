@@ -79,7 +79,7 @@ class Accounts:
                 cur = self.db.execute("INSERT INTO users(email, pw_hash, salt, plan, created) VALUES (?,?,?,?,?)",
                                       (email, _hash(password, salt), salt, plan, time.time()))
         except sqlite3.IntegrityError:
-            raise AuthError("bu e-posta ile bir hesap var", 409)
+            raise AuthError("an account with this email already exists", 409)
         return {"id": cur.lastrowid, "email": email, "plan": plan}
 
     def login(self, email: str, password: str, now: Optional[float] = None) -> str:

@@ -20,7 +20,7 @@
 - Hesap güvenliği: giriş deneme sınırı, tasarım ve hesap silme (GDPR), "mühendis onayı gerekir" notu.
 - Stüdyo uçtan uca tarayıcıda denendi; datalogger kartı temiz çıktı, pürüzler giderildi.
 
-## Kütüphane: 43 → 49 blok
+## Kütüphane: 42 → 48 blok
 - `spi_flash_w25q128`, `ntc_input`, `button_input`; MCU'lar `stm32l433_min` (düşük güç, USB/CAN),
   `stm32g031_min` (ucuz M0+), `esp32c6_module` (Wi-Fi 6/BLE/Thread). Her biri deneme kartında temiz çıktı.
 - Derleyici: `@FONKSİYON` pinleri MCU başına eşleştiriliyor (G031'de bir isteğin pinsiz kalması düzeldi; eski
