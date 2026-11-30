@@ -337,3 +337,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Izgara rota kontrolü (route/grid.py) artık fab profilindeki iç sinyal katmanlarını (4K: In2) rotalıyor; düzlem
   katmanı (In1) dışarıda, THT pad ve yasak alanlar tüm katmanlarda. Gateway/datalogger yerleşimlerinde eski kontrol de
   0 hata veriyordu (onarım tetiklenmiyordu): via tahmini 96→78, 46→41; yerleşim bench'i "aynı".
+- Stüdyo uçtan uca (Playwright, yerel `hardforge serve --no-auth`): datalogger kart işi derin rota ile TEMİZ (0 açık,
+  EMC 8/8, 765 s), 3D + CAD/rotalı kart/üretim indirmeleri çalışıyor, konsol hatasız. Düzeltmeler: hoş geldin mesajı
+  tasarım açılınca kalkar; durumlar Türkçe (tamam, açık bağlantı var, dikkat gerekiyor…); açık bağlantı listesi "U2.9 ↔ R8.2".

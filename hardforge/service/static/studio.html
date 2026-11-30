@@ -489,6 +489,12 @@ async function loadBoard(view) {
   if (b && (b.status === "queued" || b.status === "running")) S.boardTimer = setTimeout(() => S.tab === "pcb" && S.view === view && loadBoard(view), 3000);
 }
 const boardLayers = (yaml) => { const m = /^board:\s*\n(?:[ \t]+.*\n)*?[ \t]+layers:\s*(\d)/m.exec(yaml || ""); return m ? m[1] : "2"; };
+function endName(t) {           // "Pad 9 [/AI2] of U2 on F.Cu" → "U2.9", "Track [/X] on In2.Cu, …" → "iz (In2.Cu)"
+  const m = t.match(/pad (\S+) \[[^\]]*\] of (\S+)/i);
+  if (m) return `${m[2]}.${m[1]}`;
+  const k = t.match(/^(Track|Via)\b.*? on ([\w.]+)/);
+  return k ? `${k[1] === "Via" ? "via" : "iz"} (${k[2]})` : t;
+}
 function renderBoard(view, b) {
   $("layers").value = boardLayers(view.yaml);
   const busy = b && (b.status === "queued" || b.status === "running");
@@ -504,16 +510,19 @@ function renderBoard(view, b) {
   const f = (re) => b.files.find(x => re.test(x.path));
   const pcbImg = f(/\.routed\.svg$/) || f(/\.pcb\.svg$/), plImg = f(/\.placement\.svg$/), top = f(/-top\.png$/), glb = f(/\.glb$/);
   const st = sm.status || b.status;
-  $("pcbstat").innerHTML = `<span class="${st === "ok" ? "ok" : st === "open" || st === "warnings" ? "warn" : "bad"}">${esc(st)}</span> · ${secs} s`;
+  const TR = {ok: "tamam", open: "açık bağlantı var", warnings: "uyarılar var", needs_attention: "dikkat gerekiyor",
+              failed: "başarısız", invalid: "geçersiz", done: "bitti", running: "çalışıyor", queued: "sırada"};
+  const tr = (x) => TR[x] || x;
+  $("pcbstat").innerHTML = `<span class="${st === "ok" ? "ok" : st === "open" || st === "warnings" ? "warn" : "bad"}">${esc(tr(st))}</span> · ${secs} s`;
   const facts = [
     ["İnceleme", m.review ? `${m.review} kural` : "—"],
     ["Yerleşim", m.fits === false ? `<span class="bad">sığmadı</span>` : `doluluk %${Math.round((m.courtyard_utilisation || 0) * 100)}`],
     ["Rota", (b.deep ? "derin · " : "") + (rt.skipped ? `<span class="warn">atlandı — ${esc(rt.skipped)}</span>` : rt.ok ? `<span class="ok">tamam</span>` : rt.unconnected !== undefined ? `<span class="warn">${rt.unconnected} açık bağlantı</span>` : "—")],
     ["EMC", emc ? `${emc.passed}/${emc.total}` : "—"],
-    ["Üretim", fab.status ? `<span class="${fab.status === "ok" ? "ok" : "warn"}">${esc(fab.status)}</span>${fab.outline_mm ? ` · ${fab.outline_mm.map(x => Math.round(x)).join("×")} mm` : ""}` : "—"],
+    ["Üretim", fab.status ? `<span class="${fab.status === "ok" ? "ok" : "warn"}">${esc(tr(fab.status))}</span>${fab.outline_mm ? ` · ${fab.outline_mm.map(x => Math.round(x)).join("×")} mm` : ""}` : "—"],
   ];
   const again = rt.unconnected > 0 && !b.deep ? `<div class="dl"><button class="primary" id="deeproute">Derin rota ile tekrar dene (≈2× süre)</button></div>` : "";
-  const opens = (rt.open_connections || []).map(o => `<li><b>${esc(o.net)}</b>: ${o.ends.map(e => esc(e.item.replace(/ on [A-Z][\w.]*$/, ""))).join(" ↔ ")}</li>`).join("");
+  const opens = (rt.open_connections || []).map(o => `<li><b>${esc(o.net)}</b>: ${o.ends.map(e => esc(endName(e.item))).join(" ↔ ")}</li>`).join("");
   const openBox = opens ? `<div class="warn" style="font-size:12px;margin-top:6px">Açık bağlantılar — kartta camgöbeği işaretli; rotalı kartı (.kicad_pcb) indirip KiCad'de birer izle tamamlayın:<ul style="margin:4px 0 0 16px;padding:0">${opens}</ul></div>` : "";
   const sug = (sm.suggestions || []).slice(0, 4).map(x => `<div class="muted" style="font-size:12px">→ ${esc(typeof x === "string" ? x : x.message || JSON.stringify(x))}</div>`).join("");
   const dl = b.files.filter(x => /^(fab\/)?[^/]+\.zip$/.test(x.path) || /^[^/]+\.routed\.kicad_pcb$/.test(x.path))
