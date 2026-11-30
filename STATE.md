@@ -8,7 +8,8 @@
 
 ## Sıradaki adım
 - Stüdyo kart işi varsayılan deep. Eşli konnektör hamlesi denendi, yerleşim maliyetini kötüleştirdi → alınmadı.
-- Yerleşim deneylerinde vekil ölçü: route=False maliyet/HPWL/RUDY (deterministik, ~1 dk); rota ölçümü değişken.
+- Vekil ölçü (HPWL/RUDY) rotayı öngörmüyor: MCU yön denemesi HPWL −%14 ama rota 3 açık → alınmadı.
+- Sıradaki fikir: IC kenarı başına pin çıkış (escape) talebi / kanal kapasitesi ölçüsü; kabul yalnız rota ölçümüyle.
 0. Not: datalogger deep=True ile 0 açık (temiz, 12 dk). Gateway deep ile 3 açık, 27 dk.
 1. Kalan tek açıklar: datalogger AI2, gateway NRST (4-20 mA / NRST rota yolu).
 2. Izgara rota kontrolü (route/grid.py) ve yerleşim motoru 4 katmanı bilmiyor (kötümser).
