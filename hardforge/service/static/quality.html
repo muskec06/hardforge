@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HardForge Quality</title>
+<style>
+:root{--bg:#f3f5f1;--card:#fff;--ink:#18231d;--muted:#5b6a61;--rule:#d5ddd6;--accent:#b0622a;--ok:#1d7a46;--warn:#9a6400;--bad:#a3302a}
+@media (prefers-color-scheme:dark){:root{--bg:#111915;--card:#17221c;--ink:#e4ebe6;--muted:#9aaba1;--rule:#2c3b33;--accent:#e29a5f;--ok:#6fd398;--warn:#e7b65a;--bad:#f08a80;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 64px;display:grid;gap:20px}
+h1{margin:0;font-size:24px}
+h2{margin:0;font-size:16px}
+a{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--rule);padding:16px;display:grid;gap:10px;min-width:0;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.muted{color:var(--muted)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
+</style>
+</head>
+<body>
+<main>
+  <div class="row"><h1>Quality</h1><span><a href="/studio">Studio</a> · <a href="/">Home</a></span></div>
+  <p class="muted" style="margin:0">What the board jobs delivered: clean boards (no open connection, no DRC error), the open
+    connections left to finish in KiCad, EMC and design-review results, routing time.</p>
+  <section class="card"><h2>Board jobs</h2><table id="summary"></table></section>
+  <section class="card"><h2>Regression bench baseline</h2><div id="bench" class="muted">—</div></section>
+  <section class="card"><h2>Recent jobs</h2><table id="last"></table></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "—").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const pct = (x) => x == null ? "—" : `${Math.round(x * 100)} %`;
+const num = (x, d = 0) => x == null ? "—" : Number(x).toFixed(d);
+
+async function load() {
+  const r = await fetch("/api/quality");
+  if (r.status === 401) { $("summary").innerHTML = `<tr><td>Sign in on the <a href="/">home page</a> first.</td></tr>`; return; }
+  const q = await r.json();
+  const rows = [
+    ["Jobs", q.jobs], ["Finished", q.done], ["Failed", q.failed], ["Queued or running", q.running],
+    ["Routed boards", q.routed], ["Clean boards", q.routed ? `${q.clean} (${pct(q.clean_share)})` : "—"],
+    ["Open connections per routed board", num(q.open_mean, 2)], ["Boards with DRC errors", q.routed ? q.drc_error_boards : "—"],
+    ["EMC checks passed", pct(q.emc_pass_share)], ["Design-review rules passed", pct(q.review_pass_share)],
+    ["Median job time (routed)", q.route_seconds_median == null ? "—" : `${num(q.route_seconds_median)} s`],
+  ];
+  $("summary").innerHTML = rows.map(([k, v]) => `<tr><th>${k}</th><td class="num">${esc(v)}</td></tr>`).join("");
+  const b = q.baseline;
+  if (b && b.summary) {
+    const m = (d, k, n = 2) => d[k] ? num(d[k].mean, n) : "—";
+    $("bench").innerHTML = `<p class="muted" style="margin:0 0 8px">${esc(b.date)} · ${esc(b.git)} · each design routed several times
+      (the router varies from run to run)</p><table><tr><th>Design</th><th class="num">Runs</th><th class="num">Clean</th>
+      <th class="num">Open (mean)</th><th class="num">DRC errors (max)</th><th class="num">EMC passed (mean)</th><th class="num">Time (mean)</th></tr>` +
+      Object.entries(b.summary).map(([n, d]) => `<tr><td>${esc(n)}</td><td class="num">${d.runs}</td><td class="num">${d.clean ?? "—"}</td>
+      <td class="num">${m(d, "open")}</td><td class="num">${d.errors ? d.errors.max : "—"}</td><td class="num">${m(d, "emc_passed", 1)}</td>
+      <td class="num">${d.seconds ? num(d.seconds.mean) + " s" : "—"}</td></tr>`).join("") + "</table>";
+  }
+  const st = (r) => r.status !== "done" ? `<span class="${r.status === "failed" ? "bad" : "warn"}">${esc(r.status)}</span>`
+    : !r.routed ? `<span class="muted">placement only</span>` : r.open === 0 && r.errors === 0 ? `<span class="ok">clean</span>`
+    : `<span class="warn">${r.open} open${r.errors ? `, ${r.errors} DRC` : ""}</span>`;
+  $("last").innerHTML = `<tr><th>When</th><th>Design</th><th>Result</th><th class="num">EMC</th><th class="num">Review</th><th class="num">Time</th></tr>` +
+    (q.last.map(r => `<tr><td>${new Date((r.created || 0) * 1000).toLocaleString()}</td>
+      <td>${r.design ? `${esc(r.design_name || r.design)} v${esc(r.version)}` : esc(r.id)}</td><td>${st(r)}</td>
+      <td class="num">${r.emc ? `${r.emc[0]}/${r.emc[1]}` : "—"}</td><td class="num">${esc(r.review)}</td>
+      <td class="num">${r.seconds == null ? "—" : num(r.seconds) + " s"}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">No jobs yet.</td></tr>`);
+}
+load();
+</script>
+</body>
+</html>

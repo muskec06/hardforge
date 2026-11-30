@@ -200,3 +200,26 @@ def test_delete_account_needs_the_password_and_removes_everything(tmp_path):
     assert c.post("/api/login", json={"email": "d@d.co", "password": "longenough"}).status_code == 401
     c2 = _signed_in(tmp_path, "d@d.co")                                   # the address is free again
     assert c2.get(f"/api/designs/{did}").status_code == 404
+
+
+def test_quality_aggregates_board_jobs():
+    from hardforge.service import quality
+
+    def job(i, opens, errs, emc=(8, 8), route=True, status="done"):
+        return {"id": f"j{i}", "status": status, "created": i, "started": i, "finished": i + 100.0,
+                "options": {"route": route, "design": "d", "version": 1},
+                "summary": {"status": "ok", "metrics": {"review": "40/40"},
+                            "routing": {"unconnected": opens, "errors": errs},
+                            "emc": {"passed": emc[0], "total": emc[1]}}}
+    q = quality.aggregate([job(1, 0, 0), job(2, 2, 0, (6, 8)), job(3, 1, 1), job(4, 0, 0, route=False),
+                           {"id": "j5", "status": "failed", "created": 5}])
+    assert q["jobs"] == 5 and q["done"] == 4 and q["failed"] == 1 and q["routed"] == 3 and q["clean"] == 1
+    assert q["open_mean"] == 1.0 and q["drc_error_boards"] == 1 and q["emc_pass_share"] == round(22 / 24, 3)
+    assert q["route_seconds_median"] == 100.0 and q["last"][0]["id"] == "j5"
+
+
+def test_quality_endpoint_and_page(tmp_path):
+    c = _signed_in(tmp_path)
+    q = c.get("/api/quality").json()
+    assert q["jobs"] == 0 and "last" in q
+    assert c.get("/quality").status_code == 200

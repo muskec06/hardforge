@@ -348,3 +348,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   iş dosyaları), DELETE /api/me (parola onayı; tüm tasarım/iş/oturum). Stüdyo tasarım listesinde × sil, ana sayfada
   "delete account". Sorumluluk notu (mühendis onayı; DRC/EMC/inceleme sertifika değildir) kart sonucunda ve ana sayfada.
   Parola sıfırlama yok (e-posta servisi gerekir — barındırma kararına bağlı).
+- Kalite panosu: /quality (Stüdyo başlığında "Quality"), /api/quality (hesaplı modda kullanıcının işleri, yerelde
+  hepsi): iş/bitmiş/başarısız, temiz kart oranı, kart başına açık, DRC hatalı kart, EMC ve inceleme geçme oranı,
+  medyan süre, son 25 iş (tasarım adıyla) + bench temel ölçümü (evals/ varsa). hardforge/service/quality.py.

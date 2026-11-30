@@ -110,6 +110,9 @@ class JobStore:
             tmp.write_text(json.dumps(job, ensure_ascii=False, indent=1, default=str))
             tmp.replace(p)
 
+    def all(self) -> list[dict]:
+        return [j for j in (self.read(p.parent.name) for p in self.root.glob("*/job.json")) if j]
+
     def unfinished(self) -> list[dict]:
         jobs = [self.read(p.parent.name) for p in self.root.glob("*/job.json")]
         return sorted((j for j in jobs if j and j["status"] in ("queued", "running")), key=lambda j: j["created"])
@@ -538,6 +541,25 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
             out.append({"name": meta.get("name", p.stem), "description": meta.get("description", ""), "yaml": text})
         return JSONResponse({"examples": out}, headers={"Cache-Control": "public, max-age=3600"})
 
+    async def quality_page(request: Request):
+        return FileResponse(Path(__file__).parent / "static" / "quality.html")
+
+    async def quality_api(request: Request):
+        """Own jobs with accounts; every job on a single-user local server. Plus the bench baseline."""
+        from hardforge.service import quality
+        u, e = user_of(request)
+        if e:
+            return e
+        if accounts is None:
+            jobs = store.all()
+        else:
+            jobs = [store.read(j["id"]) for j in accounts.jobs(u, limit=500)]
+        rep = await run_in_threadpool(quality.aggregate, [j for j in jobs if j])
+        names = {d["id"]: d["name"] for d in studio.designs(u["id"])}
+        for r in rep["last"]:
+            r["design_name"] = names.get(r["design"])
+        return JSONResponse({**rep, "baseline": quality.baseline()})
+
     async def studio_page(request: Request):
         return FileResponse(Path(__file__).parent / "static" / "studio.html")
 
@@ -657,6 +679,8 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         Route("/api/me", me),
         Route("/api/me", me_delete, methods=["DELETE"]),
         Route("/studio", studio_page),
+        Route("/quality", quality_page),
+        Route("/api/quality", quality_api),
         Mount("/static", app=_Static(directory=str(Path(__file__).parent / "static")), name="static"),
         Route("/api/blocks", blocks),
         Route("/api/examples", examples),
