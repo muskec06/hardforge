@@ -1186,7 +1186,42 @@ def place(compiled, pin_net: dict, size: tuple[float, float], seeds=(1, 2, 3), i
         cl = pl.build_clusters()
         notes.append("clusters: " + "; ".join(f"{geos[a].ref}+{','.join(geos[m].ref for m, *_ in ms)}"
                                                for a, ms in cl.items()))
-    return geos, _run_seeds(pl, [(sd, iters, None, {}) for sd in seeds])
+    res = _run_seeds(pl, [(sd, iters, None, {}) for sd in seeds])
+    return geos, try_orientations(pl, res, iters, notes)
+
+
+ORIENT_ITERS = 0.5      # share of `iters` for each low-temperature refinement in try_orientations
+ORIENT_T = 0.05         # temperature scale of that refinement (eco uses the same)
+
+
+def try_orientations(pl: "Placer", res: Result, iters: int, notes: Optional[list] = None) -> Result:
+    """The part with the most pads (the MCU) settles in whatever rotation its cluster had early on: a
+    rotation flips every pin to another side and no single later move pays for that. Re-run a short cold
+    anneal from the result with that part turned 0/90/180/270 (its cluster turned with it) and keep the best
+    (pick: legal, rules, cost, congestion). The unturned start is refined too, so the comparison is fair."""
+    cand = [i for i in range(pl.n) if not pl.g[i].edge and i not in pl.fixed]
+    if not cand:
+        return res
+    main = max(cand, key=lambda i: len(pl.g[i].pads))
+    if len(pl.g[main].pads) < 16:
+        return res
+    jobs = []
+    for dr in (0, 90, 180, 270):
+        s = [list(res.x), list(res.y), list(res.r), list(res.edge), [0.0] * pl.n]
+        for i, e in enumerate(s[3]):
+            if e:
+                s[4][i] = s[0][i] if e in ("top", "bottom") else s[1][i]
+        s[2][main] = (s[2][main] + dr) % 360
+        if main in pl.clusters:
+            pl.place_cluster(main, s)
+        jobs.append((res.seed or 1, max(1000, int(iters * ORIENT_ITERS)), s,
+                     {"t_scale": ORIENT_T, "hard0": pl.HARD_MAX * 0.2}))
+    best = _run_seeds(pl, jobs)
+    best = pick([res, best])
+    if notes is not None:
+        notes.append(f"orientation: {pl.g[main].ref} at {best.r[main]}° (from {res.r[main]}°), "
+                     f"cost {res.cost:.0f} → {best.cost:.0f}")
+    return best
 
 
 def place_incremental(compiled, pin_net: dict, size: tuple[float, float], prev: dict, changed,

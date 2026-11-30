@@ -143,3 +143,14 @@ def test_facing_order_keeps_the_crystal_tracks_from_crossing():
     assert p.facing_order(r, pos(0), "l") == pytest.approx(0.25)    # centre line 0.25 mm off pin 6
     assert p.facing_order(r, pos(180), "l") == pytest.approx(1.25)  # mirrored: tracks cross
     assert p.facing_order(r, ([20, 15.0], [20, 20.25], [0, 0]), "l") == pytest.approx(0.0)
+
+
+def test_try_orientations_turns_the_mcu_towards_its_partner():
+    pads = [(str(k), -2.8, -1.75 + 0.25 * k, 0.4, 0.3, "A" if k == 0 else f"n{k}") for k in range(16)]
+    ic = E.Geo("U", "u", "x", (-3, -3, 3, 3), [], pads)
+    part = E.Geo("R", "r", "x", (-0.5, -0.5, 0.5, 0.5), [], [("1", 0, 0, 0.4, 0.4, "A")])
+    p = E.Placer([ic, part], [], (40, 30))
+    s = ([20.0, 30.0], [15.0, 15.0], [0, 0], [None, None], [0.0, 0.0])   # pin A faces left, the partner is right
+    start = p.result(s, 1)
+    best = E.try_orientations(p, start, 4000)
+    assert best.cost < start.cost and best.r[0] == 180
