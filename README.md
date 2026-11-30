@@ -1,95 +1,102 @@
 # HardForge
 
-Doğal dil gereksinimden **KiCad şeması**, **PCB yerleşimi ve rotası** ve **üretim dosyaları** üreten AI sistemi.
-İlke: AI niyet üretir (bloklar, bağlantılar, kısıtlar); geometriyi deterministik motorlar üretir; her adımı
-doğrulayıcılar denetler. Kapalı kaynak (bkz. [LICENSE](LICENSE)).
+An AI system that turns a natural-language requirement into a **KiCad schematic**, a **placed and routed PCB** and
+**manufacturing files**. Principle: the AI produces intent (blocks, connections, constraints); deterministic engines
+produce the geometry; validators check every step. Proprietary (see [LICENSE](LICENSE)).
 
-- Yol haritası ve ürün kararları: [docs/ROADMAP.md](docs/ROADMAP.md)
-- Güncel durum ve oturum devri: [HANDOFF.md](HANDOFF.md)
-- AI protokolü: [docs/LLM_PROTOCOL.md](docs/LLM_PROTOCOL.md) · Web hizmeti: [docs/SERVICE.md](docs/SERVICE.md) · Docker: [docker/README.md](docker/README.md)
+- Roadmap and product decisions: [docs/ROADMAP.md](docs/ROADMAP.md)
+- Current state and session handoff: [STATE.md](STATE.md), [HANDOFF.md](HANDOFF.md)
+- AI protocol: [docs/LLM_PROTOCOL.md](docs/LLM_PROTOCOL.md) · Web service: [docs/SERVICE.md](docs/SERVICE.md) ·
+  Studio: [docs/STUDIO.md](docs/STUDIO.md) · Docker: [docker/README.md](docker/README.md) ·
+  Promo videos: [docs/media/promo/README.md](docs/media/promo/README.md)
 
-## Ne yapar
+## What it does
 
-| Aşama | Çıktı |
+| Stage | Output |
 |---|---|
-| Tasarım (blok + bağlantı YAML'ı ya da AI Mimar ile Türkçe istek) | derlenmiş devre: parçalar, değerler, ağlar, pin atamaları, akımlar |
-| Şema | KiCad 9 `.kicad_sch` (bloklara bölünmüş), ERC |
-| Yerleşim | kural tabanlı tavlama, inceleme (dekuplaj, sıcak döngü, anten, kenar konnektörleri, termal, yükseklik) |
-| Rota | Freerouting + onarım turları + GND dökümü + akıma göre iz genişliği + yüksek gerilim aralığı |
-| Kalite | DRC, şema eşliği, diferansiyel çift, EMC kuralları (dönüş yolu, ESD, kenar dikişi, kristal, HV) |
-| Üretim | Gerber + delik (zip), JLCPCB BOM/CPL (açı düzeltmeli), CAD paketi (KiCad projesi, STEP/GLB, PDF, ODB++, IPC-2581) |
-| Hizmet | `hardforge serve`: iş API'si, hesaplar/kota, web sayfası; Docker imajı |
+| Design (block + connection YAML, or a plain-language request to the AI Architect) | compiled circuit: parts, values, nets, pin assignments, currents |
+| Schematic | KiCad 9 `.kicad_sch` (one sheet area per block), ERC |
+| Placement | rule-based annealing, review (decoupling, hot loops, antenna, edge connectors, thermal, height) |
+| Routing | Freerouting + repair rounds + GND pour + current-based track width + high-voltage clearance |
+| Quality | DRC, schematic parity, differential pairs, EMC rules (return path, ESD, edge stitching, crystal, HV) |
+| Manufacturing | Gerbers + drill (zip), JLCPCB BOM/CPL (rotation-corrected), CAD package (KiCad project, STEP/GLB, PDF, ODB++, IPC-2581) |
+| Service | `hardforge serve`: Studio web app, job API, accounts/quotas; Docker image |
 
-## Hızlı başlangıç
+Library: 49 verified circuit blocks (MCUs from 8 families, power, interfaces, sensors, Ethernet) over a part
+catalog checked pin by pin against the official KiCad 9 libraries.
+
+## Quick start
 
 ```bash
 pip install -e .[dev]
 hardforge info   examples/thermostat
-hardforge check  examples/thermostat     # tasarım kuralı bulguları (hata varsa çıkış kodu 1)
-hardforge pinmap examples/thermostat     # firmware/include/board_pins.h üretir
-hardforge blocks                         # doğrulanmış devre blokları
-hardforge compile examples/thermostat/design/thermostat.design.yaml   # tasarım → KiCad netlist
-hardforge schematic examples/bm1_esp32s3_can/design/bm1.design.yaml   # → .kicad_sch + ERC + geri okuma + SVG
-hardforge libcheck                       # katalog ↔ resmi KiCad 9 sembol/footprint doğrulaması
-hardforge libpins Interface_USB:CP2104   # resmi sembolden katalog pin satırları
-hardforge pcb examples/bm1_esp32s3_can/design/bm1.design.yaml   # şema + kart (yerleşim motoru) + DRC + eşlik
-hardforge pcb examples/bm1_esp32s3_can/design/bm1.design.yaml --route   # + rota, EMC, fab ve CAD paketi
-hardforge cad  <kart>.routed.kicad_pcb    # CAD paketi (KiCad, STEP/GLB, PDF, ODB++, IPC-2581)
-hardforge serve --root service_data       # web hizmeti (http://127.0.0.1:8080)
-hardforge architect "istek" -o x.design.yaml   # AI Mimar (ANTHROPIC_API_KEY gerekir)
-hardforge calc trace.width current=2 temp_rise=10   # hesaplayıcılar (buck.*, led.*, trace.width)
-python3 tools/sch_benchmark.py           # yazıcıyı KiCad demo projeleriyle sına (kicad-demos gerekir)
-pytest
+hardforge check  examples/thermostat     # design-rule findings (exit code 1 on errors)
+hardforge pinmap examples/thermostat     # writes firmware/include/board_pins.h
+hardforge blocks                         # verified circuit blocks
+hardforge compile examples/thermostat/design/thermostat.design.yaml   # design → KiCad netlist
+hardforge schematic examples/bm1_esp32s3_can/design/bm1.design.yaml   # → .kicad_sch + ERC + read-back + SVG
+hardforge libcheck                       # catalog ↔ official KiCad 9 symbols/footprints
+hardforge libpins Interface_USB:CP2104   # catalog pin rows from an official symbol
+hardforge block-check hardforge/library/blocks/eth_w5500.yaml   # schema, compile, decoupling, placement rules, ERC
+hardforge pcb examples/bm1_esp32s3_can/design/bm1.design.yaml   # schematic + board (placement engine) + DRC + parity
+hardforge pcb examples/bm1_esp32s3_can/design/bm1.design.yaml --route   # + routing, EMC, fab and CAD package
+hardforge cad  <board>.routed.kicad_pcb  # CAD package (KiCad, STEP/GLB, PDF, ODB++, IPC-2581)
+hardforge bench -o out/bench             # regression bench: reference boards × 2 runs vs. the baseline
+hardforge serve --root service_data      # Studio web service (http://127.0.0.1:8080)
+hardforge architect "request" -o x.design.yaml   # AI Architect (needs ANTHROPIC_API_KEY)
+hardforge calc trace.width current=2 temp_rise=10   # calculators (buck.*, led.*, trace.width)
+python3 tools/sch_benchmark.py           # test the schematic writer on KiCad demo projects (needs kicad-demos)
+pytest -m "not slow"                     # fast tests (~3 min); -m slow for the routing tests
 ```
 
-Tam kurulum (KiCad 9, Java 21 tam JRE, xvfb, Freerouting) için en kolay yol Docker imajıdır (docker/README.md).
-KiCad 9 gereksinimi (Ubuntu): `kicad`, `kicad-symbols`, `kicad-footprints`, isteğe bağlı `kicad-packages3d` (+ kıyas için `kicad-demos`),
-PPA `ppa:kicad/kicad-9.0-releases`. Başsız ortamda kütüphane tablolarını bir kez kopyalayın:
-`cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/9.0/`.
+The easiest full setup (KiCad 9, full Java 21 JRE, xvfb, Freerouting) is the Docker image (docker/README.md).
+KiCad 9 on Ubuntu: `kicad`, `kicad-symbols`, `kicad-footprints`, optionally `kicad-packages3d` (and `kicad-demos`
+for the benchmark), from PPA `ppa:kicad/kicad-9.0-releases`. Headless, copy the library tables once:
+`cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/9.0/`. Freerouting: `hardforge route-install`.
 
-Kendi kartınız için netlisti KiCad'den alın:
+To check your own board, export its netlist from KiCad:
 
 ```bash
 kicad-cli sch export netlist --format kicadxml -o hardware/board.net board.kicad_sch
 ```
 
-## Dizin yapısı
+## Layout
 
-| Yol | İçerik | Durum |
+| Path | Contents | Status |
 |---|---|---|
-| `hardforge/core` | Kart modeli, proje dosyası, denetim günlüğü, güvenli YAML | A ✅ |
-| `hardforge/eda` | KiCad netlist okuma/yazma, MCU/parça veritabanı, kontroller, pin haritası | A ✅ |
-| `hardforge/circuit` | Devre IR, blok kütüphanesi yükleyici, derleyici | B1 ✅ |
-| `hardforge/calc` | Hesaplayıcılar: buck, LED direnci, iz genişliği; bloklardaki `calc:` girdileri | M1.4 ✅ |
-| `hardforge/library` | Parça kataloğu (`parts.yaml`) + doğrulanmış bloklar (`blocks/*.yaml`) + fab profilleri | B1 ✅ |
-| `hardforge/place` | Yerleşim spec'i, motor (tavlama), inceleme, akış (`flow.run`) | M2 ✅ |
-| `hardforge/route` | Freerouting sürücüsü, pcbnew işlemleri, kalite, EMC | M3 ✅ |
-| `hardforge/fab` | Gerber/BOM/CPL + kabul kontrolü, JLC açı tablosu, CAD paketi | M3 ✅ |
-| `hardforge/agent` | AI Mimar (Claude API), yerleşim araçları/MCP, değerlendirme seti | M1.5 🟡 |
-| `hardforge/service` | Web hizmeti: iş API'si, hesaplar, sayfa | Faz B 🟡 |
-| `hardforge/sim` | SPICE desteleri (taslak) | D |
-| `vhal/`, `hardforge/emu`, `hardforge/firmware` | Firmware/emülasyon taslağı | F (ertelendi) |
+| `hardforge/core` | Board model, project file, audit log, safe YAML | A ✅ |
+| `hardforge/eda` | KiCad netlist read/write, MCU/part database, checks, pin map | A ✅ |
+| `hardforge/circuit` | Circuit IR, block library loader, compiler | B1 ✅ |
+| `hardforge/calc` | Calculators: buck, LED resistor, track width; `calc:` entries in blocks | M1.4 ✅ |
+| `hardforge/library` | Part catalog (`parts.yaml`) + verified blocks (`blocks/*.yaml`) + fab profiles | B1 ✅ |
+| `hardforge/place` | Placement spec, engine (annealing), review, flow (`flow.run`) | M2 ✅ |
+| `hardforge/route` | Freerouting driver, pcbnew operations, quality, EMC | M3 ✅ |
+| `hardforge/fab` | Gerber/BOM/CPL + acceptance checks, JLC rotation table, CAD package | M3 ✅ |
+| `hardforge/agent` | AI Architect (Claude API), Block Smith, placement tools/MCP, evaluation set | M1.5 🟡 |
+| `hardforge/service` | Studio web service: job API, accounts, pages | Phase B 🟡 |
+| `hardforge/sim` | SPICE decks (draft) | D |
+| `vhal/`, `hardforge/emu`, `hardforge/firmware` | Firmware/emulation draft | F (deferred) |
 
-## Blok tabanlı tasarım (B1)
+## Block-based design (B1)
 
 ```yaml
 blocks:
   mcu:  {block: stm32f103c8_min, ports: {VDD: +3V3, GND: GND}}
   temp: {block: tmp102_i2c, params: {addr_strap: GND}, ports: {VCC: +3V3, GND: GND}}
 connections:
-  I2C1_SCL: [mcu.@I2C1_SCL, temp.SCL]    # @FONKSİYON → uygun boş pin otomatik seçilir
+  I2C1_SCL: [mcu.@I2C1_SCL, temp.SCL]    # @FUNCTION → a free pin that supports it is chosen automatically
 ```
 
-Derleyici hataları yol + açıklama olarak verir (`blocks.ldo.params.vout: '2.5' not in ['3.3', '5.0']`);
-bu yapı AI Mimar'ın (B4) hatayı kendi kendine düzeltmesi için tasarlandı.
+The compiler reports errors as a path plus an explanation (`blocks.ldo.params.vout: '2.5' not in ['3.3', '5.0']`);
+this shape lets the AI Architect (B4) correct its own mistakes.
 
-Bloklar `calc:` ile hesaplayıcı çağırır; `auto` parametreler hesapla doldurulur, uyarılar derleme
-uyarısı olur. Ör. `buck: {block: buck_lmr36510, params: {vout: 5}}` → RFBB 24.9k (E96).
+Blocks call calculators with `calc:`; `auto` parameters are filled in by the calculation and its warnings become
+compile warnings. E.g. `buck: {block: buck_lmr36510, params: {vout: 5}}` → RFBB 24.9k (E96).
 
-## Tasarım kontrolleri (1.2)
+## Design checks (1.2)
 
 `NET_SINGLE_NODE`, `MCU_POWER_UNCONNECTED`, `DECOUPLING_LOW`, `I2C_NO_PULLUP`, `NO_FLYBACK_DIODE`,
-`PIN_MUX` (ağ, pinin alternatif fonksiyonlarıyla uyumsuz), `I2C_ADDR_CONFLICT` (adres strap pinlerinden hesaplanır),
-`I2C_DEVICE_ORPHAN`, `SUPPLY_OUT_OF_RANGE`.
+`PIN_MUX` (net incompatible with the pin's alternate functions), `I2C_ADDR_CONFLICT` (computed from the address strap
+pins), `I2C_DEVICE_ORPHAN`, `SUPPLY_OUT_OF_RANGE`.
 
-Yeni MCU: `hardforge/eda/mcu_db.py` · Yeni parça: `hardforge/eda/parts.py`
+New MCU: `hardforge/eda/mcu_db.py` · New part: `hardforge/library/parts.yaml` (rows from `hardforge libpins`) · Bus/emulation model of a part: `hardforge/eda/parts.py`
