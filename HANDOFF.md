@@ -295,3 +295,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   962/707 → 1111/849, datalogger 534/432 → 569/460. Gateway'de FDCAN uzaklığının asıl nedeni MCU yönü (pinlerin baktığı
   taraf) — HPWL pin tarafını zayıf cezalandırıyor. Vekil ölçü: yalnız yerleşim (route=False) maliyet + HPWL + RUDY, ~1 dk.
 - Stüdyo kart işi varsayılan deep (ikinci dalga yalnız açık kalınca çalışır).
+- Kart büyütme denemesi (gateway 4K, tek koşu): 78×46 → 1–3 açık; 86×50 → 2 açık (+3V3, DBG_RX), HPWL 874, RUDY 1.62;
+  94×55 → 2 açık (FDCAN_TX, RS485_DIR), HPWL 649, RUDY 1.34. DRC 0, EMC 11/11, inceleme 50/50 hepsinde. Büyütme açıkları
+  kapatmadı: darboğaz MCU pin çıkışı/yönü, kart alanı değil.
