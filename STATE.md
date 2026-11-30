@@ -1,10 +1,10 @@
 # STATE — HardForge (2026-11-30)
 
 ## Son yapılanlar
+- DFM (Sierra Circuits kılavuzlarından): silk–pad ≥0.15 mm özel DRC kuralı, maske köprüsü min 0.1 mm (fab profilleri).
 - eth_w5500 + rtd_max31865 (PT100/PT1000, 4 telli; toplam 50 blok). README İngilizce. Deneme kartı
   (G431+W5500, 58×34, 2 kat): inceleme 37/37, 0 DRC, 5 açık. Blok-yerel diff pair adı düzeltildi (uzunluk/öncelik).
 - Tanıtım: 3 video (genel, Studio, motor; docs/media/promo, MP4 commit edilmez) + yatırımcı sunumu (claude.ai artifact).
-- Site İngilizce (UI, API, inceleme, kütüphane metinleri). Genel değerlendirme: docs/reports/2026-11-30-genel-degerlendirme.md
 - `hardforge bench`: referans kartlar × 2 koşu, temel ölçümle karşılaştırma (evals/bench_baseline*.json).
   Temel: gateway 1 açık, datalogger 3, BM1 0.5 (1/2 temiz); EMC 11/11, 8/8, 11–13/16.
 - Rota tamamlama (tekli) akışta; kalan açıklar raporda + rotalı SVG'de işaretli + Stüdyo'da listeli.

@@ -388,3 +388,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   (430 Ω PT100, 4.3k PT1000, %0.1 25 ppm), 100 nF RTDIN±, FORCE2→GND (2/4 tel), 4'lü klemens. W5500 ile ortak SPI testi.
 - Gözlem: otomatik kart boyutu eth (58×34) ve eth+rtd (63×37) tasarımlarında küçük kaldı; 68×40 ile yasal, inceleme 42/42.
   lib_footprint_mismatch DRC uyarısı JST ve klemenslerde (kenar konnektörleri) — önceden de var.
+- DFM (Sierra Circuits protoexpress.com, açık KB sayfaları): fab profiline min_silk_to_pad 0.15 (özel .kicad_dru kuralı
+  silk_clearance, B.Type=='Pad'; KiCad'in kendi silk kontrolleri bunu ölçmüyor; "(severity warning)" eklenince
+  KiCad 9.0.9 kuralı yok sayıyor) ve solder_mask_min_width 0.1. Dört referans kartta 0 ihlal. Kapılı (e-posta)
+  DFM/Clearance el kitapları okunmadı: kenar, via–via, bileşen–kenar değerleri onlarda olabilir.

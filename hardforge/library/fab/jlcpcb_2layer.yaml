@@ -16,6 +16,8 @@ rules:                      # mm — KiCad "Board Setup > Constraints"
   min_hole_to_hole: 0.5
   min_copper_edge_clearance: 0.3
   min_silk_clearance: 0.0
+  min_silk_to_pad: 0.15     # legend off exposed copper (Sierra Circuits DFM: 6 mil); custom DRC rule
+  solder_mask_min_width: 0.1   # mask dam / web: narrower webs are merged (JLC green 0.1; Sierra 4–5 mil)
   min_text_height: 0.8
   min_text_thickness: 0.15
   courtyard_gap: 0.25       # yerleşimde iki parça courtyard'ı arası (bizim kuralımız)
