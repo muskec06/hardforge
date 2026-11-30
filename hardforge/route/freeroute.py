@@ -77,9 +77,11 @@ def _ops(op: str, **args) -> dict:
     return json.loads(line)
 
 
-# Freerouting max passes per stage. Gateway (4 layers), same DSN: rest stage 4 → 6 open/14 s, 8 → 4 open/21 s,
-# 20 → 4 open/46 s; rip-up stage alike: the passes after ~8 only retry what cannot route. HF_ROUTE_PASSES overrides.
-PASSES = int(os.environ.get("HF_ROUTE_PASSES", "8"))
+# Freerouting max passes per stage (HF_ROUTE_PASSES overrides). One stage alone looks done by ~8 passes
+# (gateway rest stage: 8 → 4 open/21 s, 20 → 4 open/46 s), but whole runs leave more open with fewer passes:
+# 8 passes — gateway 2/6 open, datalogger 2/3, ~-22 % time; 12 — gateway 2/1, datalogger 2/3, ~-10 %;
+# 20 — gateway 1–3, datalogger 1–2. Kept at 20.
+PASSES = int(os.environ.get("HF_ROUTE_PASSES", "20"))
 
 
 def _freerouting(dsn: Path, ses: Path, ignore: list[str], passes: int, timeout: int, log: Path) -> dict:

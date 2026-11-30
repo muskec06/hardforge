@@ -303,3 +303,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   datalogger 3 açık (önce 1–2). Ders: HPWL/RUDY rotayı öngörmüyor; daha sıkı yerleşim MCU çıkışını daraltıyor.
   Yerleşim değişikliği ancak rota ölçümüyle (çok koşu) kabul edilmeli; gerçek ihtiyaç pin çıkışı (escape) farkında bir
   sıkışma ölçüsü (ör. IC kenarı başına çıkış izi talebi / kanal kapasitesi).
+- Freerouting geçiş sayısı (aşama başı en fazla) denendi: 8 → ~%22 hızlı ama gateway 2/6, datalogger 2/3 açık (EMC
+  6–7/8); 12 → ~%10 hızlı, gateway 2/1, datalogger 2/3. 20'de kaldı (HF_ROUTE_PASSES ile değiştirilebilir). Tek aşama
+  testi (8 geçişte 20 ile aynı) yanıltıcıydı: rip-up turları geçiş azalınca daha çok açık bırakıyor.
+- Karar: EMC olduğu gibi kalır, yeni EMC geliştirmesi bekleme listesinde; odak 0 açık bağlantı.
