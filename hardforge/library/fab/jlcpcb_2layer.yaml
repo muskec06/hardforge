@@ -2,7 +2,7 @@
 # her değerde küçük bir pay bırakıldı. Kaynak: jlcpcb.com/capabilities/pcb-capabilities
 # (2026-11 itibarıyla). Sipariş öncesi güncel sayfayla karşılaştırılmalı.
 name: jlcpcb_2layer
-title: JLCPCB 2 katman standart
+title: JLCPCB 2-layer standard
 layers: 2
 thickness_mm: 1.6
 copper_oz: 1

@@ -4,7 +4,7 @@
 # Kaynak: jlcpcb.com/capabilities/pcb-capabilities
 # (2026-11 itibarıyla). Sipariş öncesi güncel sayfayla karşılaştırılmalı.
 name: jlcpcb_4layer
-title: JLCPCB 4 katman standart
+title: JLCPCB 4-layer standard
 layers: 4
 planes: {In1.Cu: GND}         # power katmanı: yalnız bu ağın düzlemi, sinyal rotası yok
 inner_copper_oz: 0.5
