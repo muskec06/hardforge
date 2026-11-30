@@ -200,3 +200,33 @@ def test_g031_function_pins(tmp_path):
     assert pa["mcu.@SWDIO"] == "PA13" and pa["mcu.@I2C1_SCL"] in ("PA9/PA11", "PB6", "PB8")
     # first fit gave SPI1_MOSI the only USART2_TX pin (PA2); the matching moves SPI1_MOSI elsewhere
     assert pa["mcu.@USART2_TX"] == "PA2" and pa["mcu.@SPI1_MOSI"] != "PA2"
+
+
+C6 = """
+name: c6
+blocks:
+  usb:   {block: usb_c_device, ports: {VBUS: VBUS, GND: GND}}
+  ldo:   {block: ldo_ap2112k, ports: {VIN: VBUS, VOUT: +3V3, GND: GND}}
+  mcu:   {block: esp32c6_module, ports: {VDD: +3V3, GND: GND}}
+  rh:    {block: sht31_i2c, ports: {VDD: +3V3, GND: GND}}
+  ntc:   {block: ntc_input, ports: {VREF: +3V3, GND: GND}}
+  key:   {block: button_input, ports: {VCC: +3V3, GND: GND}}
+  led:   {block: status_led, ports: {GND: GND}}
+connections:
+  USB_DP:  [usb.DP, mcu.@USB_DP]
+  USB_DN:  [usb.DN, mcu.@USB_DN]
+  I2C_SDA: [mcu.IO6, rh.SDA]
+  I2C_SCL: [mcu.IO7, rh.SCL]
+  T_IN:    [mcu.@ADC1_CH0, ntc.AIN]
+  KEY:     [mcu.IO2, key.OUT]
+  LED:     [mcu.IO21, led.CTRL]
+"""
+
+
+def test_c6_usb_and_adc_pins(tmp_path):
+    p = tmp_path / "c6.design.yaml"
+    p.write_text(C6)
+    cd = compile_design(p)
+    assert cd.ok, [i.message for i in cd.issues if i.severity == "error"]
+    pa = cd.pin_assignments
+    assert (pa["mcu.@USB_DP"], pa["mcu.@USB_DN"], pa["mcu.@ADC1_CH0"]) == ("IO13", "IO12", "IO0")

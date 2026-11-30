@@ -142,7 +142,14 @@ def run(a: dict) -> dict:
             "left": (Y0, Y1, lambda h: h[1], lambda h: h[0] - X0 <= EDGE_BAND_MM),
             "right": (Y0, Y1, lambda h: h[1], lambda h: X1 - h[0] <= EDGE_BAND_MM)}.items():
         pos = sorted(pick(h) for h in holes if band(h))
-        stops = [lo] + pos + [hi]
+        # a keep-out on this edge (antenna) ends a stretch: no via belongs inside it, the stretches beside it count
+        along = []
+        for r in keep:
+            near = {"top": r[1] - Y0 <= EDGE_BAND_MM, "bottom": Y1 - r[3] <= EDGE_BAND_MM,
+                    "left": r[0] - X0 <= EDGE_BAND_MM, "right": X1 - r[2] <= EDGE_BAND_MM}[side]
+            if near:
+                along += [r[0], r[2]] if side in ("top", "bottom") else [r[1], r[3]]
+        stops = sorted([lo] + pos + [min(max(v, lo), hi) for v in along] + [hi])
         gaps = []
         for u, v in zip(stops, stops[1:]):
             mid = (u + v) / 2

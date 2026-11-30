@@ -11,7 +11,7 @@ Kurulum (konteyner geçici; her yeni oturumda):
 Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
   docker/ca/*.crt commit etme; YAML'ı yamlio ile oku (NO/NC tuzağı).
 Durum özeti:
-  - Kütüphane 48 blok (Faz C dalga 1–3 + tvs_local + dalga 4), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
+  - Kütüphane 49 blok (Faz C dalga 1–3 + tvs_local + dalga 4), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
   - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
     (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
   - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.
@@ -364,3 +364,8 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Derleyici: '@FONKSİYON' atamaları artık MCU başına eşleştirme (her uç ayrı istek; önce boş aday = ilk uygun, yoksa
   önceki isteği başka adaya kaydır). G031'de SPI1_MOSI PA2'yi alıp USART2_TX'i pinsiz bırakıyordu. Tüm örneklerin ve
   test tasarımlarının pin atamaları değişmedi (eski/yeni karşılaştırıldı).
+- esp32c6_module (49. blok): ESP32-C6-MINI-1 (Wi-Fi 6, BLE 5, Thread/Zigbee), 10 µF + 100 nF, EN 10k + 1 µF, IO9 BOOT,
+  IO8 10k; mcu_db ESP32C6 (GPIO matrisi, ADC1 IO0–6, USB IO12/IO13, RXD0/TXD0). Tasarım testi (USB-C + LDO + SHT31 +
+  NTC + buton + LED): 51×30 mm, 0 açık, DRC 0, inceleme 17/17, anten kenarda ve altı boş.
+- EMC EDGE_STITCH düzeltmesi: kenardaki yasak alan (anten) uçları boşluğu böler; anten kenarındaki via'sız uzunluk artık
+  hata sayılmıyor (önceden boşluğun orta noktası antenin dışına düşünce düşüyordu). Antenli kartlarda EMC +1.

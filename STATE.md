@@ -12,8 +12,8 @@
   müzakereli yerel rota (wip/*). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Yapıldı: hesap güvenliği, sorumluluk notu, kalite panosu, 5 yeni blok (48: STM32L433, STM32G031). Sırada: daha fazla blok
-   (ESP32-C6, Ethernet W5500 — KiCad katalog doğrulaması ile), istenirse README/CLI İngilizce.
+1. Yapıldı: hesap güvenliği, sorumluluk notu, kalite panosu, 6 yeni blok (49: STM32L433, STM32G031, ESP32-C6). Sırada: blok
+   (W5500 Ethernet: manyetik + RJ45 datasheet ile), istenirse README/CLI İngilizce.
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm
