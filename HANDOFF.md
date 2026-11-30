@@ -310,3 +310,5 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Yerleşim↔rota onarım turu (ROUTE_ROUNDS=1) ölçüldü, 2'şer koşu: gateway 8→2 ve 10→3 (tutuldu), BM1 1→1 ve 2→0
   (temiz kart), datalogger 3→4 iki kez (tutulmadı). Asıl açık azaltıcı bu tur; açık sayısına göre eşik yok → değişmedi.
   Süre: gateway toplam 715–786 s (ilk rota ~263 s), datalogger 396–493 s, BM1 292–347 s.
+- İkinci onarım turu (route_rounds=2) gateway'de 2 koşu: 1. tur 9→1 ve 8→2, 2. tur 1→2 ve 2→3 (tutulmadı), +4–8 dk.
+  ROUTE_ROUNDS=1 kaldı. Kalan 1–3 açık için gerçek çözüm yerleşimin MCU pin çıkışını (escape) hesaba katması.
