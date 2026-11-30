@@ -248,7 +248,7 @@ async function boot() {
   S.examples = ex;
   $("examplesel").innerHTML = `<option value="">Örnekten başla…</option>` + ex.map((e, i) => `<option value="${i}">${esc(e.name)}</option>`).join("");
   await listDesigns();
-  if (!S.design) say("Hoş geldiniz. Soldan bir örnekle başlayın ya da yeni tasarım açıp ne istediğinizi yazın.", "sys");
+  if (!S.design) say("Hoş geldiniz. Soldan bir örnekle başlayın ya da yeni tasarım açıp ne istediğinizi yazın.", "sys").id = "welcome";
 }
 async function auth(path) {
   $("loginerr").textContent = "";
@@ -282,6 +282,7 @@ $("examplesel").onchange = async () => {
 };
 async function openDesign(id, n) {
   S.design = id;
+  $("welcome")?.remove();                      // the greeting belongs to the empty start only
   document.querySelectorAll("#designs button").forEach(b => b.classList.toggle("on", b.dataset.id === id));
   const info = await api(`/api/designs/${id}`);
   S.versions = info.versions;
