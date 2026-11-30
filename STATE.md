@@ -19,5 +19,6 @@
 - Regresyon: tests/test_four_layer.py::test_gateway_routes_on_four_layers (slow).
 
 ## Açık kararlar / kullanıcıdan beklenen
+- Karar (30 Kas): EMC kontrolleri/kuralları olduğu gibi kalır (~1 sn, üretimi engellemez); yeni EMC geliştirmesi bekleme listesinde. Odak: 0 açık bağlantı.
 - ANTHROPIC_API_KEY (ortam sırrı) → architect-eval, Blok Ustası (W5500, MAX31865), gerçek tanıtım videosu.
 - GitHub billing (CI), LCSC numaraları, barındırma/fiyat kararları.
