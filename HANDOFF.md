@@ -384,3 +384,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   1V2O 10 nF, RSVD→GND, PMODE=111, 25 MHz + 18 pF. TCT→3V3, RCT 100 nF→GND. Datasheet PDF'si ağdan indirilemedi.
 - Deneme (G431+W5500+USB, 44 parça, 58×34): inceleme 37/37, 0 DRC, 5 açık (+3V3 2, ETH_INT, CC1, GND), EMC 15/22.
 - Düzeltme: blok-yerel net (/eth/ETH_TX_P) kartta /eth_ETH_TX_P; diff pair ölçümü ve critical-first listesi artık eşliyor.
+- rtd_max31865: Adafruit MAX31865 açık donanım şemasından (datasheet indirilemedi): RREF BIAS/REFIN+ ↔ REFIN−/ISENSOR
+  (430 Ω PT100, 4.3k PT1000, %0.1 25 ppm), 100 nF RTDIN±, FORCE2→GND (2/4 tel), 4'lü klemens. W5500 ile ortak SPI testi.
+- Gözlem: otomatik kart boyutu eth (58×34) ve eth+rtd (63×37) tasarımlarında küçük kaldı; 68×40 ile yasal, inceleme 42/42.
+  lib_footprint_mismatch DRC uyarısı JST ve klemenslerde (kenar konnektörleri) — önceden de var.

@@ -22,7 +22,7 @@ produce the geometry; validators check every step. Proprietary (see [LICENSE](LI
 | Manufacturing | Gerbers + drill (zip), JLCPCB BOM/CPL (rotation-corrected), CAD package (KiCad project, STEP/GLB, PDF, ODB++, IPC-2581) |
 | Service | `hardforge serve`: Studio web app, job API, accounts/quotas; Docker image |
 
-Library: 49 verified circuit blocks (MCUs from 8 families, power, interfaces, sensors, Ethernet) over a part
+Library: 50 verified circuit blocks (MCUs from 8 families, power, interfaces, sensors, RTD, Ethernet) over a part
 catalog checked pin by pin against the official KiCad 9 libraries.
 
 ## Quick start

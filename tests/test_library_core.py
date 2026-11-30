@@ -272,3 +272,37 @@ def test_w5500_ethernet_block(tmp_path):
 def test_board_net_name_of_block_local_pair():
     from hardforge.route.quality import board_net
     assert board_net("/eth/ETH_TX_P") == "eth_ETH_TX_P" and board_net("USB_DP") == "USB_DP"
+
+
+RTD = """
+name: rtd
+blocks:
+  ldo:   {block: ldo_ap2112k, ports: {VIN: +5V, VOUT: +3V3, GND: GND}}
+  pwr:   {block: conn_power_2pin, ports: {VIN: +5V, GND: GND}}
+  mcu:   {block: stm32g431_min, ports: {VDD: +3V3, GND: GND}}
+  eth:   {block: eth_w5500, ports: {VDD: +3V3, GND: GND}}
+  rtd:   {block: rtd_max31865, params: {rref: 4.3k}, ports: {VDD: +3V3, GND: GND}}
+connections:
+  SPI_SCK:  [mcu.@SPI1_SCK, eth.SCK, rtd.SCK]
+  SPI_MOSI: [mcu.@SPI1_MOSI, eth.MOSI, rtd.MOSI]
+  SPI_MISO: [mcu.@SPI1_MISO, eth.MISO, rtd.MISO]
+  ETH_CS:   [mcu.@SPI1_NSS, eth.CS]
+  RTD_CS:   [mcu.PB2, rtd.CS]
+  ETH_INT:  [mcu.PB0, eth.INT]
+  ETH_RST:  [mcu.PB1, eth.RST]
+"""
+
+
+def test_max31865_rtd_block_shares_spi(tmp_path):
+    p = tmp_path / "rtd.design.yaml"
+    p.write_text(RTD)
+    cd = compile_design(p)
+    assert cd.ok, [i.message for i in cd.issues if i.severity == "error"]
+    nets = {k.split("/")[-1]: {(x.ref, x.function) for x in n.nodes} for k, n in cd.board.nets.items()}
+    u = next(r for r, p in cd.parts.items() if p.instance == "rtd" and r.startswith("U"))
+    rref = next(p for r, p in cd.parts.items() if p.instance == "rtd" and r.startswith("R")
+                and "0.1%" in str(p.value))
+    assert str(rref.value).startswith("4.3k")                    # PT1000 reference
+    assert {(u, "BIAS"), (u, "REFIN+")} <= nets["REF_HI"] and {(u, "REFIN-"), (u, "ISENSOR")} <= nets["REF_LO"]
+    assert (u, "FORCE2") in nets["GND"]                            # 2-/4-wire connection
+    assert sum(r == u for r, _ in nets["SPI_MISO"]) == 1 and len(nets["SPI_MISO"]) == 3

@@ -582,3 +582,18 @@ HR911105A:
   mpn: HR911105A
   description: "RJ45 MagJack, integrated 10/100 magnetics + Bob Smith termination, green/yellow LEDs, THT"
   pins: ["1 TD+ passive", "2 TD- passive", "3 RD+ passive", "4 TCT passive", "5 RCT passive", "6 RD- passive", "7 NC no_connect", "8 CHASSIS power_in", "9 LEDG_A passive", "10 LEDG_K passive", "11 LEDY_K passive", "12 LEDY_A passive", "SH SHIELD passive"]
+
+MAX31865xAP:
+  symbol: Sensor_Temperature:MAX31865xAP
+  footprint: Package_SO:SSOP-20_5.3x7.2mm_P0.65mm
+  prefix: U
+  mpn: MAX31865AAP+
+  description: "RTD-to-digital converter (PT100/PT1000), 15-bit, SPI, fault detection, 2/3/4-wire"
+  pins: ["1 nDRDY output", "2 DVDD power_in", "3 VDD power_in", "4 BIAS power_out", "5 REFIN+ input", "6 REFIN- input", "7 ISENSOR passive", "8 FORCE+ passive", "9 FORCE2 input", "10 RTDIN+ input", "11 RTDIN- input", "12 FORCE- power_out", "13 GND_1 power_in", "14 SDI input", "15 SCLK input", "16 nCS input", "17 SDO bidirectional", "18 DGND power_in", "19 GND_2 passive", "20 NC no_connect"]
+
+Screw_Terminal_01x04_3.5:
+  symbol: Connector:Screw_Terminal_01x04
+  footprint: "TerminalBlock_Phoenix:TerminalBlock_Phoenix_PT-1,5-4-3.5-H_1x04_P3.50mm_Horizontal"
+  prefix: J
+  description: "4-pin screw terminal, 3.5 mm"
+  pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive", "4 Pin_4 passive"]
