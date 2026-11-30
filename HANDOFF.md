@@ -316,3 +316,8 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   ≥%75 kapalıysa pin başına 0.21 açık, <%60'ta 0.06–0.09; kart düzeyinde r=0.63. Yerleşim kuralı (wip/escape: sinyal pini ×
   (kapatılma−0.6)) şeritleri ≤%60'a indirdi; gateway ilk rota 8–10 → 3–4 açık, ama onarım turu sonrası 3/2 (önce 1–3),
   datalogger 2/2 (önce 1–3); yerleşim 60→134 s, toplam süre uzadı → alınmadı. Onarım turu aynı kazancı zaten sağlıyor.
+- Rota tamamlama adımı (wip/finish, route/finish.py): Freerouting sonrası açık bağlantılara 0.05 mm ızgarada 3B A*
+  (F/In2/B + via), yerel rip-up (1–2 mm, kristal ağları hariç), her bağlantı KiCad DRC ile kabul. 45 rotalı kartta açık
+  90 → 81, DRC hatası eklenmedi, yeni temiz kart yok; kart başına 1–150 s. 0.1 mm ızgara 0.5 mm aralıklı pinler
+  arasındaki ~0.14 mm koridoru siliyordu. Sınır: MCU pini komşu izlerle kapalıysa rip-up sonrası sökülen ağ da
+  kapanıyor → bölgedeki ağları birlikte rotalayan müzakereli (PathFinder) yerel yeniden rota gerekiyor. Akışa eklenmedi.
