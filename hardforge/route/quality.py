@@ -18,6 +18,12 @@ from hardforge.eda import sexpr as S
 SKEW_MM = {"USB": 20.0}
 
 
+def board_net(name: str) -> str:
+    """Spec net name → board net name without the leading '/': a block-local net '/eth/ETH_TX_P'
+    is written to the board as '/eth_ETH_TX_P'."""
+    return name.lstrip("/").replace("/", "_")
+
+
 def net_stats(pcb: Path) -> dict[str, dict]:
     """{net name (no leading '/'): {length_mm, vias, segments}} of a routed board."""
     tree = S.parse(Path(pcb).read_text())
@@ -75,7 +81,7 @@ def coupling(pcb: Path, a: str, b: str, gap: float = COUPLED_MM, step: float = 0
     """Share (0–1) of net a's track length that runs within `gap` mm (centre to centre, same layer)
     of a track of net b: how much of the pair is routed side by side."""
     tree = S.parse(Path(pcb).read_text())
-    sa, sb = _segments(tree, a.lstrip("/")), _segments(tree, b.lstrip("/"))
+    sa, sb = _segments(tree, board_net(a)), _segments(tree, board_net(b))
     tot = near = 0.0
     for x0, y0, x1, y1, layer in sa:
         L = math.hypot(x1 - x0, y1 - y0)
@@ -98,7 +104,7 @@ def diff_pairs(pcb: Path, rules: list[dict]) -> list[dict]:
     for r in rules:
         if r.get("type") != "diff_pair" or len(r.get("nets", [])) != 2:
             continue
-        a, b = (n.lstrip("/") for n in r["nets"])
+        a, b = (board_net(n) for n in r["nets"])
         la, lb = st.get(a, {}).get("length_mm", 0.0), st.get(b, {}).get("length_mm", 0.0)
         tol = r.get("max_skew_mm")
         if tol is None:

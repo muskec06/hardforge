@@ -1,0 +1,93 @@
+name: eth_w5500
+title: "W5500 Ethernet (SPI, hardwired TCP/IP) + RJ45 MagJack"
+description: >
+  WIZnet W5500 10/100 Ethernet with the TCP/IP stack in silicon (8 sockets), on SPI (mode 0/3, up to 80 MHz), 3.3 V,
+  ~130 mA at 100 Mbit. Values from the W5500 datasheet reference schematic: TXP/TXN each 49.9 Ω to 3V3 (current-mode
+  driver), RXP/RXN each 49.9 Ω to a common node with 6.8 nF to GND; EXRES1 12.4 kΩ 1 % to GND; TOCAP 4.7 µF; 1V2O
+  10 nF; VBG left open; RSVD pins to GND; PMODE[2:0] = 111 (auto-negotiation, all modes). 25 MHz crystal with 18 pF
+  load capacitors. 100 nF on every analog supply pair + 10 µF bulk. Hanrun HR911105A MagJack (integrated magnetics,
+  Bob Smith termination): TX centre tap to 3V3, RX centre tap AC-coupled to GND; green LED = link, yellow = activity
+  (W5500 sinks, 330 Ω from 3V3). nRST pulled up (hold ≥ 500 µs low to reset). Route TX and RX as 100 Ω differential
+  pairs, short and away from the crystal.
+ports:
+  VDD: power_in
+  GND: ground
+  CS: signal
+  SCK: signal
+  MOSI: signal
+  MISO: signal
+  INT: signal
+  RST: signal
+parts:
+  U: {part: W5500}
+  J: {part: HR911105A}
+  Y: {part: Crystal_3225, value: 25MHz}
+  CL1: {part: C, value: 18pF}
+  CL2: {part: C, value: 18pF}
+  C_BULK: {part: C_0805, value: 10uF}
+  C_VDD: {part: C, value: 100nF}
+  C_AV1: {part: C, value: 100nF}
+  C_AV2: {part: C, value: 100nF}
+  C_AV3: {part: C, value: 100nF}
+  C_TOCAP: {part: C_0805, value: 4.7uF}
+  C_1V2: {part: C, value: 10nF}
+  R_EXRES: {part: R, value: 12.4k 1%}
+  R_TXP: {part: R, value: "49.9"}
+  R_TXN: {part: R, value: "49.9"}
+  R_RXP: {part: R, value: "49.9"}
+  R_RXN: {part: R, value: "49.9"}
+  C_RXT: {part: C, value: 6.8nF}
+  C_TCT: {part: C, value: 100nF}
+  C_RCT: {part: C, value: 100nF}
+  R_LINK: {part: R, value: "330"}
+  R_ACT: {part: R, value: "330"}
+  R_RST: {part: R, value: 10k}
+nets:
+  VDD: [U.VDD, U.AVDD_1, U.AVDD_2, U.AVDD_3, U.AVDD_4, U.AVDD_5, U.AVDD_6, U.PMODE0, U.PMODE1, U.PMODE2,
+        C_BULK.1, C_VDD.1, C_AV1.1, C_AV2.1, C_AV3.1, R_TXP.1, R_TXN.1, J.TCT, C_TCT.1, R_LINK.1, R_ACT.1, R_RST.1]
+  GND: [U.GND, U.AGND_1, U.AGND_2, U.AGND_3, U.AGND_4, U.AGND_5, U.AGND_6, U.RSVD_1, U.RSVD_2, U.RSVD_3, U.RSVD_4,
+        U.RSVD_5, U.RSVD_6, Y.2, Y.4, CL1.2, CL2.2, C_BULK.2, C_VDD.2, C_AV1.2, C_AV2.2, C_AV3.2, C_TOCAP.2, C_1V2.2,
+        R_EXRES.2, C_RXT.2, C_TCT.2, C_RCT.2, J.CHASSIS, J.SHIELD]
+  XI: [U.XI/CLKIN, Y.1, CL1.1]
+  XO: [U.XO, Y.3, CL2.1]
+  EXRES: [U.EXRES1, R_EXRES.1]
+  TOCAP: [U.TOCAP, C_TOCAP.1]
+  V1V2: [U.1V2O, C_1V2.1]
+  ETH_TX_P: [U.TXP, R_TXP.2, J.TD+]
+  ETH_TX_N: [U.TXN, R_TXN.2, J.TD-]
+  ETH_RX_P: [U.RXP, R_RXP.1, J.RD+]
+  ETH_RX_N: [U.RXN, R_RXN.1, J.RD-]
+  RX_TERM: [R_RXP.2, R_RXN.2, C_RXT.1]
+  RCT: [J.RCT, C_RCT.1]
+  LED_LINK_A: [J.LEDG_A, R_LINK.2]
+  LED_LINK: [U.LINKLED, J.LEDG_K]
+  LED_ACT_A: [J.LEDY_A, R_ACT.2]
+  LED_ACT: [U.ACTLED, J.LEDY_K]
+  CS: [U.nSCS]
+  SCK: [U.SCLK]
+  MOSI: [U.MOSI]
+  MISO: [U.MISO]
+  INT: [U.nINT]
+  RST: [U.nRST, R_RST.2]
+currents:
+  VDD: 0.15
+placement:
+  - {rule: edge, part: J}
+  - {rule: near, part: U, to: J.TD+, max_mm: 20}
+  - {rule: near, part: C_VDD, to: U.VDD, max_mm: 2}
+  - {rule: near, part: C_AV1, to: U.AVDD_1, max_mm: 2}
+  - {rule: near, part: C_AV2, to: U.AVDD_4, max_mm: 2}
+  - {rule: near, part: C_AV3, to: U.AVDD_6, max_mm: 2}
+  - {rule: near, part: C_1V2, to: U.1V2O, max_mm: 2}
+  - {rule: near, part: C_TOCAP, to: U.TOCAP, max_mm: 3}
+  - {rule: near, part: R_EXRES, to: U.EXRES1, max_mm: 3}
+  - {rule: near, part: Y, to: U.XI/CLKIN, max_mm: 5}
+  - {rule: near, part: CL1, to: Y.1, max_mm: 2}
+  - {rule: near, part: CL2, to: Y.3, max_mm: 2}
+  - {rule: near, part: R_TXP, to: U.TXP, max_mm: 4}
+  - {rule: near, part: R_TXN, to: U.TXN, max_mm: 4}
+  - {rule: near, part: R_RXP, to: U.RXP, max_mm: 4}
+  - {rule: near, part: R_RXN, to: U.RXN, max_mm: 4}
+  - {rule: near, part: C_RXT, to: R_RXP.2, max_mm: 3}
+  - {rule: near, part: C_TCT, to: J.TCT, max_mm: 6}
+  - {rule: near, part: C_RCT, to: J.RCT, max_mm: 6}

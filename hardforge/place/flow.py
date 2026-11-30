@@ -332,7 +332,8 @@ def critical_nets(cd, sp: dict, fab_rules: dict) -> list[str]:
     nets = {n for r in sp["rules"] if r["type"] == "diff_pair" for n in r.get("nets", [])}
     nets |= {n["name"] for n in sp["nets"] if n.get("kind") == "power" or any(fnmatch(n["name"], p) for p in pats)}
     from hardforge.place.spec import is_ground
-    return sorted(n for n in nets if not is_ground(n))
+    # block-local nets ('/eth/ETH_TX_P') are '/eth_ETH_TX_P' on the board
+    return sorted({"/" + n[1:].replace("/", "_") if n.count("/") > 1 else n for n in nets if not is_ground(n)})
 
 
 def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: bool, critical_first: bool,

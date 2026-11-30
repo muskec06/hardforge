@@ -1,6 +1,8 @@
 # STATE — HardForge (2026-11-30)
 
 ## Son yapılanlar
+- eth_w5500 bloğu (W5500 + HR911105A MagJack, datasheet referans değerleri; toplam 49 blok). Deneme kartı
+  (G431+W5500, 58×34, 2 kat): inceleme 37/37, 0 DRC, 5 açık. Blok-yerel diff pair adı düzeltildi (uzunluk/öncelik).
 - Tanıtım: 3 video (genel, Studio, motor; docs/media/promo, MP4 commit edilmez) + yatırımcı sunumu (claude.ai artifact).
 - Site İngilizce (UI, API, inceleme, kütüphane metinleri). Genel değerlendirme: docs/reports/2026-11-30-genel-degerlendirme.md
 - `hardforge bench`: referans kartlar × 2 koşu, temel ölçümle karşılaştırma (evals/bench_baseline*.json).
@@ -13,8 +15,8 @@
   müzakereli yerel rota (wip/*). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Yapıldı: hesap güvenliği, sorumluluk notu, kalite panosu, 6 yeni blok (toplam 48: STM32L433, STM32G031, ESP32-C6 dahil). Sırada: blok
-   (W5500 Ethernet: manyetik + RJ45 datasheet ile), istenirse README/CLI İngilizce.
+1. Yapıldı: hesap güvenliği, sorumluluk notu, kalite panosu, 6 yeni blok (toplam 48: STM32L433, STM32G031, ESP32-C6 dahil). Sırada: MAX31865
+   (PT100) bloğu, istenirse README İngilizce.
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm

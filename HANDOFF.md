@@ -377,3 +377,10 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - docs/media/promo: 3 video kaynağı (HTML sahne motoru, three.js GLB, Piper seslendirme, ffmpeg); README'de yeniden üretim.
   Görseller gerçek Studio işinden: gateway derin rota 26 dk (CPU paylaşımlı), 2 açık, 0 DRC, EMC 11/11, inceleme 50/50, 91 via.
   BM1 aynı oturumda 1 açık + 1 DRC hatası (rota varyansı); datalogger TEMİZ (0 açık, 0 DRC, EMC 8/8, 234 s rota). Sunum: https://claude.ai/artifact/RJQAveo171PCTBcA3qWrmd
+
+### 30 Kas (gece) — eth_w5500
+- Blok: W5500 (LQFP-48) + Hanrun HR911105A (entegre manyetik, LED yeşil 9A/10K, sarı 12A/11K — sembol çiziminden).
+  Değerler W5500 referans şemasından: TX 49.9 Ω→3V3, RX 49.9+49.9 orta nokta 6.8 nF, EXRES1 12.4k %1, TOCAP 4.7 µF,
+  1V2O 10 nF, RSVD→GND, PMODE=111, 25 MHz + 18 pF. TCT→3V3, RCT 100 nF→GND. Datasheet PDF'si ağdan indirilemedi.
+- Deneme (G431+W5500+USB, 44 parça, 58×34): inceleme 37/37, 0 DRC, 5 açık (+3V3 2, ETH_INT, CC1, GND), EMC 15/22.
+- Düzeltme: blok-yerel net (/eth/ETH_TX_P) kartta /eth_ETH_TX_P; diff pair ölçümü ve critical-first listesi artık eşliyor.

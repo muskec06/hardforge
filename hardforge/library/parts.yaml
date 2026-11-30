@@ -566,3 +566,19 @@ ESP32-C6-MINI-1:
   mpn: ESP32-C6-MINI-1-N4
   description: "RISC-V Wi-Fi 6 / BLE 5 / 802.15.4 (Thread, Zigbee) module, 4 MB flash, PCB antenna, USB-Serial-JTAG (IO12/IO13)"
   pins: ["1 GND power_in", "2 GND passive", "3 3V3 power_in", "4 NC no_connect", "5 IO2 bidirectional", "6 IO3 bidirectional", "7 NC no_connect", "8 EN input", "9 IO4 bidirectional", "10 IO5 bidirectional", "11 GND passive", "12 IO0 bidirectional", "13 IO1 bidirectional", "14 GND passive", "15 IO6 bidirectional", "16 IO7 bidirectional", "17 IO12 bidirectional", "18 IO13 bidirectional", "19 IO14 bidirectional", "20 IO15 bidirectional", "21 NC no_connect", "22 IO8 bidirectional", "23 IO9 bidirectional", "24 IO18 bidirectional", "25 IO19 bidirectional", "26 IO20 bidirectional", "27 IO21 bidirectional", "28 IO22 bidirectional", "29 IO23 bidirectional", "30 RXD0 bidirectional", "31 TXD0 bidirectional", "32 NC no_connect", "33 NC no_connect", "34 NC no_connect", "35 NC no_connect", "36 GND passive", "37 GND passive", "38 GND passive", "39 GND passive", "40 GND passive", "41 GND passive", "42 GND passive", "43 GND passive", "44 GND passive", "45 GND passive", "46 GND passive", "47 GND passive", "48 GND passive", "49 GND passive", "50 GND passive", "51 GND passive", "52 GND passive", "53 GND passive"]
+
+W5500:
+  symbol: Interface_Ethernet:W5500
+  footprint: Package_QFP:LQFP-48_7x7mm_P0.5mm
+  prefix: U
+  mpn: W5500
+  description: "Hardwired TCP/IP Ethernet controller, 10/100 PHY + MAC, 8 sockets, SPI up to 80 MHz, 3.3 V"
+  pins: ["1 TXN output", "2 TXP output", "3 AGND_1 power_in", "4 AVDD_1 power_in", "5 RXN input", "6 RXP input", "7 DNC no_connect", "8 AVDD_2 passive", "9 AGND_2 passive", "10 EXRES1 passive", "11 AVDD_3 passive", "12 NC_1 no_connect", "13 NC_2 no_connect", "14 AGND_3 passive", "15 AVDD_4 passive", "16 AGND_4 passive", "17 AVDD_5 passive", "18 VBG passive", "19 AGND_5 passive", "20 TOCAP passive", "21 AVDD_6 passive", "22 1V2O output", "23 RSVD_1 input", "24 SPDLED output", "25 LINKLED output", "26 DUPLED output", "27 ACTLED output", "28 VDD power_in", "29 GND power_in", "30 XI/CLKIN input", "31 XO output", "32 nSCS input", "33 SCLK input", "34 MISO output", "35 MOSI input", "36 nINT input", "37 nRST input", "38 RSVD_2 input", "39 RSVD_3 input", "40 RSVD_4 input", "41 RSVD_5 input", "42 RSVD_6 input", "43 PMODE2 input", "44 PMODE1 input", "45 PMODE0 input", "46 NC_3 no_connect", "47 NC_4 no_connect", "48 AGND_6 passive"]
+
+HR911105A:
+  symbol: Connector:RJ45_Hanrun_HR911105A_Horizontal
+  footprint: Connector_RJ:RJ45_Hanrun_HR911105A_Horizontal
+  prefix: J
+  mpn: HR911105A
+  description: "RJ45 MagJack, integrated 10/100 magnetics + Bob Smith termination, green/yellow LEDs, THT"
+  pins: ["1 TD+ passive", "2 TD- passive", "3 RD+ passive", "4 TCT passive", "5 RCT passive", "6 RD- passive", "7 NC no_connect", "8 CHASSIS power_in", "9 LEDG_A passive", "10 LEDG_K passive", "11 LEDY_K passive", "12 LEDY_A passive", "SH SHIELD passive"]

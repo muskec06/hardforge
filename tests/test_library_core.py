@@ -230,3 +230,45 @@ def test_c6_usb_and_adc_pins(tmp_path):
     assert cd.ok, [i.message for i in cd.issues if i.severity == "error"]
     pa = cd.pin_assignments
     assert (pa["mcu.@USB_DP"], pa["mcu.@USB_DN"], pa["mcu.@ADC1_CH0"]) == ("IO13", "IO12", "IO0")
+
+
+ETH = """
+name: eth
+blocks:
+  usb:   {block: usb_c_device, ports: {VBUS: VBUS, GND: GND}}
+  ldo:   {block: ldo_ap2112k, ports: {VIN: VBUS, VOUT: +3V3, GND: GND}}
+  mcu:   {block: stm32g431_min, ports: {VDD: +3V3, GND: GND}}
+  eth:   {block: eth_w5500, ports: {VDD: +3V3, GND: GND}}
+connections:
+  USB_DP:   [usb.DP, mcu.@USB_DP]
+  USB_DN:   [usb.DN, mcu.@USB_DM]
+  ETH_CS:   [mcu.@SPI1_NSS, eth.CS]
+  ETH_SCK:  [mcu.@SPI1_SCK, eth.SCK]
+  ETH_MOSI: [mcu.@SPI1_MOSI, eth.MOSI]
+  ETH_MISO: [mcu.@SPI1_MISO, eth.MISO]
+  ETH_INT:  [mcu.PB0, eth.INT]
+  ETH_RST:  [mcu.PB1, eth.RST]
+"""
+
+
+def test_w5500_ethernet_block(tmp_path):
+    p = tmp_path / "eth.design.yaml"
+    p.write_text(ETH)
+    cd = compile_design(p)
+    assert cd.ok, [i.message for i in cd.issues if i.severity == "error"]
+    nets = {k.split("/")[-1]: {(x.ref, x.function) for x in n.nodes} for k, n in cd.board.nets.items()}
+    assert cd.pin_assignments["mcu.@SPI1_SCK"] == "PA5"
+    u = next(r for r, p in cd.parts.items() if p.instance == "eth" and r.startswith("U"))
+    j = next(r for r, p in cd.parts.items() if p.instance == "eth" and r.startswith("J"))
+    # transmit pair: W5500 TXP, its 49.9 R and the MagJack TD+ on one net (also named for diff-pair rules)
+    assert {(u, "TXP"), (j, "TD+")} <= nets["ETH_TX_P"] and len(nets["ETH_TX_P"]) == 3
+    assert {(u, "RXN"), (j, "RD-")} <= nets["ETH_RX_N"]
+    # reserved pins grounded, PMODE = 111, LEDs sunk by the W5500
+    assert {(u, f"RSVD_{i}") for i in range(1, 7)} <= nets["GND"]
+    assert {(u, "PMODE0"), (u, "PMODE1"), (u, "PMODE2"), (j, "TCT")} <= nets["+3V3"]
+    assert {(u, "LINKLED"), (j, "LEDG_K")} == nets["LED_LINK"]
+
+
+def test_board_net_name_of_block_local_pair():
+    from hardforge.route.quality import board_net
+    assert board_net("/eth/ETH_TX_P") == "eth_ETH_TX_P" and board_net("USB_DP") == "USB_DP"

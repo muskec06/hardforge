@@ -297,7 +297,7 @@ def validate_part(part, sym_root: Optional[Path] = None,
             elif names == {""}:
                 # official pin is unnamed: catalog name is a functional alias (e.g. relay A1/COM)
                 out.append(Finding("info", "PIN_ALIAS",
-                                   f"{key}: pin {p.number} resmi sembolde isimsiz; takma ad '{p.name}'", [key]))
+                                   f"{key}: pin {p.number} unnamed in the official symbol; alias '{p.name}'", [key]))
             elif idx.isdigit() and base in names and sum(
                     _norm_name(g.name) == base for g in sym.pins) > 1:
                 pass        # 'VDD_2' disambiguates a repeated official name 'VDD'
