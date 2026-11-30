@@ -224,6 +224,9 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
         report["svg"] = str(kicad_cli.export_pcb_svg(pcb, out_dir / f"{design.name}.pcb.svg"))
         drc_errors = [v for v in d["violations"] if v["severity"] == "error"]
     if do_route:
+        if routing.get("pcb") and Path(routing["pcb"]).exists():
+            grounds = [n["name"] for n in sp["nets"] if n.get("kind") == "ground"]
+            routing = _finish_open(routing, fab_rules, "GND" if "GND" in grounds or not grounds else grounds[0])
         report["routing"] = routing
         report["route_repairs"] = route_repairs
         rt = routing
@@ -232,6 +235,8 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
                 report["routed_svg"] = str(kicad_cli.export_pcb_svg(
                     Path(rt["pcb"]), out_dir / f"{design.name}.routed.svg",
                     layers="B.Cu,F.Cu,F.SilkS,Edge.Cuts"))
+                if rt.get("open_connections"):
+                    mark_open(Path(report["routed_svg"]), rt["open_connections"])
             except Exception:
                 pass
             from hardforge.route import emc
@@ -356,6 +361,67 @@ def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: 
     return freeroute.route_best(pcb, out, fab_rules, ko, pour_net=pour, widths=widths, pairs=pairs, heat=heat,
                                 critical=critical_nets(cd, sp, fab_rules) if critical_first else None,
                                 escalate=freeroute.ESCALATION if deep else ())
+
+
+def mark_open(svg: Path, opens: list[dict]) -> None:
+    """Draw each open connection on the routed board SVG (board millimetres, as KiCad exports it): a red line
+    between its two ends, a ring on each end and the net name."""
+    parts = ['<g id="hf-open" fill="none" stroke="#e0262b" stroke-width="0.18">']
+    for o in opens:
+        e = o["ends"]
+        if len(e) >= 2:
+            parts.append(f'<line x1="{e[0]["x"]}" y1="{e[0]["y"]}" x2="{e[1]["x"]}" y2="{e[1]["y"]}" '
+                         f'stroke-dasharray="0.6 0.4"/>')
+        for p in e:
+            parts.append(f'<circle cx="{p["x"]}" cy="{p["y"]}" r="0.9"/>')
+        if e:
+            name = o["net"].replace("&", "&amp;").replace("<", "&lt;")
+            parts.append(f'<text x="{e[0]["x"] + 1.1}" y="{e[0]["y"] - 1.1}" fill="#e0262b" stroke="none" '
+                         f'font-size="1.6" font-family="sans-serif">{name}</text>')
+    parts.append("</g>")
+    text = svg.read_text()
+    i = text.rfind("</svg>")
+    if i > 0:
+        svg.write_text(text[:i] + "".join(parts) + text[i:])
+
+
+def _open_list(d: dict) -> list[dict]:
+    """Open connections for the user: net, the two ends and where they are (mm, board coordinates)."""
+    from hardforge.route import freeroute
+    out = []
+    for pair in freeroute._unconnected(d):
+        ends = [{"item": it.get("description", ""), "x": round(it["pos"]["x"], 2), "y": round(it["pos"]["y"], 2)}
+                for it in pair if it.get("pos")]
+        out.append({"net": freeroute._net_of(pair[0]).lstrip("/"), "ends": ends})
+    return out
+
+
+def _finish_open(rt: dict, fab_rules: dict, pour: str) -> dict:
+    """The routing left open connections and no copper error: route what the finish step can (each kept only
+    if KiCad DRC agrees), then list what is still open so the user can close it in KiCad."""
+    from collections import Counter
+
+    from hardforge.route import finish, freeroute
+    pcb = Path(rt["pcb"])
+    if rt.get("unconnected") and not rt.get("errors"):
+        fin = finish.finish(pcb, pcb.with_name(pcb.stem + ".finish.kicad_pcb"), fab_rules, pour_net=pour)
+        rt = {**rt, "finish": {k: fin[k] for k in ("open_before", "open_after", "kept")}}
+        if fin["kept"]:
+            import shutil
+            shutil.copy(pcb.with_name(pcb.stem + ".finish.kicad_pcb"), pcb)
+            d = freeroute._drc(pcb)
+            unc = freeroute._unconnected(d)
+            errors = [v for v in d["violations"] if v["severity"] == "error"]
+            rt.update({"ok": not unc and not errors, "unconnected": len(unc),
+                       "unconnected_nets": dict(Counter(freeroute._net_of(p[0]) for p in unc)),
+                       "violations": dict(Counter(v["type"] for v in d["violations"])), "errors": len(errors),
+                       "problem_points": sorted({(n, round(x, 2), round(y, 2))
+                                                 for n, (x, y) in freeroute._problems(d, pour)}),
+                       "open_connections": _open_list(d)})
+            return rt
+    if rt.get("unconnected"):
+        rt = {**rt, "open_connections": _open_list(freeroute._drc(pcb))}
+    return rt
 
 
 def _emc_text(c: dict) -> str:
