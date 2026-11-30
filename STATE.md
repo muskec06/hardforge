@@ -11,7 +11,7 @@
 - Freerouting geçişleri 8/12 denendi: süre −%22/−%10 ama açıklar arttı → 20'de kaldı.
 - Stüdyo kart işi varsayılan deep. Eşli konnektör hamlesi denendi, yerleşim maliyetini kötüleştirdi → alınmadı.
 - Vekil ölçü (HPWL/RUDY) rotayı öngörmüyor: MCU yön denemesi HPWL −%14 ama rota 3 açık → alınmadı.
-- Sıradaki fikir: IC kenarı başına pin çıkış (escape) talebi / kanal kapasitesi ölçüsü; kabul yalnız rota ölçümüyle.
+- Escape kuralı denendi: ilk rota gateway 8–10→3–4 ama onarım sonrası aynı (2–3), süre uzun → alınmadı (wip/escape).
 0. Not: datalogger deep=True ile 0 açık (temiz, 12 dk). Gateway deep ile 3 açık, 27 dk.
 1. Kalan tek açıklar: datalogger AI2, gateway NRST (4-20 mA / NRST rota yolu).
 2. Izgara rota kontrolü (route/grid.py) ve yerleşim motoru 4 katmanı bilmiyor (kötümser).
