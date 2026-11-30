@@ -1,0 +1,26 @@
+name: ntc_input
+title: "NTC thermistor input (10k divider + RC filter, 2-pin connector)"
+description: >
+  Off-board 10 kΩ NTC probe (B ≈ 3435–3950 K) on a 2-pin JST-XH connector, read as a divider: R_REF from VREF to the
+  sense node, the NTC from the sense node to GND. At 25 °C the node sits at VREF/2 and rises as the probe cools. A 1k
+  series resistor + 100 nF to the ADC pin (τ 0.1 ms) limit ESD and noise picked up by the probe cable. Feed VREF from
+  the ADC's own reference rail so supply drift cancels (ratiometric); a 0.1 % reference resistor sets the accuracy.
+params:
+  r_ref: {default: 10k, doc: "reference resistor, equal to the NTC's R25"}
+ports:
+  VREF: power_in
+  GND: ground
+  AIN: signal
+parts:
+  J: {part: Conn_01x02}
+  R_REF: {part: R, value: "{r_ref}"}
+  R_S: {part: R, value: 1k}
+  C_F: {part: C, value: 100nF}
+nets:
+  VREF: [R_REF.1]
+  SENSE: [R_REF.2, J.Pin_1, R_S.1]
+  GND: [J.Pin_2, C_F.2]
+  AIN: [R_S.2, C_F.1]
+placement:
+  - {rule: edge, part: J, prefer: any}
+  - {rule: near, part: C_F, to: R_S.2, max_mm: 3}

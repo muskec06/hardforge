@@ -1,0 +1,31 @@
+name: spi_flash_w25q128
+title: "W25Q128JV 128 Mbit SPI NOR flash"
+description: >
+  Winbond W25Q128JV (16 MB) on standard SPI (DI/DO): data logging, firmware images, assets. 2.7–3.6 V. 100 nF on VCC
+  next to pin 8. /CS is pulled up with 10k so the flash stays deselected while the MCU boots; /WP and /HOLD are pulled
+  up with 10k (no write protection, no hold). For quad SPI, wire /WP (IO2) and /HOLD (IO3) to the MCU instead.
+ports:
+  VCC: power_in
+  GND: ground
+  CS: signal
+  SCK: signal
+  MOSI: signal
+  MISO: signal
+parts:
+  U: {part: W25Q128JVS}
+  C_DEC: {part: C, value: 100nF}
+  R_CS: {part: R, value: 10k}
+  R_WP: {part: R, value: 10k}
+  R_HOLD: {part: R, value: 10k}
+nets:
+  VCC: [U.VCC, C_DEC.1, R_CS.1, R_WP.1, R_HOLD.1]
+  GND: [U.GND, C_DEC.2]
+  CS: [U.nCS, R_CS.2]
+  SCK: [U.CLK]
+  MOSI: [U.DI/IO_0]
+  MISO: [U.DO/IO_1]
+  WP: [U.nWP/IO_2, R_WP.2]
+  HOLD: [U.nHOLD/nRESET/IO_3, R_HOLD.2]
+placement:
+  - {rule: near, part: C_DEC, to: U.VCC, max_mm: 2}
+  - {rule: near, part: R_CS, to: U.nCS, max_mm: 5}

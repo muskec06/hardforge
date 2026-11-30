@@ -1,0 +1,23 @@
+name: button_input
+title: "Push button input (pull-up, RC debounce, active low)"
+description: >
+  SMD tact switch to GND, 10k pull-up to VCC, then 1k in series and 100 nF to GND at the MCU pin: OUT reads 0 while
+  pressed. The RC settles in ~0.1 ms when pressed and ~1 ms when released, which hides contact bounce from a
+  Schmitt-trigger GPIO input; the 1k also limits ESD current into the pin. Placed where a finger can reach it.
+ports:
+  VCC: power_in
+  GND: ground
+  OUT: signal
+parts:
+  SW: {part: SW_Push_TL3342}
+  R_PU: {part: R, value: 10k}
+  R_S: {part: R, value: 1k}
+  C_F: {part: C, value: 100nF}
+nets:
+  VCC: [R_PU.1]
+  KEY: [R_PU.2, SW.1, R_S.1]
+  GND: [SW.2, C_F.2]
+  OUT: [R_S.2, C_F.1]
+placement:
+  - {rule: ui, parts: [SW]}
+  - {rule: near, part: C_F, to: R_S.2, max_mm: 3}

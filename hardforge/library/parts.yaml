@@ -62,7 +62,7 @@ AMS1117-3.3:
   footprint: Package_TO_SOT_SMD:SOT-223-3_TabPin2
   prefix: U
   mpn: AMS1117-3.3
-  description: 1A LDO, 3.3V sabit çıkış, Vin max 15V
+  description: "1 A LDO, fixed 3.3 V output, Vin max 15 V"
   pins: ["1 GND power_in", "2 VO power_out", "3 VI power_in"]
 
 AMS1117-5.0:
@@ -77,7 +77,7 @@ TMP102:
   footprint: Package_TO_SOT_SMD:SOT-563
   prefix: U
   mpn: TMP102AIDRLR
-  description: Dijital sıcaklık sensörü, I2C, ±0.5°C, 1.4–3.6V
+  description: "Digital temperature sensor, I2C, ±0.5 °C, 1.4–3.6 V"
   pins: ["1 SCL input", "2 GND power_in", "3 ALERT open_collector", "4 ADD0 input", "5 V+ power_in", "6 SDA bidirectional"]
 
 MMBT3904:
@@ -92,7 +92,7 @@ SRD-05VDC-SL-C:
   footprint: Relay_THT:Relay_SPDT_SANYOU_SRD_Series_Form_C
   prefix: K
   mpn: SRD-05VDC-SL-C
-  description: 5V bobin, 10A SPDT röle
+  description: "5 V coil, 10 A SPDT relay"
   pins: ["1 A1 passive", "2 A2 passive", "3 COM passive", "4 NO passive", "5 NC passive"]
 
 1N4148W:
@@ -125,7 +125,7 @@ C_1206:
   symbol: Device:C
   footprint: Capacitor_SMD:C_1206_3216Metric
   prefix: C
-  description: 1206 kondansatör (yüksek gerilim / büyük değer)
+  description: "1206 capacitor (high voltage / large value)"
   pins: ["1 ~ passive", "2 ~ passive"]
 
 LED:
@@ -150,7 +150,7 @@ Screw_Terminal_01x03:
   symbol: Connector:Screw_Terminal_01x03
   footprint: TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal
   prefix: J
-  description: 3 pinli vidalı klemens, 5.08 mm, 250V/13.5A
+  description: "3-pin screw terminal, 5.08 mm, 250 V/13.5 A"
   pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive"]
 
 # ---- BM1 parçaları (pin tabloları `hardforge libpins` ile resmi KiCad 9 sembolünden üretildi) ----
@@ -160,7 +160,7 @@ ESP32-S3-WROOM-1:
   prefix: U
   mpn: ESP32-S3-WROOM-1-N8
   height_mm: 3.1          # datasheet: 18 × 25.5 × 3.1 mm (shield can)
-  description: Wi-Fi/BLE MCU modülü, 8MB flash, PCB anten (anten bölgesi keep-out ister)
+  description: "Wi-Fi/BLE MCU module, 8 MB flash, PCB antenna (needs an antenna keep-out)"
   pins: ["1 GND power_in", "2 3V3 power_in", "3 EN input", "4 IO4 bidirectional", "5 IO5 bidirectional", "6 IO6 bidirectional", "7 IO7 bidirectional", "8 IO15 bidirectional", "9 IO16 bidirectional", "10 IO17 bidirectional", "11 IO18 bidirectional", "12 IO8 bidirectional", "13 USB_D- bidirectional", "14 USB_D+ bidirectional", "15 IO3 bidirectional", "16 IO46 bidirectional", "17 IO9 bidirectional", "18 IO10 bidirectional", "19 IO11 bidirectional", "20 IO12 bidirectional", "21 IO13 bidirectional", "22 IO14 bidirectional", "23 IO21 bidirectional", "24 IO47 bidirectional", "25 IO48 bidirectional", "26 IO45 bidirectional", "27 IO0 bidirectional", "28 IO35 bidirectional", "29 IO36 bidirectional", "30 IO37 bidirectional", "31 IO38 bidirectional", "32 IO39 bidirectional", "33 IO40 bidirectional", "34 IO41 bidirectional", "35 IO42 bidirectional", "36 RXD0 bidirectional", "37 TXD0 bidirectional", "38 IO2 bidirectional", "39 IO1 bidirectional", "40 GND passive", "41 GND passive"]
 
 CP2104:
@@ -168,7 +168,7 @@ CP2104:
   footprint: "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm"
   prefix: U
   mpn: CP2104-F03-GMR
-  description: USB–UART köprüsü, dahili 3.3V regülatör
+  description: "USB–UART bridge, internal 3.3 V regulator"
   pins: ["1 nRI input", "2 GND power_in", "3 D+ bidirectional", "4 D- bidirectional", "5 VIO power_in", "6 VDD power_in", "7 REGIN power_in", "8 VBUS input", "9 nRST bidirectional", "10 NC no_connect", "11 GPIO.3 bidirectional", "12 RS485/GPIO.2 bidirectional", "13 RXT/GPIO.1 bidirectional", "14 TXT/GPIO.0 bidirectional", "15 nSUSPEND output", "16 VPP passive", "17 SUSPEND output", "18 nCTS input", "19 nRTS output", "20 RXD input", "21 TXD output", "22 nDSR input", "23 nDTR output", "24 nDCD input", "25 GND passive"]
 
 LMR36510:
@@ -176,7 +176,7 @@ LMR36510:
   footprint: "Package_SO:Texas_HTSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias"
   prefix: U
   mpn: LMR36510ADDAR
-  description: Senkron buck, 4.2–65V giriş, 1A, ayarlanabilir çıkış
+  description: "Synchronous buck, 4.2–65 V input, 1 A, adjustable output"
   pins: ["1 PGND power_in", "2 VIN power_in", "3 EN input", "4 PG open_collector", "5 FB input", "6 VCC power_out", "7 BOOT input", "8 SW output", "9 PAD power_in"]
 
 SN65HVD230:
@@ -184,7 +184,7 @@ SN65HVD230:
   footprint: "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
   prefix: U
   mpn: SN65HVD230DR
-  description: 3.3V CAN transceiver
+  description: "3.3 V CAN transceiver"
   pins: ["1 D input", "2 GND power_in", "3 VCC power_in", "4 R output", "5 Vref output", "6 CANL bidirectional", "7 CANH bidirectional", "8 Rs input"]
 
 NUP2105L:
@@ -192,7 +192,7 @@ NUP2105L:
   footprint: "Package_TO_SOT_SMD:SOT-23"
   prefix: D
   mpn: NUP2105LT1G
-  description: CAN hattı çift TVS/ESD koruma
+  description: "Dual TVS/ESD protection for a CAN bus"
   pins: ["1 K passive", "2 K passive", "3 A passive"]
 
 USB_C_16P:
@@ -200,7 +200,7 @@ USB_C_16P:
   footprint: "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
   prefix: J
   mpn: TYPE-C-31-M-12
-  description: USB 2.0 Type-C dişi, 16 pin, SMD
+  description: "USB 2.0 Type-C receptacle, 16 pins, SMD"
   pins: ["A1 GND passive", "A12 GND passive", "A4 VBUS passive", "A5 CC1 bidirectional", "A6 D+ bidirectional", "A7 D- bidirectional", "A8 SBU1 bidirectional", "A9 VBUS passive", "B1 GND passive", "B12 GND passive", "B4 VBUS passive", "B5 CC2 bidirectional", "B6 D+ bidirectional", "B7 D- bidirectional", "B8 SBU2 bidirectional", "B9 VBUS passive", "S1 SHIELD passive"]
 
 USBLC6-2SC6:
@@ -208,7 +208,7 @@ USBLC6-2SC6:
   footprint: "Package_TO_SOT_SMD:SOT-23-6"
   prefix: D
   mpn: USBLC6-2SC6
-  description: USB D+/D- ESD koruma
+  description: "USB D+/D- ESD protection"
   pins: ["1 I/O1 passive", "2 GND passive", "3 I/O2 passive", "4 I/O2 passive", "5 VBUS passive", "6 I/O1 passive"]
 
 SS110:
@@ -216,7 +216,7 @@ SS110:
   footprint: "Diode_SMD:D_SMA"
   prefix: D
   mpn: SS110
-  description: 1A 100V Schottky, ters polarite koruma
+  description: "1 A 100 V Schottky, reverse-polarity protection"
   pins: ["1 K passive", "2 A passive"]
 
 SMAJ24A:
@@ -224,14 +224,14 @@ SMAJ24A:
   footprint: "Diode_SMD:D_SMA"
   prefix: D
   mpn: SMAJ24A
-  description: 24V tek yönlü TVS, 400W (araç girişi)
+  description: "24 V unidirectional TVS, 400 W (vehicle input)"
   pins: ["1 A1 passive", "2 A2 passive"]
 
 Fuse_1206:
   symbol: Device:Fuse
   footprint: "Fuse:Fuse_1206_3216Metric"
   prefix: F
-  description: SMD sigorta 1206 (değer bloktan)
+  description: "SMD fuse 1206 (value from the block)"
   pins: ["1 ~ passive", "2 ~ passive"]
 
 L_SRN6045:
@@ -239,35 +239,35 @@ L_SRN6045:
   footprint: "Inductor_SMD:L_Bourns_SRN6045TA"
   prefix: L
   height_mm: 4.5          # SRN6045: 6.0 × 6.0 × 4.5 mm
-  description: Güç bobini 6x6 mm (değer bloktan)
+  description: "Power inductor 6×6 mm (value from the block)"
   pins: ["1 1 passive", "2 2 passive"]
 
 SW_Push_TL3342:
   symbol: Switch:SW_Push
   footprint: "Button_Switch_SMD:SW_SPST_TL3342"
   prefix: SW
-  description: SMD tact buton (BOOT/EN)
+  description: "SMD tact switch (BOOT/EN)"
   pins: ["1 1 passive", "2 2 passive"]
 
 Screw_Terminal_01x05_3.5:
   symbol: Connector:Screw_Terminal_01x05
   footprint: "TerminalBlock_Phoenix:TerminalBlock_Phoenix_PT-1,5-5-3.5-H_1x05_P3.50mm_Horizontal"
   prefix: J
-  description: 5 pin vidalı klemens, 3.5 mm
+  description: "5-pin screw terminal, 3.5 mm"
   pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive", "4 Pin_4 passive", "5 Pin_5 passive"]
 
 SolderJumper_2_Open:
   symbol: Jumper:SolderJumper_2_Open
   footprint: "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"
   prefix: JP
-  description: Lehim köprüsü (CAN 120Ω sonlandırma seçimi)
+  description: "Solder jumper (selects the CAN 120 Ω termination)"
   pins: ["1 A passive", "2 B passive"]
 
 MountingHole_M3:
   symbol: Mechanical:MountingHole
   footprint: MountingHole:MountingHole_3.2mm_M3
   prefix: H
-  description: M3 montaj deliği (NPTH 3.2 mm, bakırsız)
+  description: "M3 mounting hole (NPTH 3.2 mm, no copper)"
   pins: []
 
 Crystal_3225:
@@ -283,7 +283,7 @@ AP6320x-3.3:
   footprint: Package_TO_SOT_SMD:TSOT-23-6
   prefix: U
   mpn: AP63203WU-7
-  description: Senkron buck, 3.8–32 V giriş, 2 A, sabit 3.3 V, 1.1 MHz
+  description: "Synchronous buck, 3.8–32 V input, 2 A, fixed 3.3 V, 1.1 MHz"
   pins: ["1 FB input", "2 EN input", "3 IN power_in", "4 GND power_in", "5 SW output", "6 BST passive"]
 
 AP6320x-5.0:
@@ -291,7 +291,7 @@ AP6320x-5.0:
   footprint: Package_TO_SOT_SMD:TSOT-23-6
   prefix: U
   mpn: AP63205WU-7
-  description: Senkron buck, 3.8–32 V giriş, 2 A, sabit 5.0 V, 1.1 MHz
+  description: "Synchronous buck, 3.8–32 V input, 2 A, fixed 5.0 V, 1.1 MHz"
   pins: ["1 FB input", "2 EN input", "3 IN power_in", "4 GND power_in", "5 SW output", "6 BST passive"]
 
 AP2112K-3.3:
@@ -299,7 +299,7 @@ AP2112K-3.3:
   footprint: Package_TO_SOT_SMD:SOT-23-5
   prefix: U
   mpn: AP2112K-3.3TRG1
-  description: 600 mA düşük kayıplı LDO, 3.3 V, Vin ≤ 6 V
+  description: "600 mA low-dropout LDO, 3.3 V, Vin ≤ 6 V"
   pins: ["1 VIN power_in", "2 GND power_in", "3 EN input", "4 NC no_connect", "5 VOUT power_out"]
 
 THVD1450D:
@@ -315,7 +315,7 @@ SM712:
   footprint: Package_TO_SOT_SMD:SOT-23
   prefix: D
   mpn: SM712.TCT
-  description: RS-485 asimetrik TVS (−7/+12 V)
+  description: "Asymmetric RS-485 TVS (−7/+12 V)"
   pins: ["1 A1 passive", "2 A2 passive", "3 common input"]
 
 TCAN332:
@@ -339,7 +339,7 @@ BME280:
   footprint: Package_LGA:Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering
   prefix: U
   mpn: BME280
-  description: Sıcaklık, nem, basınç sensörü, I2C/SPI, 1.71–3.6 V
+  description: "Temperature, humidity, pressure sensor, I2C/SPI, 1.71–3.6 V"
   pins: ["1 GND power_in", "2 CSB input", "3 SDI bidirectional", "4 SCK input", "5 SDO bidirectional", "6 VDDIO power_in", "7 GND power_in", "8 VDD power_in"]
 
 INA219AxD:
@@ -347,14 +347,14 @@ INA219AxD:
   footprint: Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
   prefix: U
   mpn: INA219AIDR
-  description: Akım/gerilim/güç monitörü, I2C, 26 V ortak mod
+  description: "Current/voltage/power monitor, I2C, 26 V common mode"
   pins: ["1 A1 input", "2 A0 input", "3 SDA bidirectional", "4 SCL input", "5 VS power_in", "6 GND power_in", "7 IN- input", "8 IN+ input"]
 
 R_Shunt_2512:
   symbol: Device:R
   footprint: Resistor_SMD:R_2512_6332Metric
   prefix: R
-  description: Akım ölçüm şöntü 2512, 1 W (değer bloktan)
+  description: "Current-sense shunt 2512, 1 W (value from the block)"
   pins: ["1 ~ passive", "2 ~ passive"]
 
 AO3400A:
@@ -362,7 +362,7 @@ AO3400A:
   footprint: Package_TO_SOT_SMD:SOT-23
   prefix: Q
   mpn: AO3400A
-  description: N-kanal MOSFET 30 V, 5.7 A, mantık seviyesi kapı
+  description: "N-channel MOSFET 30 V, 5.7 A, logic-level gate"
   pins: ["1 G input", "2 S passive", "3 D passive"]
 
 PC817:
@@ -370,7 +370,7 @@ PC817:
   footprint: Package_DIP:SMDIP-4_W7.62mm
   prefix: U
   mpn: PC817X2NSZ9F
-  description: Optokuplör, 5 kV izolasyon, CTR ≥ %50
+  description: "Optocoupler, 5 kV isolation, CTR ≥ 50 %"
   pins: ["1 ~ passive", "2 ~ passive", "3 ~ passive", "4 ~ passive"]
 
 CH340C:
@@ -378,14 +378,14 @@ CH340C:
   footprint: Package_SO:SOIC-16_3.9x9.9mm_P1.27mm
   prefix: U
   mpn: CH340C
-  description: USB–UART köprüsü, dahili osilatör (kristalsiz)
+  description: "USB–UART bridge, internal oscillator (crystal-less)"
   pins: ["1 GND power_in", "2 TXD output", "3 RXD input", "4 V3 power_out", "5 UD+ bidirectional", "6 UD- bidirectional", "7 NC no_connect", "8 NC no_connect", "9 nCTS input", "10 nDSR input", "11 nRI input", "12 nDCD input", "13 nDTR output", "14 nRTS output", "15 R232 input", "16 VCC power_in"]
 
 R_1206:
   symbol: Device:R
   footprint: Resistor_SMD:R_1206_3216Metric
   prefix: R
-  description: 1206 direnç, 1/4 W (yüksek gerilim girişleri)
+  description: "1206 resistor, 1/4 W (high-voltage inputs)"
   pins: ["1 ~ passive", "2 ~ passive"]
 
 Conn_01x04:
@@ -399,7 +399,7 @@ RP2040:
   footprint: Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm
   prefix: U
   mpn: RP2040
-  description: Çift çekirdek Cortex-M0+ 133 MHz, 264 KB SRAM, harici QSPI flash, USB 1.1, PIO
+  description: "Dual-core Cortex-M0+ 133 MHz, 264 KB SRAM, external QSPI flash, USB 1.1, PIO"
   pins: ["1 IOVDD power_in", "2 GPIO0 bidirectional", "3 GPIO1 bidirectional", "4 GPIO2 bidirectional", "5 GPIO3 bidirectional", "6 GPIO4 bidirectional", "7 GPIO5 bidirectional", "8 GPIO6 bidirectional", "9 GPIO7 bidirectional", "10 IOVDD passive", "11 GPIO8 bidirectional", "12 GPIO9 bidirectional", "13 GPIO10 bidirectional", "14 GPIO11 bidirectional", "15 GPIO12 bidirectional", "16 GPIO13 bidirectional", "17 GPIO14 bidirectional", "18 GPIO15 bidirectional", "19 TESTEN input", "20 XIN input", "21 XOUT output", "22 IOVDD passive", "23 DVDD power_in", "24 SWCLK input", "25 SWDIO bidirectional", "26 RUN input", "27 GPIO16 bidirectional", "28 GPIO17 bidirectional", "29 GPIO18 bidirectional", "30 GPIO19 bidirectional", "31 GPIO20 bidirectional", "32 GPIO21 bidirectional", "33 IOVDD passive", "34 GPIO22 bidirectional", "35 GPIO23 bidirectional", "36 GPIO24 bidirectional", "37 GPIO25 bidirectional", "38 GPIO26/ADC0 bidirectional", "39 GPIO27/ADC1 bidirectional", "40 GPIO28/ADC2 bidirectional", "41 GPIO29/ADC3 bidirectional", "42 IOVDD passive", "43 ADC_AVDD power_in", "44 VREG_VIN power_in", "45 VREG_VOUT power_out", "46 USB_DM bidirectional", "47 USB_DP bidirectional", "48 USB_VDD power_in", "49 IOVDD passive", "50 DVDD passive", "51 QSPI_SD3 bidirectional", "52 QSPI_SCLK output", "53 QSPI_SD0 bidirectional", "54 QSPI_SD2 bidirectional", "55 QSPI_SD1 bidirectional", "56 nQSPI_SS output", "57 GND power_in"]
 
 W25Q128JVS:
@@ -415,7 +415,7 @@ STM32G431CBUx:
   footprint: Package_DFN_QFN:QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm
   prefix: U
   mpn: STM32G431CBU6
-  description: Cortex-M4F 170 MHz, 128 KB flash, FDCAN, USB FS, 12-bit ADC, op-amp, karşılaştırıcı
+  description: "Cortex-M4F 170 MHz, 128 KB flash, FDCAN, USB FS, 12-bit ADC, op-amp, comparator"
   pins: ["1 VBAT power_in", "2 PC13 bidirectional", "3 PC14 bidirectional", "4 PC15 bidirectional", "5 PF0 bidirectional", "6 PF1 bidirectional", "7 PG10 bidirectional", "8 PA0 bidirectional", "9 PA1 bidirectional", "10 PA2 bidirectional", "11 PA3 bidirectional", "12 PA4 bidirectional", "13 PA5 bidirectional", "14 PA6 bidirectional", "15 PA7 bidirectional", "16 PC4 bidirectional", "17 PB0 bidirectional", "18 PB1 bidirectional", "19 PB2 bidirectional", "20 VREF+ input", "21 VDDA power_in", "22 PB10 bidirectional", "23 VDD power_in", "24 PB11 bidirectional", "25 PB12 bidirectional", "26 PB13 bidirectional", "27 PB14 bidirectional", "28 PB15 bidirectional", "29 PC6 bidirectional", "30 PA8 bidirectional", "31 PA9 bidirectional", "32 PA10 bidirectional", "33 PA11 bidirectional", "34 PA12 bidirectional", "35 VDD power_in", "36 PA13 bidirectional", "37 PA14 bidirectional", "38 PA15 bidirectional", "39 PC10 bidirectional", "40 PC11 bidirectional", "41 PB3 bidirectional", "42 PB4 bidirectional", "43 PB5 bidirectional", "44 PB6 bidirectional", "45 PB7 bidirectional", "46 PB8 bidirectional", "47 PB9 bidirectional", "48 VDD power_in", "49 VSS power_in"]
 
 SMAJ33A:
@@ -423,28 +423,28 @@ SMAJ33A:
   footprint: "Diode_SMD:D_SMA"
   prefix: D
   mpn: SMAJ33A
-  description: 33V tek yönlü TVS, 400W (24 V endüstriyel giriş)
+  description: "33 V unidirectional TVS, 400 W (24 V industrial input)"
   pins: ["1 A1 passive", "2 A2 passive"]
 
 C_0402:
   symbol: Device:C
   footprint: Capacitor_SMD:C_0402_1005Metric
   prefix: C
-  description: 0402 kondansatör (ince aralıklı QFN dekuplajı)
+  description: "0402 capacitor (fine-pitch QFN decoupling)"
   pins: ["1 ~ passive", "2 ~ passive"]
 
 R_0402:
   symbol: Device:R
   footprint: Resistor_SMD:R_0402_1005Metric
   prefix: R
-  description: 0402 direnç
+  description: "0402 resistor"
   pins: ["1 ~ passive", "2 ~ passive"]
 
 Screw_Terminal_01x03_3.5:
   symbol: Connector:Screw_Terminal_01x03
   footprint: "TerminalBlock_Phoenix:TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal"
   prefix: J
-  description: 3 pin vidalı klemens, 3.5 mm (düşük gerilim saha bağlantısı)
+  description: "3-pin screw terminal, 3.5 mm (low-voltage field wiring)"
   pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive"]
 
 # ---- Faz C dalga 2 ----
@@ -453,7 +453,7 @@ SHT31-DIS:
   footprint: Sensor_Humidity:Sensirion_DFN-8-1EP_2.5x2.5mm_P0.5mm_EP1.1x1.7mm
   prefix: U
   mpn: SHT31-DIS-B2.5KS
-  description: Nem ±2 %RH / sıcaklık ±0.2 °C, I2C, 2.15–5.5 V
+  description: "Humidity ±2 %RH / temperature ±0.2 °C, I2C, 2.15–5.5 V"
   pins: ["1 SDA bidirectional", "2 ADDR input", "3 ALERT output", "4 SCL input", "5 VDD power_in", "6 nRESET input", "7 R passive", "8 VSS power_in", "9 VSS passive"]
 
 ADS1115IDGS:
@@ -461,7 +461,7 @@ ADS1115IDGS:
   footprint: Package_SO:TSSOP-10_3x3mm_P0.5mm
   prefix: U
   mpn: ADS1115IDGSR
-  description: 16 bit 4 kanallı ΔΣ ADC, PGA, I2C, 2–5.5 V
+  description: "16-bit 4-channel ΔΣ ADC, PGA, I2C, 2–5.5 V"
   pins: ["1 ADDR input", "2 ALERT/RDY output", "3 GND power_in", "4 AIN0 input", "5 AIN1 input", "6 AIN2 input", "7 AIN3 input", "8 VDD power_in", "9 SDA bidirectional", "10 SCL input"]
 
 MCP73831-2-OT:
@@ -469,7 +469,7 @@ MCP73831-2-OT:
   footprint: Package_TO_SOT_SMD:SOT-23-5
   prefix: U
   mpn: MCP73831T-2ACI/OT
-  description: Tek hücre Li-ion/Li-Po doğrusal şarj, 4.2 V, ≤ 500 mA
+  description: "Single-cell Li-ion/Li-Po linear charger, 4.2 V, ≤ 500 mA"
   pins: ["1 STAT bidirectional", "2 V_SS power_in", "3 V_BAT power_out", "4 V_DD power_in", "5 PROG input"]
 
 DRV8871DDA:
@@ -477,7 +477,7 @@ DRV8871DDA:
   footprint: Package_SO:Texas_HTSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias
   prefix: U
   mpn: DRV8871DDAR
-  description: Fırçalı DC motor H-köprüsü, 6.5–45 V, 3.6 A tepe, akım sınırı
+  description: "Brushed DC motor H-bridge, 6.5–45 V, 3.6 A peak, current limit"
   pins: ["1 GND power_in", "2 IN2 input", "3 IN1 input", "4 ILIM passive", "5 VM power_in", "6 OUT1 output", "7 GND passive", "8 OUT2 output", "9 GND passive"]
 
 LIS3DH:
@@ -485,7 +485,7 @@ LIS3DH:
   footprint: Package_LGA:LGA-16_3x3mm_P0.5mm_LayoutBorder3x5y
   prefix: U
   mpn: LIS3DHTR
-  description: 3 eksen ivmeölçer ±2/4/8/16 g, I2C/SPI, 1.71–3.6 V
+  description: "3-axis accelerometer ±2/4/8/16 g, I2C/SPI, 1.71–3.6 V"
   pins: ["1 VDD_IO power_in", "2 NC no_connect", "3 NC no_connect", "4 SPC input", "5 GND power_in", "6 SDI input", "7 SDO output", "8 CS input", "9 INT2 output", "10 GND passive", "11 INT1 output", "12 GND passive", "13 ADC3 input", "14 VDD power_in", "15 ADC2 input", "16 ADC1 input"]
 
 TXS0102DCU:
@@ -493,7 +493,7 @@ TXS0102DCU:
   footprint: Package_SO:VSSOP-8_2.3x2mm_P0.5mm
   prefix: U
   mpn: TXS0102DCUR
-  description: 2 bit çift yönlü seviye dönüştürücü (I2C/açık-drenaj uyumlu), VCCA ≤ VCCB
+  description: "2-bit bidirectional level shifter (I2C/open-drain compatible), VCCA ≤ VCCB"
   pins: ["1 B2 bidirectional", "2 GND power_in", "3 VCCA power_in", "4 A2 bidirectional", "5 A1 bidirectional", "6 OE input", "7 VCCB power_in", "8 B1 bidirectional"]
 
 ESP32-C3-WROOM-02:
@@ -501,14 +501,14 @@ ESP32-C3-WROOM-02:
   footprint: RF_Module:ESP32-C3-WROOM-02
   prefix: U
   mpn: ESP32-C3-WROOM-02-N4
-  description: RISC-V Wi-Fi/BLE 5 modülü, 4 MB flash, PCB anten, dahili USB-JTAG (IO18/IO19)
+  description: "RISC-V Wi-Fi/BLE 5 module, 4 MB flash, PCB antenna, built-in USB-JTAG (IO18/IO19)"
   pins: ["1 3V3 power_in", "2 EN input", "3 IO4 bidirectional", "4 IO5 bidirectional", "5 IO6 bidirectional", "6 IO7 bidirectional", "7 IO8 bidirectional", "8 IO9 bidirectional", "9 GND power_in", "10 IO10 bidirectional", "11 IO20/RXD bidirectional", "12 IO21/TXD bidirectional", "13 IO18 bidirectional", "14 IO19 bidirectional", "15 IO3 bidirectional", "16 IO2 bidirectional", "17 IO1 bidirectional", "18 IO0 bidirectional", "19 GND passive"]
 
 C_Elec_8x10:
   symbol: Device:C_Polarized
   footprint: Capacitor_SMD:CP_Elec_8x10
   prefix: C
-  description: SMD alüminyum elektrolitik 8×10 mm (motor/bulk; değer bloktan)
+  description: "SMD aluminium electrolytic 8×10 mm (motor/bulk; value from the block)"
   pins: ["1 ~ passive", "2 ~ passive"]
 
 MAX3232E:
@@ -516,7 +516,7 @@ MAX3232E:
   footprint: Package_SO:SOIC-16_3.9x9.9mm_P1.27mm
   prefix: U
   mpn: MAX3232ECSE+
-  description: RS-232 sürücü/alıcı 2+2 kanal, 3.0–5.5 V, şarj pompası 4× 100 nF, ±15 kV ESD
+  description: "RS-232 driver/receiver 2+2 channels, 3.0–5.5 V, charge pump 4× 100 nF, ±15 kV ESD"
   pins: ["1 C1+ passive", "2 VS+ power_out", "3 C1- passive", "4 C2+ passive", "5 C2- passive", "6 VS- power_out", "7 T2OUT output", "8 R2IN input", "9 R2OUT output", "10 T2IN input", "11 T1IN input", "12 R1OUT output", "13 R1IN input", "14 T1OUT output", "15 GND power_in", "16 VCC power_in"]
 
 DS3231MZ:
@@ -524,7 +524,7 @@ DS3231MZ:
   footprint: Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
   prefix: U
   mpn: DS3231MZ+TRL
-  description: I2C gerçek zaman saati, dahili MEMS rezonatör ±5 ppm (−45…+85 °C), pil yedekli, 0x68
+  description: "I2C real-time clock, internal MEMS resonator ±5 ppm (−45…+85 °C), battery backed, 0x68"
   pins: ["1 32KHZ open_collector", "2 VCC power_in", "3 nINT/SQW open_collector", "4 nRST bidirectional", "5 GND power_in", "6 VBAT power_in", "7 SDA bidirectional", "8 SCL input"]
 
 CR2032_Holder:
@@ -532,7 +532,7 @@ CR2032_Holder:
   footprint: Battery:BatteryHolder_Keystone_3034_1x20mm
   prefix: BT
   mpn: "3034"
-  description: CR2032 SMD pil yuvası (Keystone 3034)
+  description: "CR2032 SMD battery holder (Keystone 3034)"
   pins: ["1 + passive", "2 - passive"]
 
 ACS722LLCTR-05AB:
@@ -540,5 +540,5 @@ ACS722LLCTR-05AB:
   footprint: Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
   prefix: U
   mpn: ACS722LLCTR-05AB-T
-  description: Hall akım sensörü ±5 A, 3.3 V, 264 mV/A, sıfır = VCC/2, 0.65 mΩ yol, işlevsel yalıtım
+  description: "Hall current sensor ±5 A, 3.3 V, 264 mV/A, zero = VCC/2, 0.65 mΩ path, functional isolation"
   pins: ["1 IP+ passive", "2 IP+ passive", "3 IP- passive", "4 IP- passive", "5 GND power_in", "6 BW_SEL input", "7 VIOUT output", "8 VCC power_in"]

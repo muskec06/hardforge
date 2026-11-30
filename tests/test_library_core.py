@@ -99,3 +99,30 @@ def test_wave3_blocks_pass_the_gate(name):
     from hardforge.agent.blockcheck import check_block
     r = check_block((EXAMPLES.parent / "blocks" / f"{name}.yaml").read_text(), erc=False)
     assert r["ok"] and r["warnings"] == 0, [c for c in r["checks"] if not c["ok"]]
+
+
+WAVE4 = """
+name: wave4
+blocks:
+  pwr_in: {block: conn_power_2pin, ports: {VIN: +5V, GND: GND}}
+  ldo:    {block: ldo_ap2112k, ports: {VIN: +5V, VOUT: +3V3, GND: GND}}
+  mcu:    {block: stm32g431_min, ports: {VDD: +3V3, GND: GND}}
+  flash:  {block: spi_flash_w25q128, ports: {VCC: +3V3, GND: GND}}
+  ntc:    {block: ntc_input, ports: {VREF: +3V3, GND: GND}}
+  key:    {block: button_input, ports: {VCC: +3V3, GND: GND}}
+connections:
+  F_CS:   [mcu.PA4, flash.CS]
+  F_SCK:  [mcu.@SPI1_SCK, flash.SCK]
+  F_MOSI: [mcu.@SPI1_MOSI, flash.MOSI]
+  F_MISO: [mcu.@SPI1_MISO, flash.MISO]
+  T_IN:   [mcu.@ADC12_IN1, ntc.AIN]
+  KEY:    [mcu.PB0, key.OUT]
+"""
+
+
+def test_wave4_blocks_wire_to_an_mcu(tmp_path):
+    p = tmp_path / "w4.design.yaml"
+    p.write_text(WAVE4)
+    cd = compile_design(p)
+    assert cd.ok, [i.message for i in cd.issues if i.severity == "error"]
+    assert cd.pin_assignments["mcu.@SPI1_SCK"] == "PA5"

@@ -11,7 +11,7 @@ Kurulum (konteyner geçici; her yeni oturumda):
 Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
   docker/ca/*.crt commit etme; YAML'ı yamlio ile oku (NO/NC tuzağı).
 Durum özeti:
-  - Kütüphane 43 blok (Faz C dalga 1–3 + tvs_local), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
+  - Kütüphane 46 blok (Faz C dalga 1–3 + tvs_local + dalga 4), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
   - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
     (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
   - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.
@@ -351,3 +351,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Kalite panosu: /quality (Stüdyo başlığında "Quality"), /api/quality (hesaplı modda kullanıcının işleri, yerelde
   hepsi): iş/bitmiş/başarısız, temiz kart oranı, kart başına açık, DRC hatalı kart, EMC ve inceleme geçme oranı,
   medyan süre, son 25 iş (tasarım adıyla) + bench temel ölçümü (evals/ varsa). hardforge/service/quality.py.
+- Kütüphane dalga 4 (46 blok, elle küratörlü, mevcut katalog parçaları): spi_flash_w25q128 (SPI NOR, /CS-/WP-/HOLD
+  10k çekme), ntc_input (10k NTC bölücü, 1k + 100 nF, JST-XH), button_input (10k çekme, 1k + 100 nF debounce, ui kuralı).
+  Testte STM32G431'e SPI1/ADC/GPIO ile bağlanan wave4 tasarımı temiz derleniyor. Parça kataloğu açıklamaları İngilizce.

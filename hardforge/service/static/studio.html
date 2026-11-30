@@ -563,8 +563,8 @@ $("layers").onchange = () => S.view && edit([{op: "set_board", layers: +$("layer
 
 /* ---------- library browser */
 const CATS = [["Microcontroller", /(_min|_module)$/], ["Power", /buck|ldo|charger|protection|power/],
-  ["Communication", /can|rs485|rs232|usb|uart|level/], ["Sensing and measurement", /bme|sht|lis3|tmp1|ina2|ads1|crystal|eeprom|loop|rtc|hall/],
-  ["Drivers and indicators", /mosfet|relay|motor|led|opto/], ["Connectors and mechanical", /terminal|conn|header|obd|hole/]];
+  ["Communication", /can|rs485|rs232|usb|uart|level/], ["Sensing and measurement", /bme|sht|lis3|tmp1|ina2|ads1|crystal|eeprom|flash|ntc|loop|rtc|hall/],
+  ["Drivers and indicators", /mosfet|relay|motor|led|opto|button/], ["Connectors and mechanical", /terminal|conn|header|obd|hole/]];
 function renderLib() {
   const q = $("libq").value.trim().toLowerCase();
   const hit = b => !q || (b.name + " " + b.title + " " + b.description).toLowerCase().includes(q);

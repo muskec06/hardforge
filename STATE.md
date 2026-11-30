@@ -12,8 +12,8 @@
   müzakereli yerel rota (wip/*). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Yapıldı: hesap güvenliği, sorumluluk notu, kalite panosu (/quality). Sırada: elle yeni bloklar (rapor 11);
-   istenirse README/CLI İngilizce.
+1. Yapıldı: hesap güvenliği, sorumluluk notu, kalite panosu, 3 yeni blok (46). Sırada: daha fazla blok
+   (MCU çeşitliliği: nRF52/STM32L4 — KiCad katalog doğrulaması ile), istenirse README/CLI İngilizce.
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm
