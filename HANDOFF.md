@@ -11,7 +11,7 @@ Kurulum (konteyner geçici; her yeni oturumda):
 Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
   docker/ca/*.crt commit etme; YAML'ı yamlio ile oku (NO/NC tuzağı).
 Durum özeti:
-  - Kütüphane 47 blok (Faz C dalga 1–3 + tvs_local + dalga 4), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
+  - Kütüphane 48 blok (Faz C dalga 1–3 + tvs_local + dalga 4), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
   - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
     (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
   - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.
@@ -358,3 +358,9 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   isteğe bağlı 8 MHz HSE (varsayılan kapalı: USB kristalsiz). mcu_db STM32L433 (DS11449 AF, ortak çevre birimleri).
   Derleyici: `when` ile devre dışı parçanın yerleşim kuralı düşer (önceden REF_UNKNOWN). L433 + flash + NTC + CAN FD
   tasarımı: 45×26 mm, 0 açık, DRC 0, EMC 6/6, inceleme 21/21.
+- stm32g031_min (48. blok): STM32G031K8 LQFP32 (ucuz M0+; USB/CAN yok), VDD 100 nF + 4.7 µF, NRST (PF2) 100 nF, kristal
+  ve BOOT0 yok (seçenek baytı). mcu_db STM32G031 (DS12992; "PA9/PA11"/"PA10/PA12" adlarıyla). Tasarım testi 39×23 mm,
+  0 açık, DRC 0, EMC 2/2, inceleme 15/15.
+- Derleyici: '@FONKSİYON' atamaları artık MCU başına eşleştirme (her uç ayrı istek; önce boş aday = ilk uygun, yoksa
+  önceki isteği başka adaya kaydır). G031'de SPI1_MOSI PA2'yi alıp USART2_TX'i pinsiz bırakıyordu. Tüm örneklerin ve
+  test tasarımlarının pin atamaları değişmedi (eski/yeni karşılaştırıldı).

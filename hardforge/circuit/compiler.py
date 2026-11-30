@@ -289,6 +289,7 @@ class Compiler:
                 inst_id, _, port = ep.partition(".")
                 if port and not port.startswith("@"):
                     taken.setdefault(inst_id, set()).add(port)
+        pre = self._match_functions(design, mcu_part, exposed, taken)
         for net, endpoints in design.connections.items():
             for i, ep in enumerate(endpoints):
                 path = f"connections.{net}[{i}]"
@@ -302,7 +303,12 @@ class Compiler:
                 if inst_id in failed:
                     continue
                 if port.startswith("@"):
-                    pin = self._resolve_function(inst_id, port[1:], mcu_part, exposed, taken, bound, path, issues)
+                    queue = pre.get((inst_id, port[1:])) or [None]
+                    pin = queue.pop(0) if queue else None
+                    if pin:
+                        taken.setdefault(inst_id, set()).add(pin)
+                    else:
+                        pin = self._resolve_function(inst_id, port[1:], mcu_part, exposed, taken, bound, path, issues)
                     if not pin:
                         continue
                     out.pin_assignments[ep] = pin
@@ -417,6 +423,53 @@ class Compiler:
     def _merge(nets: dict[str, list[PinRef]], src: str, dst: str) -> None:
         if src in nets and src != dst:
             nets.setdefault(dst, []).extend(nets.pop(src))
+
+    @staticmethod
+    def _match_functions(design, mcu_part, exposed, taken) -> dict:
+        """All '@FUNC' endpoints of an MCU instance at once: a first-fit choice could take the only pin of a later
+        request (STM32G031: SPI1_MOSI on PA2 left USART2_TX without a pin). Each endpoint is its own request, in
+        connection order; it takes its first free candidate (first fit) and only when none is free moves an earlier
+        request to another free candidate of its own (augmenting path). Without a conflict this is exactly first fit.
+        Returns {(instance, function): [pins in endpoint order]}; an unmatched request is left to the first-fit
+        resolver, which reports it."""
+        reqs: dict[str, list[str]] = {}
+        for endpoints in design.connections.values():
+            for ep in endpoints:
+                inst_id, _, port = ep.partition(".")
+                if port.startswith("@") and inst_id in mcu_part:
+                    reqs.setdefault(inst_id, []).append(port[1:])
+        out: dict = {}
+        for inst_id, funcs in reqs.items():
+            pdef = mcu_part[inst_id]
+            info = find_mcu(Component(ref="U", value=pdef.mpn or pdef.key))
+            if not info:
+                continue
+            used = taken.get(inst_id, set())
+            cands = [[n for n, fs in info.alt.items() if f in fs and n in exposed.get(inst_id, {}) and n not in used]
+                     for f in funcs]
+            owner: dict[str, int] = {}
+            pin: dict[int, str] = {}
+
+            def augment(k, seen):
+                for n in cands[k]:                       # a free candidate first: first fit
+                    if n not in owner:
+                        owner[n], pin[k] = k, n
+                        return True
+                for n in cands[k]:                       # then move whoever holds one
+                    if n in seen:
+                        continue
+                    seen.add(n)
+                    j = owner[n]
+                    if augment(j, seen | {n}):
+                        owner[n], pin[k] = k, n
+                        return True
+                return False
+            for k in range(len(funcs)):
+                if not augment(k, set()):
+                    pin.pop(k, None)
+            for k, f in enumerate(funcs):
+                out.setdefault((inst_id, f), []).append(pin.get(k))
+        return out
 
     @staticmethod
     def _resolve_function(inst_id, func, mcu_part, exposed, taken, bound, path, issues) -> Optional[str]:

@@ -162,3 +162,41 @@ def test_l433_function_pins_and_optional_crystal(tmp_path):
         ("PA5", "PA0", "PA12", "PA11")
     crystal = [h for h in cd.hints if h.instance == "mcu" and ("Y" in str(h.data) or "C_X" in str(h.data))]
     assert not crystal                                                  # hse off: the crystal's rules go too
+
+
+G031 = """
+name: g031
+blocks:
+  pwr_in: {block: conn_power_2pin, ports: {VIN: +5V, GND: GND}}
+  ldo:    {block: ldo_ap2112k, ports: {VIN: +5V, VOUT: +3V3, GND: GND}}
+  mcu:    {block: stm32g031_min, ports: {VDD: +3V3, GND: GND}}
+  flash:  {block: spi_flash_w25q128, ports: {VCC: +3V3, GND: GND}}
+  ntc:    {block: ntc_input, ports: {VREF: +3V3, GND: GND}}
+  temp:   {block: tmp102_i2c, ports: {VCC: +3V3, GND: GND}}
+  dbg:    {block: header_uart_swd, ports: {GND: GND}}
+connections:
+  F_CS:   [mcu.PA4, flash.CS]
+  F_SCK:  [mcu.@SPI1_SCK, flash.SCK]
+  F_MOSI: [mcu.@SPI1_MOSI, flash.MOSI]
+  F_MISO: [mcu.@SPI1_MISO, flash.MISO]
+  T_IN:   [mcu.@ADC1_IN0, ntc.AIN]
+  SCL:    [mcu.@I2C1_SCL, temp.SCL]
+  SDA:    [mcu.@I2C1_SDA, temp.SDA]
+  DBG_TX: [mcu.@USART2_TX, dbg.RX]
+  DBG_RX: [mcu.@USART2_RX, dbg.TX]
+  NRST:   [mcu.NRST, dbg.NRST]
+  SWDIO:  [mcu.@SWDIO, dbg.SWDIO]
+  SWCLK:  [mcu.@SWCLK, dbg.SWCLK]
+"""
+
+
+def test_g031_function_pins(tmp_path):
+    p = tmp_path / "g031.design.yaml"
+    p.write_text(G031)
+    cd = compile_design(p)
+    assert cd.ok, [i.message for i in cd.issues if i.severity == "error"]
+    pa = cd.pin_assignments
+    assert pa["mcu.@SPI1_SCK"] in ("PA1", "PA5", "PB3") and pa["mcu.@ADC1_IN0"] == "PA0"
+    assert pa["mcu.@SWDIO"] == "PA13" and pa["mcu.@I2C1_SCL"] in ("PA9/PA11", "PB6", "PB8")
+    # first fit gave SPI1_MOSI the only USART2_TX pin (PA2); the matching moves SPI1_MOSI elsewhere
+    assert pa["mcu.@USART2_TX"] == "PA2" and pa["mcu.@SPI1_MOSI"] != "PA2"

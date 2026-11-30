@@ -157,6 +157,38 @@ STM32L433 = McuInfo(
     flash_kb=256, ram_kb=64,
 )
 
+# STM32G031 (LQFP32), alternate functions after DS12992 (common peripherals). PF2 is NRST; pins 22/23 are PA9/PA10
+# or, remapped in SYSCFG, PA11/PA12 (the symbol names them "PA9/PA11", "PA10/PA12"); listed with their PA9/PA10
+# functions. No BOOT0 pin: the part boots from flash by its option bytes (PA14-BOOT0 stays SWCLK).
+STM32G031 = McuInfo(
+    family="STM32G0", match=("STM32G031",), core="cortex-m0+",
+    power_pins=("VDD",), ground_pins=("VSS",),
+    alt={
+        "PA0": ["GPIO", "ADC1_IN0", "USART2_CTS", "TIM2_CH1"],
+        "PA1": ["GPIO", "ADC1_IN1", "SPI1_SCK", "USART2_RTS", "TIM2_CH2"],
+        "PA2": ["GPIO", "ADC1_IN2", "USART2_TX", "LPUART1_TX", "SPI1_MOSI", "TIM2_CH3"],
+        "PA3": ["GPIO", "ADC1_IN3", "USART2_RX", "LPUART1_RX", "SPI2_MISO", "TIM2_CH4"],
+        "PA4": ["GPIO", "ADC1_IN4", "SPI1_NSS", "SPI2_MOSI", "TIM14_CH1"],
+        "PA5": ["GPIO", "ADC1_IN5", "SPI1_SCK", "TIM2_CH1"],
+        "PA6": ["GPIO", "ADC1_IN6", "SPI1_MISO", "TIM3_CH1", "TIM16_CH1"],
+        "PA7": ["GPIO", "ADC1_IN7", "SPI1_MOSI", "TIM3_CH2", "TIM17_CH1"],
+        "PA8": ["GPIO", "SPI2_NSS", "TIM1_CH1", "MCO"],
+        "PA9/PA11": ["GPIO", "USART1_TX", "I2C1_SCL", "TIM1_CH2"],
+        "PA10/PA12": ["GPIO", "USART1_RX", "I2C1_SDA", "TIM1_CH3"],
+        "PA13": ["SWDIO"], "PA14": ["SWCLK"], "PA15": ["GPIO", "SPI1_NSS", "USART2_RX", "TIM2_CH1"],
+        "PB0": ["GPIO", "ADC1_IN8", "SPI1_NSS", "TIM3_CH3"], "PB1": ["GPIO", "ADC1_IN9", "TIM3_CH4", "TIM14_CH1"],
+        "PB2": ["GPIO", "ADC1_IN10", "SPI2_MISO", "LPUART1_TX"],
+        "PB3": ["GPIO", "SPI1_SCK", "USART1_RTS", "TIM2_CH2"], "PB4": ["GPIO", "SPI1_MISO", "USART1_CTS", "TIM3_CH1"],
+        "PB5": ["GPIO", "SPI1_MOSI", "TIM3_CH2", "LPTIM1_IN1"],
+        "PB6": ["GPIO", "USART1_TX", "I2C1_SCL", "SPI2_MISO", "TIM1_CH3"],
+        "PB7": ["GPIO", "USART1_RX", "I2C1_SDA", "SPI2_MOSI"],
+        "PB8": ["GPIO", "SPI2_SCK", "I2C1_SCL", "TIM16_CH1"], "PB9": ["GPIO", "SPI2_NSS", "I2C1_SDA", "TIM17_CH1"],
+        "PC6": ["GPIO", "TIM3_CH1", "TIM2_CH3"], "PC14": ["GPIO", "OSC32_IN"], "PC15": ["GPIO", "OSC32_OUT"],
+        "PF2": ["NRST"],
+    },
+    flash_kb=64, ram_kb=8,
+)
+
 # RP2040: fixed function select per GPIO (datasheet §2.19.2); PWM on every GPIO, PIO on every GPIO.
 _RP_F = {"UART0_TX": (0, 12, 16, 28), "UART0_RX": (1, 13, 17, 29), "UART1_TX": (4, 8, 20, 24),
          "UART1_RX": (5, 9, 21, 25), "I2C0_SDA": (0, 4, 8, 12, 16, 20, 24, 28), "I2C0_SCL": (1, 5, 9, 13, 17, 21, 25, 29),
@@ -187,7 +219,7 @@ ESP32C3 = McuInfo(
     flash_kb=4096, ram_kb=400, gpio_matrix=True,
 )
 
-MCUS = [STM32F103, STM32G431, STM32L433, RP2040, ESP32S3, ESP32C3, ESP32, NRF52840]
+MCUS = [STM32F103, STM32G431, STM32L433, STM32G031, RP2040, ESP32S3, ESP32C3, ESP32, NRF52840]
 
 
 def find_mcu(comp: Component) -> Optional[McuInfo]:

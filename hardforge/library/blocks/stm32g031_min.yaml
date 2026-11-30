@@ -1,0 +1,25 @@
+name: stm32g031_min
+title: "STM32G031 minimal system (64 MHz low-cost Cortex-M0+)"
+description: >
+  STM32G031K8 in LQFP32 for simple, low-cost controllers: 2 USART + LPUART, 2 SPI, 2 I2C, 12-bit ADC; no USB or CAN.
+  VDD/VDDA share one pin: 100 nF + 4.7 µF next to it. 100 nF on NRST (PF2). Runs on the internal 16 MHz HSI (±1 %), no
+  crystal. No BOOT0 pin: it boots from flash by its option bytes, and SWD (PA13/PA14) reprograms it. Pins 22/23 are
+  PA9/PA10 (remappable to PA11/PA12). All GPIOs and SWD are exposed as ports.
+ports:
+  VDD: power_in
+  GND: ground
+expose: U
+parts:
+  U: {part: STM32G031K8Tx}
+  C_VDD: {part: C_0402, value: 100nF}
+  C_BULK: {part: C_0805, value: 4.7uF}
+  C_NRST: {part: C_0402, value: 100nF}
+nets:
+  VDD: [U.VDD, C_VDD.1, C_BULK.1]
+  GND: [U.VSS, C_VDD.2, C_BULK.2, C_NRST.2]
+  NRST: [U.PF2, C_NRST.1]
+keep_exposed: [NRST]
+placement:
+  - {rule: near, part: C_VDD, to: U.VDD, max_mm: 2}
+  - {rule: near, part: C_BULK, to: U.VDD, max_mm: 4}
+  - {rule: near, part: C_NRST, to: U.PF2, max_mm: 4}
