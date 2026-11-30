@@ -1,6 +1,7 @@
 # STATE — HardForge (2026-11-30)
 
 ## Son yapılanlar
+- Site İngilizce (UI, API, inceleme, kütüphane metinleri). Genel değerlendirme: docs/reports/2026-11-30-genel-degerlendirme.md
 - `hardforge bench`: referans kartlar × 2 koşu, temel ölçümle karşılaştırma (evals/bench_baseline*.json).
   Temel: gateway 1 açık, datalogger 3, BM1 0.5 (1/2 temiz); EMC 11/11, 8/8, 11–13/16.
 - Rota tamamlama (tekli) akışta; kalan açıklar raporda + rotalı SVG'de işaretli + Stüdyo'da listeli.
@@ -11,8 +12,8 @@
   müzakereli yerel rota (wip/*). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Bekleme listesinden anahtarsız iş (ızgara kontrolü 4K yapıldı): yerleşim motoru 4 katmanı bilmiyor, buck döngüsü
-   rota kalitesi, LQFP GND adacıkları, HS çift menderes.
+1. Rapordaki 7–10: hesap güvenliği (giriş sınırı, hesap/tasarım silme), sorumluluk notu, README/CLI İngilizce,
+   kalite panosu; sonra elle yeni bloklar.
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm
