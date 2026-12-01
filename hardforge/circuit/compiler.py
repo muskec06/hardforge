@@ -323,7 +323,8 @@ class Compiler:
                         pin = self._resolve_function(inst_id, port[1:], mcu_part, exposed, taken, bound, path, issues)
                     if not pin:
                         continue
-                    out.pin_assignments[ep] = pin
+                    # the same '@FUNC' on several nets (generic '@I2C' on an ESP32) gets one entry per net
+                    out.pin_assignments[ep if ep not in out.pin_assignments else f"{ep} ({net})"] = pin
                     port = pin
                 attach(inst_id, port, net, path)
 

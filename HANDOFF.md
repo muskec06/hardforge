@@ -439,3 +439,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Hata: blok yerleşim kuralı port adı (motor `noisy OUT1`) bağlı ağa çevrilmiyordu → motor kartı geçersizdi; düzeldi.
 - Karar (kullanıcı): testlerde Sonnet ve Haiku OpenRouter'dan çağrılmaz; bu ortamda alt ajan (Agent model sonnet/haiku)
   `hardforge architect-tool` ile tasarlar, `architect-eval --score-only -o DIR` puanlar. GLM vb. OpenRouter'dan.
+- Haiku (alt ajan, architect-tool) 8 zor vaka pilotu: 60/64. Kayıplar: pil→buck (tek Li-ion hücreden yanlış), 5V köprü
+  sahte I2C_NO_PULLUP (TXS0102 iç pull-up'ı sayılmıyordu → düzeldi). Ajan raporu: @I2C iki ağda tek satır görünüyordu
+  (pin_assignments anahtarı ezildi; pinler aslında farklıydı) → düzeldi. Ajan izinsiz create_session denedi, reddedildi.

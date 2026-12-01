@@ -146,7 +146,7 @@ def cmd_compile(args) -> int:
             setp = ("  → " + ", ".join(f"{k}={v}" for k, v in r["set"].items())) if r["set"] else ""
             print(f"  calc {inst}.{r['fn']}: {shown}{setp}")
     if cd.pin_assignments:
-        print("Pin assignment: " + ", ".join(f"{k.split('@')[1]}→{v}" for k, v in cd.pin_assignments.items()))
+        print("Pin assignment: " + ", ".join(f"{k.split('@', 1)[1]}→{v}" for k, v in cd.pin_assignments.items()))
     for f in findings:
         print(f"{_SEV_ICON[f.severity]} {f.severity.upper():7} {f.code:22} {f.message}")
     s = summarize(findings)

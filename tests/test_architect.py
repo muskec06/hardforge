@@ -167,3 +167,28 @@ def test_score_dir_and_architect_tool_cli(tmp_path, capsys):
     assert main(["architect-tool", "info", "tmp102_i2c"]) == 0 and "addr_strap" in capsys.readouterr().out
     rep = score_dir(tmp_path, only=["thermostat", "mounting_holes"])
     assert [(c["id"], c["passed"] == c["total"]) for c in rep["cases"]] == [("thermostat", True), ("mounting_holes", False)]
+
+
+def test_same_function_on_two_nets_reports_both_pins(tmp_path):
+    from hardforge.circuit.compiler import compile_design
+    f = tmp_path / "d.yaml"
+    f.write_text("name: d\nblocks:\n  mcu: {block: esp32c3_module, ports: {VDD: +3V3, GND: GND}}\n"
+                 "  acc: {block: lis3dh_i2c, params: {pullups: true}, ports: {VDD: +3V3, GND: GND}}\n"
+                 "connections:\n  I2C_SCL: [mcu.@I2C, acc.SCL]\n  I2C_SDA: [mcu.@I2C, acc.SDA]\n")
+    pa = compile_design(f).pin_assignments
+    assert len(pa) == 2 and len(set(pa.values())) == 2, pa
+
+
+def test_level_shifter_pullups_count_for_i2c():
+    """TXS0102 has 10 kΩ pull-ups on every I/O: no I2C_NO_PULLUP on the shifted bus."""
+    from hardforge.agent.architect import _compile
+    d = ("name: b\nblocks:\n  usb: {block: usb_c_device, ports: {VBUS: +5V, GND: GND}}\n"
+         "  reg: {block: ldo_ap2112k, ports: {VIN: +5V, VOUT: +3V3, GND: GND}}\n"
+         "  mcu: {block: esp32c6_module, ports: {VDD: +3V3, GND: GND}}\n"
+         "  ls:  {block: level_shift_txs0102, ports: {VCCA: +3V3, VCCB: +5V, GND: GND}}\n"
+         "  ext: {block: terminal_3pin_lv, ports: {P1: EXT_SCL, P2: EXT_SDA, P3: GND}}\n"
+         "connections:\n  MCU_SCL: [mcu.@I2C, ls.A1]\n  MCU_SDA: [mcu.@I2C, ls.A2]\n"
+         "  USB_DP: [mcu.@USB_DP, usb.DP]\n  USB_DN: [mcu.@USB_DN, usb.DN]\n"
+         "  EXT_SCL: [ls.B1]\n  EXT_SDA: [ls.B2]\n")
+    rep = _compile(d)[1]
+    assert rep["ok"] and not [c for c in rep["check_errors"] if c["code"] == "I2C_NO_PULLUP"], rep

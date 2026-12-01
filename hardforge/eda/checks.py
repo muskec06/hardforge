@@ -78,7 +78,10 @@ def run_checks(board: Board, mcu_ref: Optional[str] = None, pinmap: Optional[Pin
             pullups = [r for r in net.refs()
                        if board.components.get(r) and board.components[r].prefix == "R"
                        and any(n.is_power for n in _other_nets(board, r, net))]
-            if not pullups:
+            # TXS0102/TXS0104 level shifters carry 10 kΩ pull-ups on every I/O (TI datasheet, I2C-capable)
+            shifter = [r for r in net.refs() if board.components.get(r)
+                       and re.search(r"TXS010[24]", f"{board.components[r].value} {getattr(board.components[r], 'lib_id', '')}")]
+            if not pullups and not shifter:
                 F.append(Finding("error", "I2C_NO_PULLUP", f"I2C line {net.short} has no pull-up resistor",
                                  sorted(net.refs()), "add 2.2k–4.7k to the I/O supply"))
 
