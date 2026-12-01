@@ -118,6 +118,7 @@ def test_missing_3d_model_gets_placeholder_box(tmp_path):
     assert "3DMODEL_DIR}/Connector_USB.3dshapes/USB_C_Receptacle_HRO" not in text
 
 
+@needs_lib
 def test_project_ignores_library_mismatch_of_our_own_edits(tmp_path):
     """Footprints are copied from the library at write time; the silkscreen cut at the outline and adapted pads
     are our edits, so the project silences KiCad's lib_footprint_mismatch check."""
