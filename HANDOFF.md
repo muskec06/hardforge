@@ -399,4 +399,4 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - lib_footprint_mismatch: .kicad_pro rule_severities ignore (fark yalnız bizim silk kırpma + pad uyarlaması).
 - Denendi, alınmadı (1 Ara): 4 katmanlı kartta ilk boyut tahmini için daha yüksek courtyard doluluğu
   (fab placement_fill). Gateway bench ×2: 0.45 (temel) açık 1 · 0.50 → 2.5 (hpwl 712, rudy 1.57) · 0.55 → 6
-  (rudy 1.98). GND düzlemi sinyal katmanı kazandırmıyor; MCU çevresi tıkanıyor. Kod: wip/placement-fill (silindi).
+  (rudy 1.98). GND düzlemi sinyal katmanı kazandırmıyor; MCU çevresi tıkanıyor. Kod: wip/placement-fill (arşiv).
