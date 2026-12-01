@@ -420,3 +420,8 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - OpenRouter Claude: effort → reasoning.effort; sistem + son mesaja cache_control (termostat $0.38 → $0.12);
   maliyet usage.cost (faturalı). Sonnet 5.5 (anthropic/claude-sonnet-5.5): 63/63 ×2, $1.16 / $1.08, vaka 19–82 sn.
 - İlk Sonnet koşu 2 ConnectionReset ile düştü → ChatClient._post 4 yeniden deneme (408/429/5xx, bağlantı hatası).
+- Ön eleme (thermostat, gateway, datalogger, out_of_library; 1 koşu, $): Haiku 5.5 33/33 0.06; MiniMax M3.1 Flash
+  33/33 0.02; GLM 5.3 Flash 33/33 0.04; GLM 5.3 FlashX 33/33 0.10; DeepSeek V4.1 Flash 33/33 0.10; Kimi K3 33/33 0.49;
+  GPT-6.1 Terra 32/33 0.22; Qwen4 Max 32/33 0.36; GPT-6 Luna 29/30 0.03; Gemini 3.8 Flash 21/23 0.65;
+  DeepSeek V4 Pro 20/22 0.48 (gateway'de göndermeden bitti). Yeni kuralla gerçek hata: GLM Flash/FlashX I2C'yi PB6'ya (G431).
+- GLM 5.3 FlashX tam: 63/63 ×2, $0.16/$0.15; yeni denetimle koşu 2'de 1 gerçek PIN_MUX (I2C PB6).

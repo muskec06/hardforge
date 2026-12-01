@@ -62,7 +62,7 @@ _ROLE_PATTERNS = [
     (r"(^|_)SCL$|I2C\d?_SCL", "i2c_scl", "I2C", "_SCL"),
     (r"(^|_)SDA$|I2C\d?_SDA", "i2c_sda", "I2C", "_SDA"),
     (r"^QSPI_|_QSPI_", "qspi", "", ""),                       # dedicated flash pins (RP2040 QSPI_*)
-    (r"SWDIO|SWCLK|SWD_?IO|SWD_?CLK|SWO$|NRST|BOOT0", "debug", "", ""),
+    (r"SWDIO|SWCLK|SWD_?IO|SWD_?CLK|(^|_)SWD$|SWO$|NRST|BOOT0", "debug", "", ""),
     (r"(^|_)(FD)?CAN\d?_TXD?$", "can_tx", "CAN", "_TX"),       # CAN 2.0 (bxCAN) or FDCAN peripherals
     (r"(^|_)(FD)?CAN\d?_RXD?$", "can_rx", "CAN", "_RX"),
     (r"(^|_)TXD?$|_TX(_|$)|UART\d?_TX", "uart_tx", "USART", "_TX"),

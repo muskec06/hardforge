@@ -127,6 +127,7 @@ def test_net_name_variants_do_not_raise_false_pin_mux():
     from hardforge.agent.architect import _compile
     from hardforge.eda.pinmap import _serves
     renamed = THERMO.replace("SWDIO:      [", "SWD_IO:     [").replace("SWCLK:      [", "SWD_CLK:    [")
+    assert _compile(THERMO.replace("SWDIO:      [", "SWD:        ["))[1]["check_errors"] == []
     assert _compile(renamed)[1]["check_errors"] == []
     assert _compile(THERMO)[1]["check_errors"] == []
     assert _serves("FDCAN1_RX", "CAN", "_RX") and _serves("UART0_TX", "USART", "_TX")
