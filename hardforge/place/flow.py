@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Optional
 
 INFLATE_MM = 0.5
+GROW, GROW_STEPS = 1.08, 3      # auto-sized board: grow when the placement is not legal
 REPAIR_ROUNDS = 2
 NECK_MM = 2.0                    # a narrower piece of a high-current track up to this long is a neck at a pad
 ROUTE_ROUNDS = 1                 # placement↔route rounds (each re-places and re-routes: ~2–3 min)
@@ -55,6 +56,7 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
         return {"status": "invalid", "stage": "compile",
                 "errors": [{"path": i.path, "message": i.message} for i in cd.issues if i.severity == "error"]}
     size = tuple(size) if size else (tuple(design.board.size) if design.board.size else None)
+    size_auto = size is None
     fab = fab or design.board.fab
     fab_rules = load_fab(fab)
     out_dir = Path(out_dir) if out_dir else src.parent / "out"
@@ -125,6 +127,17 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
         placer = "engine"
         r, rv, route, ko = attempt()
         r.moved = eco_moved
+    grown = []
+    if size_auto and placer == "engine":
+        # the area estimate (~45 % courtyard use) is short for boards with large edge parts (RJ45,
+        # terminal blocks): grow an auto-sized board in 8 % steps instead of failing
+        for _ in range(GROW_STEPS):
+            if r.fits:
+                break
+            prev_size = r.size
+            size = (round(r.size[0] * GROW), round(r.size[1] * GROW))
+            r, rv, route, ko = attempt()
+            grown.append({"from": list(prev_size), "to": list(size), "legal": r.fits})
     repairs = []
     for rnd in range(repair_rounds):
         if placer != "engine" or route is None or route.ok:
@@ -193,10 +206,10 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
     from hardforge.eda.pcb_preview import preview_svg
     if route is not None:
         preview_svg(pcb, out_dir / f"{design.name}.routecheck.svg", routes=route.paths, keepouts=ko,
-                    title=f"rotalanabilirlik {route.routed}/{route.connections}")
+                    title=f"routability {route.routed}/{route.connections}")
     marks = {c["refs"][0]: f"{c['code']}: {c['detail']}" for c in rv["checks"] if not c["ok"] and c["refs"]}
     prev = preview_svg(pcb, out_dir / f"{design.name}.placement.svg", marks=marks,
-                       title=f"inceleme {rv['passed']}/{rv['total']}")
+                       title=f"review {rv['passed']}/{rv['total']}")
     report = {"pcb": str(pcb), "size_mm": r.size, "footprints": r.footprints, "nets": r.nets, "fits": r.fits,
               "courtyard_utilisation": round(r.utilisation, 3), "warnings": r.warnings,
               "fab_adaptations": r.adaptations, "preview": str(prev), "placement": r.placement, "review": rv,
@@ -206,7 +219,7 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
                   "bottom_share": route.bottom_share, "hot_cells_mm": [[round(x, 1), round(y, 1)]
                                                                        for x, y in route.hot_cells[:4]],
                   "gnd_pads_without_via_room": route.gnd_pads_without_via_room},
-              "auto_repairs": repairs, "spec": spec_rep, "mode": "eco" if eco else "full",
+              "auto_repairs": repairs, "auto_grow": grown, "spec": spec_rep, "mode": "eco" if eco else "full",
               "currents": r.currents}
     if eco:
         from hardforge.eda.kicad_pcb import board_positions

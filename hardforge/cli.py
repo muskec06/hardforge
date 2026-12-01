@@ -263,6 +263,9 @@ def cmd_pcb(args) -> int:
         e = rep["eco"]
         print(f"ECO     : changed {', '.join(e['changed']) or '-'}; {len(e['free'] or [])} parts free, "
               f"{len(e['moved'])} moved: {', '.join(e['moved'])}")
+    for g in rep.get("auto_grow") or []:
+        print(f"  board grown {g['from'][0]:g}×{g['from'][1]:g} → {g['to'][0]:g}×{g['to'][1]:g} mm "
+              f"({'legal' if g['legal'] else 'still not legal'})")
     for rp in rep["auto_repairs"]:
         print(f"  repair round {rp['round']}: {', '.join(rp['inflated'])} +{rp['mm']} mm → failed connections "
               f"{rp['before']['failed']}→{rp['after']['failed']}, overflow {rp['before']['overflow']}→"

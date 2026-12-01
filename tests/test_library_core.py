@@ -306,3 +306,14 @@ def test_max31865_rtd_block_shares_spi(tmp_path):
     assert {(u, "BIAS"), (u, "REFIN+")} <= nets["REF_HI"] and {(u, "REFIN-"), (u, "ISENSOR")} <= nets["REF_LO"]
     assert (u, "FORCE2") in nets["GND"]                            # 2-/4-wire connection
     assert sum(r == u for r, _ in nets["SPI_MISO"]) == 1 and len(nets["SPI_MISO"]) == 3
+
+
+@pytest.mark.slow
+def test_auto_sized_board_grows_until_legal(tmp_path):
+    """Large edge parts (RJ45, two terminal blocks) make the ~45 % area estimate too small: the
+    flow grows an auto-sized board instead of failing (measured: 63×37 → 68×40 mm)."""
+    from hardforge.place.flow import run
+    p = tmp_path / "rtd.design.yaml"
+    p.write_text(RTD)
+    rep = run(p, tmp_path / "out", verify=False)
+    assert rep["fits"] and rep["auto_grow"] and rep["auto_grow"][-1]["legal"]
