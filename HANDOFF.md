@@ -449,3 +449,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - DÜZELTME: yukarıdaki uçtan uca "açık" sayıları ilk rotanın son aşamasıydı (routing.stages[-1].unrouted). Son açık
   = routing.open_connections (onarım turu + finish sonrası). İki tur toplam: Sonnet 13, Haiku 9, GLM 8; kaydedici ve
   motor 0–1, ağ geçidi (2 katman) S 5/6, H 5/4, G 3/3. Açıkların hepsi MCU (LQFP48) pinlerinde.
+- Denendi, alınmadı (wip/four-layer-hint): 2 katmanda ≥3 açıkta "4 katman" önerisi. Ölçüm (ağ geçidi tasarımları
+  ×2 koşu, açık): 2 kat G 3/7 H 4/3 S 6/3 = 26; 4 kat G 7/7 H 2/3 S 2/6 = 27 → açık azalmıyor; yalnız EMC 6/9 → 9/9.
+  Neden: 4 katman profilinde iç katman GND düzlemi; MCU pin çıkışında sinyal katmanı yine iki. Kart boyutu da değil
+  (GLM 80×60, %33 doluluk: 3–7 açık). Açıkların hepsi LQFP48 pinlerinde; varyans büyük (aynı tasarım 3↔7).
