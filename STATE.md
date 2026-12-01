@@ -16,7 +16,7 @@
   müzakereli yerel rota (wip/*), 4 katmanda daha sık ilk boyut (gateway doluluk 0.50/0.55: açık 1 → 2.5/6). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Uçtan uca kalite: model tasarımlarını yerleşim+rota (DRC, açık bağlantı) ile kıyasla — eval doydu.
+1. Uçtan uca (3 vaka × Sonnet/Haiku/GLM Flash, 1 koşu): model farkı rastgele düzeyde; 2. koşu + ağ geçidi açıkları.
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm

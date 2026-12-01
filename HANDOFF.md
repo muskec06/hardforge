@@ -433,3 +433,8 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Final hataları: Haiku termostatta UART konnektörü yok; MiniMax BLE'de öneri yok; DeepSeek ve GLM FlashX birer
   gönderimsiz vaka; GLM crystal freq "8"/"8m" → derleyici artık Hz/F birimsiz değeri reddeder.
 - Hata: blok params kısayolu (`freq: 8MHz`) default yerine type'a gidiyordu (crystal_hse default None) → düzeldi.
+- Uçtan uca (pcb --route, final r1 tasarımları; Sonnet tasarımları kayıttan, yeni Sonnet çağrısı yok):
+  kaydedici 0 açık (üçü), DRC hole_to_hole 16 → ESP32-C3 termal via dizisi; hf_footprint_via_array 0.25 mm (JLC teyit).
+  ağ geçidi açık S8/H6/G7, EMC S9/10 H4/9 G7/9; motor açık S3/H0/G0, EMC S12/15 H14/15 G11/15. Fark tutarlı değil.
+- Hata: blok yerleşim kuralı port adı (motor `noisy OUT1`) bağlı ağa çevrilmiyordu → motor kartı geçersizdi; düzeldi.
+- Karar (kullanıcı): Sonnet OpenRouter ile çağrılmaz (token); Sonnet referansı bu ortamda alt ajanla; Haiku/GLM OpenRouter.
