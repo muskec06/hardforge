@@ -317,3 +317,11 @@ def test_auto_sized_board_grows_until_legal(tmp_path):
     p.write_text(RTD)
     rep = run(p, tmp_path / "out", verify=False)
     assert rep["fits"] and rep["auto_grow"] and rep["auto_grow"][-1]["legal"]
+
+
+def test_block_rule_on_a_port_follows_the_bound_net():
+    """motor_drv8871's `noisy net: OUT1` is the design net bound to OUT1, not a block-local name."""
+    from hardforge.circuit.compiler import Design, compile_design
+    cd = compile_design(Design(**{"name": "m", "blocks": {"mot": {"block": "motor_drv8871",
+                                                                   "ports": {"OUT1": "MOT_A", "VM": "+12V"}}}}))
+    assert [h.data["net"] for h in cd.hints if h.data.get("net") and "U" in str(h.data.get("parts"))] == ["MOT_A"]

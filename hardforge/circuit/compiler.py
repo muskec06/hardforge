@@ -327,6 +327,12 @@ class Compiler:
                     port = pin
                 attach(inst_id, port, net, path)
 
+        # a block rule naming one of its ports ('noisy net: OUT1') means the net that port is bound to
+        for h in out.hints:
+            n = h.data.get("net")
+            if isinstance(n, str) and (h.instance, n) in bound:
+                h.data["net"] = bound[(h.instance, n)]
+
         # unbound required ports
         for inst_id, inst in design.blocks.items():
             if inst_id not in port_pins:
