@@ -18,6 +18,7 @@ rules:                      # mm — KiCad "Board Setup > Constraints"
   min_via_annular_width: 0.15
   min_hole_clearance: 0.25
   min_hole_to_hole: 0.5
+  min_hole_to_hole_same_net: 0.25   # same-net holes of one footprint (module thermal-via arrays); to verify with JLC
   min_copper_edge_clearance: 0.3
   min_silk_clearance: 0.0
   min_silk_to_pad: 0.15     # legend off exposed copper (Sierra Circuits DFM: 6 mil); custom DRC rule

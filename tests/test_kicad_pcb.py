@@ -90,6 +90,8 @@ def test_dfm_silk_to_pad_and_mask_web(tmp_path, fab):
     from hardforge.eda.kicad_pcb import load_fab
     silk = load_fab(fab)["rules"]["min_silk_to_pad"]
     assert '(rule "hf_silk_to_pad"' in dru and f"silk_clearance (min {silk:g}mm)" in dru and "severity" not in dru
+    same = load_fab(fab)["rules"].get("min_hole_to_hole_same_net")
+    assert ('(rule "hf_footprint_via_array"' in dru) == bool(same)    # module thermal-via arrays (JLC profiles)
     assert "(solder_mask_min_width 0.1" in r.path.read_text()
 
 

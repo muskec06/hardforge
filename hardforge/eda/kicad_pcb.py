@@ -705,6 +705,12 @@ class PcbWriter:
         if r.get("min_clearance"):
             out += (f'(rule "hf_footprint_pads"\n  (constraint clearance (min {r["min_clearance"]:g}mm))\n'
                     "  (condition \"A.Type == 'Pad' && B.Type == 'Pad' && A.Parent == B.Parent\"))\n")
+        if r.get("min_hole_to_hole_same_net"):
+            # thermal-via arrays inside one footprint's ground pad (ESP32-C3/C6 modules: 0.48 mm) sit below the
+            # different-net hole spacing; drill web between same-net holes of one footprint uses the smaller limit
+            out += ('(rule "hf_footprint_via_array"\n'
+                    f'  (constraint hole_to_hole (min {r["min_hole_to_hole_same_net"]:g}mm))\n'
+                    "  (condition \"A.Parent == B.Parent && A.Net == B.Net\"))\n")
         if r.get("min_silk_to_pad"):
             # legend kept off exposed copper (Sierra Circuits DFM: silkscreen-to-copper 6 mil); KiCad's own
             # silk checks do not measure it. A "(severity warning)" clause disables the rule in KiCad 9.0.
