@@ -66,3 +66,13 @@ def test_openrouter_model_and_reasoning_details_round_trip():
     out, _ = to_openai(None, [], [{"role": "user", "content": "x"}, {"role": "assistant", "content": resp.content}])
     assert out[1]["reasoning_details"] == details and out[1]["reasoning_content"] == "think"
     assert cost_usd("google/gemini-4-hydrogen", {"input_tokens": 10 ** 6, "output_tokens": 10 ** 5}) == 2.25
+
+
+def test_openrouter_forwards_effort_as_reasoning():
+    from hardforge.agent.providers import OpenRouterClient
+    c = OpenRouterClient(api_key="test")
+    sent = []
+    c._post = lambda body: (sent.append(body), {"choices": [{"finish_reason": "stop", "message": {"content": "hi"}}]})[1]
+    c.beta.messages.create(model="anthropic/claude-sonnet-5.5", max_tokens=10, messages=[{"role": "user", "content": "x"}],
+                           thinking={"type": "adaptive"}, output_config={"effort": "max"})
+    assert sent[0]["reasoning"] == {"effort": "high"} and "thinking" not in sent[0]

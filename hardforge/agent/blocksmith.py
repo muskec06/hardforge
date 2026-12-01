@@ -275,7 +275,7 @@ class Blocksmith:
         content.append({"type": "text", "text": request})
         self.meta = {"request": request[:500], "datasheet": Path(datasheet).name if datasheet else ""}
         messages: list[dict] = [{"role": "user", "content": content}]
-        usage = {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0}
+        usage = {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0, "billed_usd": 0}
         resp = None
         for turn in range(1, self.max_turns + 1):
             resp = self.client.beta.messages.create(

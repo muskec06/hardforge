@@ -29,6 +29,8 @@ PRICES: dict[str, tuple[float, float, float]] = {
     "kimi-k3": (3.0, 15.0, 0.30),
     "google/gemini-4-hydrogen": (1.5, 7.5, 0.15),
     "google/gemini-4-argon": (2.0, 10.0, 0.20),
+    "anthropic/claude-sonnet-5.5": (2.0, 10.0, 0.10),
+    "anthropic/claude-opus-5.5": (4.0, 20.0, 0.20),
 }
 
 
@@ -41,7 +43,10 @@ def is_openrouter(model: str) -> bool:
 
 
 def cost_usd(model: str, usage: dict) -> Optional[float]:
-    """Dollars for one run's usage dict (input_tokens counts uncached input only, as the Anthropic API reports)."""
+    """Dollars for one run's usage dict (input_tokens counts uncached input only, as the Anthropic API reports).
+    The provider's own billed amount (`billed_usd`, OpenRouter) wins over the list-price estimate."""
+    if usage.get("billed_usd"):
+        return round(usage["billed_usd"], 4)
     p = PRICES.get(model)
     if p is None:
         return None
@@ -136,7 +141,8 @@ def from_openai(data: dict) -> SimpleNamespace:
     u = data.get("usage") or {}
     cached = u.get("cached_tokens") or (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
     usage = SimpleNamespace(input_tokens=max(0, (u.get("prompt_tokens") or 0) - cached),
-                            output_tokens=u.get("completion_tokens") or 0, cache_read_input_tokens=cached)
+                            output_tokens=u.get("completion_tokens") or 0, cache_read_input_tokens=cached,
+                            billed_usd=u.get("cost") or 0)    # OpenRouter reports the charged amount
     stop = "tool_use" if msg.get("tool_calls") else _STOP.get(ch.get("finish_reason"), "end_turn")
     return SimpleNamespace(content=blocks, stop_reason=stop, stop_details=None, usage=usage,
                            model=data.get("model"))
@@ -163,13 +169,16 @@ class ChatClient:
         with urllib.request.urlopen(req, timeout=self.timeout) as r:
             return json.loads(r.read())
 
-    def create(self, *, model: str, max_tokens: int, messages: list, system=None, tools=None, **_ignored):
-        """Anthropic-only fields (thinking, output_config, betas, fallbacks) are ignored."""
-        msgs, otools = to_openai(system, tools, messages)
+    def body(self, model: str, max_tokens: int, msgs: list, otools: list, extra: dict) -> dict:
         body: dict = {"model": model, "max_tokens": max_tokens, "messages": msgs}
         if otools:
             body["tools"] = otools
-        return from_openai(self._post(body))
+        return body
+
+    def create(self, *, model: str, max_tokens: int, messages: list, system=None, tools=None, **extra):
+        """Anthropic-only fields (thinking, betas, fallbacks) are ignored; subclasses may map output_config."""
+        msgs, otools = to_openai(system, tools, messages)
+        return from_openai(self._post(self.body(model, max_tokens, msgs, otools, extra)))
 
 
 class KimiClient(ChatClient):
@@ -180,3 +189,18 @@ class KimiClient(ChatClient):
 class OpenRouterClient(ChatClient):
     KEY_ENV = ("OPENROUTER_API_KEY",)
     URL_ENV, DEFAULT_URL = "OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"
+
+    def body(self, model, max_tokens, msgs, otools, extra):
+        body = super().body(model, max_tokens, msgs, otools, extra)
+        if model.startswith("anthropic/") and msgs and msgs[0]["role"] == "system":
+            # Claude caches only marked prefixes: mark the system prompt (tools sit before it in the prefix)
+            msgs[0] = {"role": "system", "content": [{"type": "text", "text": msgs[0]["content"],
+                                                      "cache_control": {"type": "ephemeral"}}]}
+            last = msgs[-1]                          # moving breakpoint: the whole history so far
+            if last["role"] in ("user", "tool") and isinstance(last.get("content"), str) and last["content"]:
+                msgs[-1] = {**last, "content": [{"type": "text", "text": last["content"],
+                                                 "cache_control": {"type": "ephemeral"}}]}
+        effort = (extra.get("output_config") or {}).get("effort")
+        if effort:                                   # the agents' effort -> OpenRouter's unified reasoning setting
+            body["reasoning"] = {"effort": effort if effort in ("low", "medium", "high") else "high"}
+        return body
