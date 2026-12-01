@@ -446,3 +446,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   Sonnet 5/3/0, Haiku 9/2/0, GLM 11/2/1. İki tur toplam açık: Sonnet 19, Haiku 17, GLM 21 → model farkı gürültü.
   Tasarım puanı: Sonnet 33/33, GLM 33/33 ($0.02), Haiku 30/33 (pilde buck; istem kuralı eklendi c7bbafa).
 - stm32*_min NRST keep_exposed blok bilgisinde görünmüyordu → exposed_nets (d5179e9).
+- DÜZELTME: yukarıdaki uçtan uca "açık" sayıları ilk rotanın son aşamasıydı (routing.stages[-1].unrouted). Son açık
+  = routing.open_connections (onarım turu + finish sonrası). İki tur toplam: Sonnet 13, Haiku 9, GLM 8; kaydedici ve
+  motor 0–1, ağ geçidi (2 katman) S 5/6, H 5/4, G 3/3. Açıkların hepsi MCU (LQFP48) pinlerinde.
