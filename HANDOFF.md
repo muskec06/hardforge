@@ -409,3 +409,4 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   Referans kartlar geçiyor (debug header'lar 0.40 mm, THT sınırı içinde).
 - agent/providers.py: client_for(model) — Claude: Anthropic SDK; kimi*: KimiClient (OpenAI uyumlu, urllib,
   KIMI_API_KEY/MOONSHOT_API_KEY, KIMI_BASE_URL). PRICES + cost_usd; eval raporu model ve $ gösterir. Kimi fiyatı ikincil kaynak.
+- Deneme eth + sierra_4layer (el kitabı kuralları): 0 DRC, 2 açık, EMC 20/22, rota 204 s.
