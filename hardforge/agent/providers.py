@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import json
 import os
+import time
+import urllib.error
 import urllib.request
 from types import SimpleNamespace
 from typing import Any, Optional
@@ -152,6 +154,7 @@ class ChatClient:
     """`client.beta.messages.create(...)` over an OpenAI-compatible chat completions endpoint."""
     KEY_ENV: tuple[str, ...] = ()
     URL_ENV, DEFAULT_URL = "", ""
+    RETRIES, BACKOFF = 4, 2.0
 
     def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None, timeout: float = 600.0):
         self.api_key = api_key or next((os.environ[k] for k in self.KEY_ENV if os.environ.get(k)), None)
@@ -166,8 +169,17 @@ class ChatClient:
         req = urllib.request.Request(f"{self.base_url}/chat/completions", data=json.dumps(body).encode(),
                                      headers={"Authorization": f"Bearer {self.api_key}",
                                               "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as r:
-            return json.loads(r.read())
+        for attempt in range(self.RETRIES + 1):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    return json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                if e.code not in (408, 429, 500, 502, 503, 504) or attempt == self.RETRIES:
+                    raise
+            except (urllib.error.URLError, ConnectionError, TimeoutError):
+                if attempt == self.RETRIES:
+                    raise
+            time.sleep(self.BACKOFF * 2 ** attempt)     # transient: connection reset, rate limit, 5xx
 
     def body(self, model: str, max_tokens: int, msgs: list, otools: list, extra: dict) -> dict:
         body: dict = {"model": model, "max_tokens": max_tokens, "messages": msgs}

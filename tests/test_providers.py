@@ -76,3 +76,18 @@ def test_openrouter_forwards_effort_as_reasoning():
     c.beta.messages.create(model="anthropic/claude-sonnet-5.5", max_tokens=10, messages=[{"role": "user", "content": "x"}],
                            thinking={"type": "adaptive"}, output_config={"effort": "max"})
     assert sent[0]["reasoning"] == {"effort": "high"} and "thinking" not in sent[0]
+
+
+def test_chat_client_retries_transient_errors(monkeypatch):
+    import io
+    from hardforge.agent import providers
+    calls = []
+
+    def fake_urlopen(req, timeout):
+        calls.append(1)
+        if len(calls) < 3:
+            raise ConnectionResetError(104, "reset")
+        return io.BytesIO(json.dumps({"ok": 1}).encode())
+    monkeypatch.setattr(providers.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(providers.time, "sleep", lambda s: None)
+    assert providers.OpenRouterClient(api_key="t")._post({}) == {"ok": 1} and len(calls) == 3
