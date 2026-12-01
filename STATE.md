@@ -8,8 +8,7 @@
 - eth_w5500 + rtd_max31865 (PT100/PT1000, 4 telli; toplam 50 blok). README İngilizce. Deneme kartı
   (G431+W5500, 58×34, 2 kat): inceleme 37/37, 0 DRC, 5 açık. Blok-yerel diff pair adı düzeltildi (uzunluk/öncelik).
 - Tanıtım: 3 video (genel, Studio, motor; docs/media/promo, MP4 commit edilmez) + yatırımcı sunumu (claude.ai artifact).
-- `hardforge bench`: referans kartlar × 2 koşu, temel ölçümle karşılaştırma (evals/bench_baseline*.json).
-  Temel: gateway 1 açık, datalogger 3, BM1 0.5 (1/2 temiz); EMC 11/11, 8/8, 11–13/16.
+- Bench temel: gateway 1 açık, datalogger 3, BM1 0.5 (1/2 temiz); EMC 11/11, 8/8, 11–13/16.
 - Stüdyo kart işi varsayılan deep. Kristal sabit izi + facing yerleşim; tvs_local bloğu. Ayrıntı: HANDOFF.md.
 
 ## Denenip alınmayanlar (ayrıntı HANDOFF.md)
