@@ -116,3 +116,13 @@ def test_missing_3d_model_gets_placeholder_box(tmp_path):
     assert '${KIPRJMOD}/3dmodels/USB_C_Receptacle_HRO_TYPE-C-31-M-12.step' in text
     assert (tmp_path / "3dmodels" / "USB_C_Receptacle_HRO_TYPE-C-31-M-12.step").exists()
     assert "3DMODEL_DIR}/Connector_USB.3dshapes/USB_C_Receptacle_HRO" not in text
+
+
+def test_project_ignores_library_mismatch_of_our_own_edits(tmp_path):
+    """Footprints are copied from the library at write time; the silkscreen cut at the outline and adapted pads
+    are our edits, so the project silences KiCad's lib_footprint_mismatch check."""
+    import json
+    cd = Compiler().compile(Design.load(BM1))
+    r = write_pcb(cd, tmp_path / "x.kicad_pcb")
+    sev = json.loads(r.project.read_text())["board"]["design_settings"]["rule_severities"]
+    assert sev == {"lib_footprint_mismatch": "ignore"}

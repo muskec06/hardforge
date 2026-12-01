@@ -686,7 +686,10 @@ class PcbWriter:
                                    "min_silk_clearance", "min_text_height", "min_text_thickness") if k in r}
         name = self.cd.design.name
         return {
-            "board": {"design_settings": {"rules": rules, "defaults": {"board_outline_line_width": 0.05}}},
+            # every footprint is copied from the library when the board is written; the only differences are
+            # our own (silkscreen cut at the outline, adapted pads), so KiCad's library-mismatch check is noise
+            "board": {"design_settings": {"rules": rules, "defaults": {"board_outline_line_width": 0.05},
+                                          "rule_severities": {"lib_footprint_mismatch": "ignore"}}},
             "net_settings": {"classes": classes, "netclass_patterns": patterns, "meta": {"version": 4}},
             "meta": {"filename": f"{name}.kicad_pro", "version": 3},
             "sheets": [[_sch_uid("sheet", name), "Root"]],
