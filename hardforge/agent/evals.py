@@ -41,6 +41,9 @@ def check(design_text: Optional[str], expect: dict, proposals: list[str]) -> lis
         return [{"check": "submitted", "ok": False, "detail": "no design"}]
     cd, rep = _compile(design_text)
     out.append({"check": "compiles", "ok": bool(rep["ok"]), "detail": rep.get("errors", [])[:3]})
+    if rep["ok"]:
+        out.append({"check": "design checks clean", "ok": not rep.get("check_errors"),
+                    "detail": [f"{c['code']}: {c['message']}" for c in rep.get("check_errors", [])][:3]})
     data = yamlio.loads(design_text) or {}
     blocks = data.get("blocks", {}) or {}
     types = [b.get("block") for b in blocks.values()]

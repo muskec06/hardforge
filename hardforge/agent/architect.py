@@ -82,8 +82,9 @@ TOOLS = [
      "input_schema": {"type": "object", "properties": {"yaml": {"type": "string"}},
                       "required": ["yaml"], "additionalProperties": False}, "strict": True},
     {"name": "hf_submit_design",
-     "description": "Submit the final design (YAML text). Refused with the compiler errors if it does not "
-                    "compile; written to the output file otherwise.",
+     "description": "Submit the final design (YAML text). Refused with the errors if it does not compile or "
+                    "a design-rule check (check_errors: pin mux, flyback diode, ...) fails; written to the "
+                    "output file otherwise.",
      "input_schema": {"type": "object", "properties": {"yaml": {"type": "string"}},
                       "required": ["yaml"], "additionalProperties": False}, "strict": True},
     {"name": "hf_propose_block",
@@ -120,6 +121,15 @@ def _compile(text: str) -> tuple[Any, dict]:
            "warnings": [{"path": i.path, "message": i.message} for i in cd.issues if i.severity == "warning"]}
     if cd.ok:
         rep.update({"parts": len(cd.parts), "nets": len(cd.board.nets), "pin_assignments": cd.pin_assignments})
+        from hardforge.eda.checks import run_checks
+        try:
+            found = run_checks(cd.board)
+        except Exception as e:                  # a checker crash must not hide the compile result
+            found, rep["check_crash"] = [], f"{type(e).__name__}: {e}"
+        # design-rule findings (pin mux, flyback diode, I2C pull-ups, ...): errors refuse a submission
+        rep["check_errors"] = [{"code": f.code, "message": f.message, "fix": f.suggestion}
+                               for f in found if f.severity == "error"]
+        rep["check_warnings"] = [{"code": f.code, "message": f.message} for f in found if f.severity == "warning"]
     return cd, rep
 
 
@@ -198,7 +208,7 @@ class Architect:
             if name == "hf_submit_design":
                 self.checks += 1
                 cd, rep = _compile(args["yaml"])
-                if not rep["ok"]:
+                if not rep["ok"] or rep.get("check_errors"):
                     return json.dumps({"submitted": False, **rep}, ensure_ascii=False), True
                 self.out.parent.mkdir(parents=True, exist_ok=True)
                 self.out.write_text(args["yaml"].rstrip() + "\n", encoding="utf-8")

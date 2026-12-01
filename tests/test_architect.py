@@ -105,3 +105,29 @@ def test_packaged_example_matches_the_repo_example():
     import pathlib
     pkg = pathlib.Path("hardforge/library/examples/thermostat.design.yaml").read_text()
     assert pkg == open("examples/thermostat/design/thermostat.design.yaml").read()
+
+
+THERMO = open("examples/thermostat/design/thermostat.design.yaml").read()
+
+
+def test_design_rule_errors_refuse_a_submission(tmp_path):
+    """A net named like an I2C clock on a pin without I2C is a PIN_MUX error: compiles, but is refused."""
+    from hardforge.agent.architect import _compile
+    bad = THERMO.replace("RELAY_CTRL: [mcu.PA5", "RELAY_SCL: [mcu.PA8")
+    _, rep = _compile(bad)
+    assert rep["ok"] and "PIN_MUX" in [c["code"] for c in rep["check_errors"]]
+    client = Scripted([_resp([_call(1, "hf_submit_design", yaml=bad)]),
+                       _resp([NS(type="text", text="gave up")], stop="end_turn")])
+    res = Architect(tmp_path / "x.design.yaml", client=client).run("thermostat")
+    refused = client.requests[1]["messages"][-1]["content"][0]
+    assert res.status == "failed" and refused["is_error"] and "PIN_MUX" in refused["content"]
+
+
+def test_net_name_variants_do_not_raise_false_pin_mux():
+    from hardforge.agent.architect import _compile
+    from hardforge.eda.pinmap import _serves
+    renamed = THERMO.replace("SWDIO:      [", "SWD_IO:     [").replace("SWCLK:      [", "SWD_CLK:    [")
+    assert _compile(renamed)[1]["check_errors"] == []
+    assert _compile(THERMO)[1]["check_errors"] == []
+    assert _serves("FDCAN1_RX", "CAN", "_RX") and _serves("UART0_TX", "USART", "_TX")
+    assert _serves("LPUART1_TX", "USART", "_TX") and not _serves("SPI1_RX", "USART", "_TX")

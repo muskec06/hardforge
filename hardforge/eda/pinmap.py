@@ -61,15 +61,22 @@ def c_ident(name: str) -> str:
 _ROLE_PATTERNS = [
     (r"(^|_)SCL$|I2C\d?_SCL", "i2c_scl", "I2C", "_SCL"),
     (r"(^|_)SDA$|I2C\d?_SDA", "i2c_sda", "I2C", "_SDA"),
-    (r"(^|_)CAN\d?_TX$", "can_tx", "CAN", "_TX"),
-    (r"(^|_)CAN\d?_RX$", "can_rx", "CAN", "_RX"),
+    (r"^QSPI_|_QSPI_", "qspi", "", ""),                       # dedicated flash pins (RP2040 QSPI_*)
+    (r"SWDIO|SWCLK|SWD_?IO|SWD_?CLK|SWO$|NRST|BOOT0", "debug", "", ""),
+    (r"(^|_)(FD)?CAN\d?_TXD?$", "can_tx", "CAN", "_TX"),       # CAN 2.0 (bxCAN) or FDCAN peripherals
+    (r"(^|_)(FD)?CAN\d?_RXD?$", "can_rx", "CAN", "_RX"),
     (r"(^|_)TXD?$|_TX(_|$)|UART\d?_TX", "uart_tx", "USART", "_TX"),
     (r"(^|_)RXD?$|_RX(_|$)|UART\d?_RX", "uart_rx", "USART", "_RX"),
     (r"SCK$|SCLK$", "spi_sck", "SPI", "_SCK"),
     (r"MOSI$", "spi_mosi", "SPI", "_MOSI"),
     (r"MISO$", "spi_miso", "SPI", "_MISO"),
-    (r"SWDIO|SWCLK|NRST|BOOT0", "debug", "", ""),
 ]
+
+
+def _serves(func: str, periph: str, suffix: str) -> bool:
+    """Does alternate function `func` (e.g. FDCAN1_RX) serve a net needing periph*suffix (CAN*_RX)?"""
+    alias = {"CAN": ("CAN", "FDCAN"), "USART": ("USART", "UART", "LPUART")}.get(periph, (periph,))
+    return func.startswith(alias) and func.endswith(suffix)
 
 
 def _infer_direction(board: Board, net) -> str:
@@ -106,7 +113,7 @@ def build_pinmap(board: Board, mcu_ref: Optional[str] = None) -> PinMap:
                     matched = True
                     a.role = role
                     if periph:
-                        funcs = [f for f in info.functions(fn) if f.startswith(periph) and f.endswith(suffix)]
+                        funcs = [f for f in info.functions(fn) if _serves(f, periph, suffix)]
                         if funcs:
                             a.peripheral = funcs[0].rsplit("_", 1)[0]
                             bus_of_net[net.name] = a.peripheral
@@ -115,14 +122,16 @@ def build_pinmap(board: Board, mcu_ref: Optional[str] = None) -> PinMap:
                         elif info.alt:
                             a.valid = False
                             capable = [p for p, fs in info.alt.items()
-                                       if any(f.startswith(periph) and f.endswith(suffix) for f in fs)]
+                                       if any(_serves(f, periph, suffix) for f in fs)]
                             a.problem = (f"net {net.short} needs {periph}*{suffix} but {fn} has "
                                          f"{info.functions(fn) or 'no alternate functions'}; "
                                          f"capable pins: {', '.join(capable[:8])}")
                     break
             if not matched:
                 a.role = _infer_direction(board, net)
-                if info.alt and fn in info.alt and "GPIO" not in info.alt[fn]:
+                crystal = any((c := board.components.get(r)) and c.prefix == "Y" for r in net.refs())
+                if info.alt and fn in info.alt and "GPIO" not in info.alt[fn] and not (
+                        crystal and any(f.startswith("OSC") for f in info.alt[fn])):
                     a.valid, a.problem = False, f"{fn} is not GPIO-capable"
         if len(net.nodes) == 1:
             a.role = "nc"
