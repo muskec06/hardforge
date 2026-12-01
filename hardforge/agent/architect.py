@@ -53,6 +53,9 @@ Rules:
   inputs that can see 24 V industrial or automotive transients need a regulator rated well above the TVS
   clamp (buck_lmr36510, 65 V) behind input_protection_auto with the matching tvs; a linear regulator
   only where its calc stays cool (read the ldo.thermal result, prefer a buck otherwise).
+- Before reading a regulator's calc, set its input range to the real source (vin_max/vin_min): a single
+  Li-ion cell is 3.0-4.2 V, so 3.3 V from a cell is a low-dropout LDO with vin_max 4.2 (a buck cannot
+  regulate when the cell is near or below its output); USB is 5 V; set iout to the real load current.
 - Treat calc warnings as design findings: fix them with a parameter or part choice, or explain them.
 - When the message gives a current design and a change request, change only what the request needs,
   keep instance ids, net names and everything else as they are, and submit the whole updated design.
