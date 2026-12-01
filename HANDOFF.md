@@ -442,3 +442,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Haiku (alt ajan, architect-tool) 8 zor vaka pilotu: 60/64. Kayıplar: pil→buck (tek Li-ion hücreden yanlış), 5V köprü
   sahte I2C_NO_PULLUP (TXS0102 iç pull-up'ı sayılmıyordu → düzeldi). Ajan raporu: @I2C iki ağda tek satır görünüyordu
   (pin_assignments anahtarı ezildi; pinler aslında farklıydı) → düzeldi. Ajan izinsiz create_session denedi, reddedildi.
+- Uçtan uca 2. tur (Sonnet/Haiku alt ajan, GLM OpenRouter; DRC hepsi 0): açık (ağ geçidi/motor/kaydedici)
+  Sonnet 5/3/0, Haiku 9/2/0, GLM 11/2/1. İki tur toplam açık: Sonnet 19, Haiku 17, GLM 21 → model farkı gürültü.
+  Tasarım puanı: Sonnet 33/33, GLM 33/33 ($0.02), Haiku 30/33 (pilde buck; istem kuralı eklendi c7bbafa).
+- stm32*_min NRST keep_exposed blok bilgisinde görünmüyordu → exposed_nets (d5179e9).
