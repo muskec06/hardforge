@@ -16,7 +16,7 @@
   müzakereli yerel rota (wip/*). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Sierra 4 katman rota denemesi (eth) sonucu HANDOFF'a; kapılı DFM PDF'leri gelirse kenar/via kuralları.
+1. Kapılı DFM PDF'leri gelirse kenar/via kuralları; istenirse 3B model eksikleri (RJ45, USB-C STEP).
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm
