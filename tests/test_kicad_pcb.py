@@ -89,3 +89,30 @@ def test_dfm_silk_to_pad_and_mask_web(tmp_path, fab):
     dru = r.path.with_suffix(".kicad_dru").read_text()
     assert '(rule "hf_silk_to_pad"' in dru and "silk_clearance (min 0.15mm)" in dru and "severity" not in dru
     assert "(solder_mask_min_width 0.1" in r.path.read_text()
+
+
+def test_step_box_is_a_closed_shell():
+    from hardforge.fab.stepbox import box_step
+    t = box_step(-4.47, -3.65, 4.47, 3.65, 3.3, "usb")
+    assert t.startswith("ISO-10303-21;") and t.rstrip().endswith("END-ISO-10303-21;")
+    assert t.count("ADVANCED_FACE(") == 6 and t.count("EDGE_CURVE(") == 12 and t.count("VERTEX_POINT(") == 8
+    # every edge is used twice, once in each direction: a closed manifold shell
+    import re
+    uses = re.findall(r"ORIENTED_EDGE\('',\*,\*,#(\d+),\.(T|F)\.\)", t)
+    assert len(uses) == 24 and all(sorted(d for e, d in uses if e == eid) == ["F", "T"] for eid, _ in uses)
+
+
+@needs_lib
+def test_missing_3d_model_gets_placeholder_box(tmp_path):
+    from hardforge.fab.cad import _model_root, placeholder_models
+    if _model_root() is None:
+        pytest.skip("no KiCad 3D model library")
+    cd = Compiler().compile(Design.load(BM1))
+    r = write_pcb(cd, tmp_path / "x.kicad_pcb")
+    boxes = placeholder_models(r.path, tmp_path / "3dmodels")
+    usb = next(b for b in boxes if "USB_C_Receptacle_HRO" in b["footprint"])
+    assert usb["size_mm"][2] == 3.3 and usb["height"] == "library"
+    text = r.path.read_text()
+    assert '${KIPRJMOD}/3dmodels/USB_C_Receptacle_HRO_TYPE-C-31-M-12.step' in text
+    assert (tmp_path / "3dmodels" / "USB_C_Receptacle_HRO_TYPE-C-31-M-12.step").exists()
+    assert "3DMODEL_DIR}/Connector_USB.3dshapes/USB_C_Receptacle_HRO" not in text

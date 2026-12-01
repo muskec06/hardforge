@@ -395,3 +395,4 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Kart büyütme: flow.run, boyut verilmemişse ve yerleşim yasal değilse GROW=1.08 × en çok 3 adım; rapor auto_grow.
 - sierra_2layer/4layer: 4 mil iz/aralık, 6 mil delik+halka, maske köprüsü 5 mil, 4 katmanda delik–bakır 0.33; kenar ve delik–delik JLC değerinde (sayfada yok). Studio set_board {fab}; katman değişince aile korunur.
 - Deneme eth + sierra_4layer: inceleme 37/37, 0 DRC, 3 açık (ETH_INT/MISO/MOSI), EMC 21/22, 151 s (2 katman JLC: 5 açık, EMC 15/22).
+- 3B yer tutucu: fab/stepbox.py (AP214 kutu, 6 yüz), cad.placeholder_models → kicad/3dmodels/<model>.step, ${KIPRJMOD}; uyarı MODEL_PLACEHOLDER. Yükseklik parts.yaml height_mm (HR911105A 13.5, USB-C 3.3), yoksa paket tablosu, yoksa 2 mm.

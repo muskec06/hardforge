@@ -72,6 +72,67 @@ def substitute_models(board: Path) -> list[dict]:
     return out
 
 
+def _sexpr_end(text: str, i: int) -> int:
+    """Index just past the s-expression that opens at text[i] == '('."""
+    depth, quoted = 0, False
+    for j in range(i, len(text)):
+        c = text[j]
+        if c == '"' and text[j - 1] != "\\":
+            quoted = not quoted
+        elif not quoted:
+            depth += c == "("
+            depth -= c == ")"
+            if depth == 0:
+                return j + 1
+    return len(text)
+
+
+def placeholder_models(board: Path, model_dir: Path) -> list[dict]:
+    """Footprints whose 3D model is missing from the KiCad library (after substitute_models) get a box with the
+    footprint's body outline and the part's height (parts.yaml height_mm, else the package maximum, else
+    2 mm), written as STEP to model_dir and referenced through ${KIPRJMOD}. Edits the board in place."""
+    from hardforge.circuit.library import default_library
+    from hardforge.eda.kicad_lib import load_footprint
+    from hardforge.fab.stepbox import write_box
+    from hardforge.place.height import height
+    root = _model_root()
+    if root is None:
+        return []
+    text = Path(board).read_text(encoding="utf-8")
+    by_fp = {}
+    for pd in default_library().parts.values():
+        by_fp.setdefault(pd.footprint, pd)
+    out, done, edits = [], {}, []
+    for m in re.finditer(r'\(footprint "([^"]+)"', text):
+        fp_id, end = m.group(1), _sexpr_end(text, m.start())
+        body = text[m.start():end]
+        mm = re.search(r'\(model "\$\{KICAD\d*_3DMODEL_DIR\}/([^"/]+\.3dshapes)/([^"/]+)\.(?:step|wrl)"', body)
+        if not mm or (root / mm.group(1) / f"{mm.group(2)}.step").exists() \
+                or (root / mm.group(1) / f"{mm.group(2)}.wrl").exists():
+            continue
+        stem = mm.group(2)
+        if stem not in done:
+            try:
+                x0, y0, x1, y1 = load_footprint(fp_id).body
+            except Exception:
+                continue
+            h = height(by_fp.get(fp_id), fp_id)
+            src = "library" if h is not None else "default"
+            h = h if h is not None else 2.0
+            write_box(Path(model_dir) / f"{stem}.step", x0, -y1, x1, -y0, h, stem)
+            done[stem] = True
+            out.append({"footprint": fp_id, "size_mm": [round(x1 - x0, 2), round(y1 - y0, 2), h], "height": src})
+        i = m.start() + mm.start()
+        edits.append((i, m.start() + _sexpr_end(body, mm.start()),
+                      f'(model "${{KIPRJMOD}}/{Path(model_dir).name}/{stem}.step"\n'
+                      "\t\t\t(offset (xyz 0 0 0))\n\t\t\t(scale (xyz 1 1 1))\n\t\t\t(rotate (xyz 0 0 0))\n\t\t)"))
+    for a, b, new in reversed(edits):
+        text = text[:a] + new + text[b:]
+    if edits:
+        Path(board).write_text(text, encoding="utf-8")
+    return out
+
+
 def tint_glb(path: Path, rgb=(0.13, 0.13, 0.14)) -> int:
     """KiCad's GLB leaves 3D-model bodies without a material (web viewers draw them white). Give those
     primitives a matte dark plastic; returns how many were tinted."""
@@ -128,6 +189,12 @@ def package(pcb: Path, sch: Path, out_dir: Path, name: str | None = None, render
     if subs:
         warnings.append({"type": "MODEL_SUBSTITUTED", "models": subs,
                          "fix": "no 3D model for this footprint in the KiCad library; a sibling model with the same body was used"})
+    boxes = placeholder_models(board, k / "3dmodels")
+    if boxes:
+        files["kicad"] = sorted(p.name for p in k.iterdir())
+        warnings.append({"type": "MODEL_PLACEHOLDER", "models": boxes,
+                         "fix": "no 3D model for this footprint in the KiCad library; a box with its body outline "
+                                "and height stands in (kicad/3dmodels)"})
 
     def run(key: str, out: Path, *args: str, xvfb: bool = False):
         try:

@@ -201,6 +201,7 @@ USB_C_16P:
   prefix: J
   mpn: TYPE-C-31-M-12
   description: "USB 2.0 Type-C receptacle, 16 pins, SMD"
+  height_mm: 3.3          # HRO TYPE-C-31-M-12: ~3.2 mm above the board (no KiCad 3D model: placeholder box)
   pins: ["A1 GND passive", "A12 GND passive", "A4 VBUS passive", "A5 CC1 bidirectional", "A6 D+ bidirectional", "A7 D- bidirectional", "A8 SBU1 bidirectional", "A9 VBUS passive", "B1 GND passive", "B12 GND passive", "B4 VBUS passive", "B5 CC2 bidirectional", "B6 D+ bidirectional", "B7 D- bidirectional", "B8 SBU2 bidirectional", "B9 VBUS passive", "S1 SHIELD passive"]
 
 USBLC6-2SC6:
@@ -581,6 +582,7 @@ HR911105A:
   prefix: J
   mpn: HR911105A
   description: "RJ45 MagJack, integrated 10/100 magnetics + Bob Smith termination, green/yellow LEDs, THT"
+  height_mm: 13.5         # datasheet: 21.3 × 15.9 × ~13.4 mm body (no KiCad 3D model: placeholder box)
   pins: ["1 TD+ passive", "2 TD- passive", "3 RD+ passive", "4 TCT passive", "5 RCT passive", "6 RD- passive", "7 NC no_connect", "8 CHASSIS power_in", "9 LEDG_A passive", "10 LEDG_K passive", "11 LEDY_K passive", "12 LEDY_A passive", "SH SHIELD passive"]
 
 MAX31865xAP:
