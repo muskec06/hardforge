@@ -132,3 +132,13 @@ def test_net_name_variants_do_not_raise_false_pin_mux():
     assert _compile(THERMO)[1]["check_errors"] == []
     assert _serves("FDCAN1_RX", "CAN", "_RX") and _serves("UART0_TX", "USART", "_TX")
     assert _serves("LPUART1_TX", "USART", "_TX") and not _serves("SPI1_RX", "USART", "_TX")
+
+
+def test_eval_same_net_and_distinct_checks():
+    from hardforge.agent.evals import check
+    exp = {"same_net": [["ldo_ams1117|ldo_ap2112k.VOUT", "stm32f103c8_min.VDD"], ["ldo_ams1117.VIN", "tmp102_i2c.VCC"]],
+           "distinct": {"tmp102_i2c": "addr_strap"}}
+    res = {c["check"]: c["ok"] for c in check(THERMO, exp, [])}
+    assert res["same net ldo_ams1117|ldo_ap2112k.VOUT ~ stm32f103c8_min.VDD"]
+    assert not res["same net ldo_ams1117.VIN ~ tmp102_i2c.VCC"]        # 5 V vs 3.3 V
+    assert not res["tmp102_i2c.addr_strap distinct"]                    # a single sensor is not "distinct"

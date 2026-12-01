@@ -6,6 +6,10 @@
 #   params:       {blok tipi: {param: değer}} — değer metin olarak karşılaştırılır (birim dahil, boşluksuz)
 #   nets_min:     en az bu kadar ağ
 #   proposals:    true → kütüphane dışı işlev için hf_propose_block beklenir (blok tasarımda olmamalı)
+#   distinct:     {blok tipi: param} — bu tipin örneklerinde parametre farklı olmalı (ör. I2C adresi)
+#   same_net:     [[tip.PORT, tip.PORT], ...] — uçlar ortak bir ağda olmalı ("a|b.PORT" eşdeğer tipler)
+#   design_optional: true → tasarım gönderilmeden yalnızca blok önerisi de doğru cevap
+# "hard: true" vakalar ucuz modelleri ayırt etmek için (tuzak, güç zinciri, adres çakışması, kütüphane dışı)
 cases:
   - id: thermostat
     request: >
@@ -70,3 +74,82 @@ cases:
       blocks: [stm32g431_min, current_loop_4_20ma, rtc_ds3231m, rs232_max3232, current_hall_acs722, buck_lmr36510]
       count: {current_loop_4_20ma: 2}
       board: {layers: 4}
+  # ---------------------------------------------------------------- hard cases (2026-12-01)
+  - id: three_i2c_temps
+    hard: true
+    request: >
+      STM32G031 ile üç bölgeli sıcaklık izleme: aynı I2C hattında üç TMP102 sensörü, durum LED'i,
+      UART/SWD debug konnektörü. 5V girişten 3.3V LDO.
+    expect:
+      blocks: [stm32g031_min, header_uart_swd, status_led, ldo_ams1117|ldo_ap2112k]
+      count: {tmp102_i2c: 3}
+      distinct: {tmp102_i2c: addr_strap}
+  - id: g031_can_trap
+    hard: true
+    request: >
+      Maliyet için STM32G031 düşünüyoruz: 12V araç hattından beslenen bir CAN bus düğümü, SN65HVD230
+      transceiver, bir NTC sıcaklık girişi ve durum LED'i. Gerekirse MCU seçimini düzelt.
+    expect:
+      blocks: [can_sn65hvd230, ntc_input, status_led, stm32f103c8_min|stm32g431_min|stm32l433_min,
+               buck_lmr36510|buck_ap6320x]
+      no_blocks: [stm32g031_min]
+  - id: battery_motion_logger
+    hard: true
+    request: >
+      Li-ion pille çalışan hareket kaydedici: ESP32-C3, LIS3DH ivmeölçer, durum LED'i. Pil USB-C'den
+      şarj edilsin; devre pilden 3.3V regülatörle beslensin.
+    expect:
+      blocks: [esp32c3_module, lis3dh_i2c, usb_c_device, liion_charger_mcp73831, ldo_ap2112k|ldo_ams1117]
+      same_net:
+        - [usb_c_device.VBUS, liion_charger_mcp73831.VIN]
+        - [liion_charger_mcp73831.VBAT, ldo_ap2112k|ldo_ams1117.VIN]
+        - [ldo_ap2112k|ldo_ams1117.VOUT, esp32c3_module.VDD]
+  - id: five_volt_i2c_bridge
+    hard: true
+    request: >
+      USB-C'den beslenen ESP32-C6 kartı, 5V ile çalışan harici bir I2C cihazına (3 pinli terminal: SCL, SDA,
+      GND; cihazın kendi 5V beslemesi var) bağlanacak. 3.3V tarafı ESP32'de.
+    expect:
+      blocks: [esp32c6_module, usb_c_device, level_shift_txs0102, ldo_ap2112k|ldo_ams1117|buck_ap6320x]
+      same_net:
+        - [level_shift_txs0102.VCCA, esp32c6_module.VDD]
+        - [level_shift_txs0102.VCCB, usb_c_device.VBUS]
+  - id: motor_with_current_sense
+    hard: true
+    request: >
+      12V DC motor sürücü kartı: DRV8871 (en fazla 2 A), motor beslemesinin akımını INA219 ile ölç,
+      ESP32-C3 ile Wi-Fi kontrol. Tek 12V girişten beslenir.
+    expect:
+      blocks: [motor_drv8871, ina219_monitor, esp32c3_module, conn_power_2pin, buck_lmr36510|buck_ap6320x]
+      params: {motor_drv8871: {i_trip: 2}}
+      same_net:
+        - [ina219_monitor.LOAD_OUT, motor_drv8871.VM]
+        - [buck_lmr36510|buck_ap6320x.VOUT, esp32c3_module.VDD]
+  - id: dual_pt100_usb
+    hard: true
+    request: >
+      İki kanallı hassas PT100 ölçüm kartı (4 telli), STM32L433, ölçümler USB-C üzerinden USB-UART köprüsüyle
+      PC'ye gitsin; kart USB'den beslenir. 4 katman, 50x40 mm.
+    expect:
+      blocks: [stm32l433_min, usb_c_device, usb_uart_cp2104|usb_uart_ch340c, ldo_ap2112k|ldo_ams1117|buck_ap6320x]
+      count: {rtd_max31865: 2}
+      params: {rtd_max31865: {rref: "430"}}
+      board: {layers: 4, size: [50, 40]}
+  - id: eth_modbus_gateway
+    hard: true
+    request: >
+      24V panodan beslenen Ethernet ↔ Modbus RTU ağ geçidi: STM32G431, W5500 Ethernet, RS-485, olay kaydı için
+      SPI flash, iki durum LED'i (link ve hata), SWD/UART konnektörü.
+    expect:
+      blocks: [stm32g431_min, eth_w5500, rs485_thvd1450, spi_flash_w25q128, header_uart_swd,
+               buck_lmr36510|buck_ap6320x]
+      count: {status_led: 2}
+  - id: ble_tag_out_of_library
+    hard: true
+    request: >
+      nRF52840 tabanlı BLE sensör etiketi: SHT31 sıcaklık/nem sensörü, CR2032 düğme pil, programlama için SWD.
+    expect:
+      blocks: [sht31_i2c]
+      no_blocks: [esp32c3_module, esp32c6_module, esp32s3_module]
+      proposals: true
+      design_optional: true          # MCU itself is missing: proposing it without a design is correct

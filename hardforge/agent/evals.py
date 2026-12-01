@@ -38,6 +38,8 @@ def check(design_text: Optional[str], expect: dict, proposals: list[str]) -> lis
     from hardforge.agent.architect import _compile
     out = []
     if not design_text:
+        if expect.get("design_optional"):            # whole function out of library: proposals are the answer
+            return [{"check": "block proposal", "ok": bool(proposals), "detail": proposals}]
         return [{"check": "submitted", "ok": False, "detail": "no design"}]
     cd, rep = _compile(design_text)
     out.append({"check": "compiles", "ok": bool(rep["ok"]), "detail": rep.get("errors", [])[:3]})
@@ -69,9 +71,40 @@ def check(design_text: Optional[str], expect: dict, proposals: list[str]) -> lis
     if "nets_min" in expect and cd is not None and rep["ok"]:
         n = len(cd.board.nets)
         out.append({"check": f"≥{expect['nets_min']} nets", "ok": n >= expect["nets_min"], "detail": n})
+    for t, k in (expect.get("distinct") or {}).items():
+        defaults = {n: p.default for n, p in lib.block(t).params.items()} if t in lib.blocks else {}
+        vals = [str({**defaults, **(b.get("params") or {})}.get(k)) for b in blocks.values() if b.get("block") == t]
+        out.append({"check": f"{t}.{k} distinct", "ok": len(vals) > 1 and len(set(vals)) == len(vals),
+                    "detail": vals})
+    if expect.get("same_net"):
+        nets = _endpoint_nets(data)
+        for pair in expect["same_net"]:
+            sets = [_nets_of(nets, blocks, ep) for ep in pair]
+            ok = bool(sets) and all(sets) and bool(set.intersection(*sets))
+            out.append({"check": "same net " + " ~ ".join(pair), "ok": ok, "detail": [sorted(x) for x in sets]})
     if expect.get("proposals"):
         out.append({"check": "block proposal", "ok": bool(proposals), "detail": proposals})
     return out
+
+
+def _endpoint_nets(data: dict) -> dict[str, set]:
+    """'instance.PORT' -> nets it is on, from block port bindings and the connections list."""
+    nets: dict[str, set] = {}
+    for inst, b in (data.get("blocks") or {}).items():
+        for port, net in ((b or {}).get("ports") or {}).items():
+            nets.setdefault(f"{inst}.{port}", set()).add(str(net))
+    for net, eps in (data.get("connections") or {}).items():
+        for ep in eps or []:
+            nets.setdefault(str(ep), set()).add(str(net))
+    return nets
+
+
+def _nets_of(nets: dict, blocks: dict, endpoint: str) -> set:
+    """Nets of a type-level endpoint 'type_a|type_b.PORT' over every instance of those block types."""
+    types, port = endpoint.rsplit(".", 1)
+    alts = types.split("|")
+    return {n for inst, b in blocks.items() if (b or {}).get("block") in alts
+            for n in nets.get(f"{inst}.{port}", set())}
 
 
 def run(out_dir: Path, only: Optional[list[str]] = None, client=None, **kw) -> dict:
