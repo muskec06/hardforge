@@ -417,3 +417,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Anahtar: openrouter.ai ortam ağ sırrı (proxy ekler); komutta OPENROUTER_API_KEY=proxy-injected yer tutucu yeterli.
 - Eval: "a|b" eşdeğer blok (STM32 ailesi belirtilmeyen istekte stm32*_min, LDO ams1117|ap2112k, akım ina219|acs722).
 - Gemini 4 Hydrogen ($1.5/$7.5 /1M): koşu 1 63/63, koşu 2 62/63 (termostatta UART konnektörü eksik); $1.38 / $1.52.
+- OpenRouter Claude: effort → reasoning.effort; sistem + son mesaja cache_control (termostat $0.38 → $0.12);
+  maliyet usage.cost (faturalı). Sonnet 5.5 (anthropic/claude-sonnet-5.5): 63/63 ×2, $1.16 / $1.08, vaka 19–82 sn.
+- İlk Sonnet koşu 2 ConnectionReset ile düştü → ChatClient._post 4 yeniden deneme (408/429/5xx, bağlantı hatası).
