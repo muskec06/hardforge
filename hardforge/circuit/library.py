@@ -104,12 +104,20 @@ class BlockDef(BaseModel):
     calc: list[CalcUse] = Field(default_factory=list)
     currents: dict[str, Any] = Field(default_factory=dict)   # block net/port → worst-case current (A)
 
-    @field_validator("params", "ports", mode="before")
+    @field_validator("ports", mode="before")
     @classmethod
     def _shorthand(cls, v):
         if not v:
             return {}
         return {k: ({"type": x} if isinstance(x, str) else (x or {})) for k, x in v.items()}
+
+    @field_validator("params", mode="before")
+    @classmethod
+    def _param_shorthand(cls, v):
+        """`freq: 8MHz` is a parameter whose default is 8MHz (a mapping is the full ParamDef)."""
+        if not v:
+            return {}
+        return {k: (x if isinstance(x, dict) else {"default": x}) for k, x in v.items()}
 
     def summary(self) -> dict:
         """Compact description for the AI architect's context."""

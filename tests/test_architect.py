@@ -142,3 +142,16 @@ def test_eval_same_net_and_distinct_checks():
     assert res["same net ldo_ams1117|ldo_ap2112k.VOUT ~ stm32f103c8_min.VDD"]
     assert not res["same net ldo_ams1117.VIN ~ tmp102_i2c.VCC"]        # 5 V vs 3.3 V
     assert not res["tmp102_i2c.addr_strap distinct"]                    # a single sensor is not "distinct"
+
+
+def test_frequency_and_capacitance_params_need_their_unit():
+    from hardforge.agent.architect import _compile
+    good = THERMO.replace("  load:   {block: terminal_3pin}",
+                          "  load:   {block: terminal_3pin}\n  xtal:   {block: crystal_hse, params: {freq: 8MHz}, "
+                          "ports: {XIN: OSC_IN, XOUT: OSC_OUT, GND: GND}}").replace(
+        "connections:\n", "connections:\n  OSC_IN:     [mcu.PD0, xtal.XIN]\n  OSC_OUT:    [mcu.PD1, xtal.XOUT]\n")
+    assert _compile(good)[1]["ok"]
+    for bad in ("8", "8m", "8 kHz pF"):
+        rep = _compile(good.replace("freq: 8MHz", f"freq: '{bad}'"))[1]
+        assert not rep["ok"] and "needs a unit in Hz" in rep["errors"][0]["message"], bad
+    assert _compile(good.replace("freq: 8MHz", "freq: 12 MHz"))[1]["ok"]

@@ -427,3 +427,9 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - GLM 5.3 FlashX tam: 63/63 ×2, $0.16/$0.15; yeni denetimle koşu 2'de 1 gerçek PIN_MUX (I2C PB6).
 - Ön eleme son: Qwen 3.8 Flash 33/33 $0.07 (107–292 sn/vaka), MiMo V2.6 Flash 33/33 $0.08 (229–776 sn; yavaş).
   DeepSeek V4 Pro gateway tekrar: 9 turda temiz gönderim ($0.20) — ilk başarısızlık rastgele.
+- Zor vakalar (2026-12-01): three_i2c_temps, g031_can_trap, battery_motion_logger, five_volt_i2c_bridge,
+  motor_with_current_sense, dual_pt100_usb, eth_modbus_gateway, ble_tag_out_of_library; yeni denetim same_net,
+  distinct, design_optional. Sonnet kalibrasyonu 2 beklenti hatası buldu (buck kabul, MCU yoksa yalnız öneri).
+- Final hataları: Haiku termostatta UART konnektörü yok; MiniMax BLE'de öneri yok; DeepSeek ve GLM FlashX birer
+  gönderimsiz vaka; GLM crystal freq "8"/"8m" → derleyici artık Hz/F birimsiz değeri reddeder.
+- Hata: blok params kısayolu (`freq: 8MHz`) default yerine type'a gidiyordu (crystal_hse default None) → düzeldi.

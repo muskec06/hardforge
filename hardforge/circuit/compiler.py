@@ -29,6 +29,16 @@ class Instance(BaseModel):
     ports: dict[str, str] = Field(default_factory=dict)     # port -> global net
 
 
+_UNIT_RE = re.compile(r"^\s*[\d.]+\s*[pnuµmkMG]?(Hz|F)\s*$")
+
+
+def _unit_of(value: Any) -> Optional[str]:
+    """'Hz' or 'F' when a value is written with that unit ("8MHz", "20pF"); None otherwise. Frequencies and
+    capacitances must carry their unit: a bare 8 would be an 8 Hz crystal, '8m' is 8 milli-something."""
+    m = _UNIT_RE.match(str(value))
+    return m.group(1) if m else None
+
+
 class BoardIntent(BaseModel):
     """M2.3 design intent for the board (all optional; the engine/profile fills the rest)."""
     size: Optional[list[float]] = None                 # [width, height] mm
@@ -359,6 +369,12 @@ class Compiler:
             pd = blk.params[k]
             if pd.choices is not None and str(v) not in [str(c) for c in pd.choices]:
                 issues.append(CompileIssue("error", f"{path}.params.{k}", f"'{v}' not in {pd.choices}"))
+                continue
+            unit = _unit_of(pd.default)
+            if unit and _unit_of(v) != unit:
+                issues.append(CompileIssue("error", f"{path}.params.{k}",
+                                           f"'{v}' needs a unit in {unit} like the default '{pd.default}' "
+                                           f"(e.g. 8MHz, 20pF)"))
                 continue
             params[k] = v
         return params

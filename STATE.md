@@ -1,9 +1,9 @@
 # STATE — HardForge (2026-12-01)
 
 ## Son yapılanlar
-- OpenRouter model taraması (architect-eval; ayrıntı HANDOFF): GLM 5.3 FlashX 63/63 ×2, $0.16/koşu (Sonnet 5.5 $1.1);
-  4 zor vakada 33/33: Haiku 5.5, MiniMax M3.1 Flash, GLM 5.3 Flash/FlashX, DeepSeek V4.1 Flash, Kimi K3. Set doydu.
-  Gönderimde tasarım kuralı hatası artık reddedilir; sahte PIN_MUX (FDCAN/UART/QSPI/SWD/kristal) düzeltildi.
+- Model finali (17 vaka = 9 + 8 zor, ×2, OpenRouter): Sonnet 5.5 1.000 $1.90/koşu; Haiku 5.5 0.996 $0.19;
+  MiniMax M3.1 Flash 0.996 $0.29; DeepSeek V4.1 Flash 0.996 $0.36; GLM 5.3 Flash 0.993 $0.12; GLM FlashX 0.992 $0.35.
+  Zor vakalar da doydu (hepsi ≥63/64). Derleyici: Hz/F parametresi birimsiz reddedilir; param kısayolu hatası düzeldi.
 - Sierra el kitaplarından (DFM/Clearance/DFA/Via): sierra profilleri kaynaklı; inceleme PART_TO_EDGE (SMD 0.635, THT 0.254 mm).
 - Model sağlayıcı katmanı: claude-*, kimi-k3, vendor/model → OpenRouter; eval raporunda $ maliyet (faturalı).
 - 3B modeli KiCad kütüphanesinde olmayan footprint'e gövde+yükseklikten STEP kutu (RJ45, USB-C); STEP'te eksik gövde kalmadı.
@@ -16,7 +16,7 @@
   müzakereli yerel rota (wip/*), 4 katmanda daha sık ilk boyut (gateway doluluk 0.50/0.55: açık 1 → 2.5/6). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Zor eval vakaları (seti ayırt edici yap), sonra finalistler 9+×2: GLM 5.3 FlashX, Haiku 5.5, MiniMax M3.1 Flash.
+1. Karar (kullanıcı): Studio varsayılanı Haiku 5.5 (öneri; ~$0.01/tasarım), yedek GLM 5.3 Flash; Sonnet kalite referansı.
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm

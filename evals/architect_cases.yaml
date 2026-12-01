@@ -56,7 +56,7 @@ cases:
       USB-C'den beslenen RP2040 tabanlı ortam kaydedici: sıcaklık/nem/basınç sensörü, kalibrasyon EEPROM'u,
       iki durum LED'i, SWD konnektörü.
     expect:
-      blocks: [rp2040_min, usb_c_device, bme280_i2c, eeprom_24lc02, status_led, ldo_ap2112k]
+      blocks: [rp2040_min, usb_c_device, bme280_i2c, eeprom_24lc02, status_led, ldo_ap2112k|ldo_ams1117|buck_ap6320x|buck_lmr36510]
       count: {status_led: 2}
   - id: mounting_holes
     request: >
@@ -110,7 +110,7 @@ cases:
       USB-C'den beslenen ESP32-C6 kartı, 5V ile çalışan harici bir I2C cihazına (3 pinli terminal: SCL, SDA,
       GND; cihazın kendi 5V beslemesi var) bağlanacak. 3.3V tarafı ESP32'de.
     expect:
-      blocks: [esp32c6_module, usb_c_device, level_shift_txs0102, ldo_ap2112k|ldo_ams1117|buck_ap6320x]
+      blocks: [esp32c6_module, usb_c_device, level_shift_txs0102, ldo_ap2112k|ldo_ams1117|buck_ap6320x|buck_lmr36510]
       same_net:
         - [level_shift_txs0102.VCCA, esp32c6_module.VDD]
         - [level_shift_txs0102.VCCB, usb_c_device.VBUS]
@@ -120,7 +120,8 @@ cases:
       12V DC motor sürücü kartı: DRV8871 (en fazla 2 A), motor beslemesinin akımını INA219 ile ölç,
       ESP32-C3 ile Wi-Fi kontrol. Tek 12V girişten beslenir.
     expect:
-      blocks: [motor_drv8871, ina219_monitor, esp32c3_module, conn_power_2pin, buck_lmr36510|buck_ap6320x]
+      blocks: [motor_drv8871, ina219_monitor, esp32c3_module, conn_power_2pin|input_protection_auto,
+               buck_lmr36510|buck_ap6320x]
       params: {motor_drv8871: {i_trip: 2}}
       same_net:
         - [ina219_monitor.LOAD_OUT, motor_drv8871.VM]
@@ -131,7 +132,7 @@ cases:
       İki kanallı hassas PT100 ölçüm kartı (4 telli), STM32L433, ölçümler USB-C üzerinden USB-UART köprüsüyle
       PC'ye gitsin; kart USB'den beslenir. 4 katman, 50x40 mm.
     expect:
-      blocks: [stm32l433_min, usb_c_device, usb_uart_cp2104|usb_uart_ch340c, ldo_ap2112k|ldo_ams1117|buck_ap6320x]
+      blocks: [stm32l433_min, usb_c_device, usb_uart_cp2104|usb_uart_ch340c, ldo_ap2112k|ldo_ams1117|buck_ap6320x|buck_lmr36510]
       count: {rtd_max31865: 2}
       params: {rtd_max31865: {rref: "430"}}
       board: {layers: 4, size: [50, 40]}
