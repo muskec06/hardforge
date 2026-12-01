@@ -469,11 +469,13 @@ def cmd_architect_eval(args) -> int:
     else:
         for c in rep["cases"]:
             print(f"{'✔' if c['score'] == 1 else '▲'} {c['id']}: {c['passed']}/{c['total']} ({c['status']}, "
-                  f"{c['turns']} turns, {c['seconds']} s, {c['usage'].get('output_tokens')} output tokens)"
+                  f"{c['turns']} turns, {c['seconds']} s, {c['usage'].get('output_tokens')} output tokens"
+                  + (f", ${c['usd']:.2f}" if c.get("usd") is not None else "") + ")"
                   + (f" — {c['error']}" if c["error"] else ""))
             for f in c["failed"]:
                 print(f"    ✘ {f['check']} {f['detail'] if f['detail'] not in ('', None, []) else ''}".rstrip())
-        print(f"total: {rep['passed']}/{rep['total']} (score {rep['score']})")
+        print(f"total: {rep['passed']}/{rep['total']} (score {rep['score']}, {rep['model']}"
+              + (f", ${rep['usd']:.2f}" if rep.get("usd") is not None else "") + ")")
     return 0 if rep["score"] == 1 else 1
 
 
@@ -679,7 +681,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("architect", help="natural-language request → design YAML (AI Architect, Claude API; compile/repair loop)")
     p.add_argument("request", help="request text ('-' = stdin)")
     p.add_argument("-o", "--out", required=True, help="*.design.yaml to write")
-    p.add_argument("--model", default="claude-opus-5-5")
+    p.add_argument("--model", default="claude-opus-5-5",
+                   help="claude-opus-5-5 | claude-sonnet-5-5 | kimi-k3 (KIMI_API_KEY) | any Claude model id")
     p.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"])
     p.add_argument("--pcb", action="store_true", help="also build the schematic + board when the design is ready")
     p.add_argument("--route", action="store_true", help="with --pcb: route and produce manufacturing files")
@@ -695,7 +698,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("request", help="e.g. 'TPS62130 3–17 V buck block, 3.3 V 2 A'")
     p.add_argument("--datasheet", help="PDF or text")
     p.add_argument("--root", default=".", help="root of the proposals folder (<root>/library_proposals)")
-    p.add_argument("--model", default="claude-opus-5-5")
+    p.add_argument("--model", default="claude-opus-5-5",
+                   help="claude-opus-5-5 | claude-sonnet-5-5 | kimi-k3 (KIMI_API_KEY) | any Claude model id")
     p.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"])
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_block_draft)
@@ -711,7 +715,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("architect-eval", help="Architect evaluation set (evals/architect_cases.yaml) — needs an API key")
     p.add_argument("-o", "--out", default="evals/out", help="output folder")
     p.add_argument("--only", nargs="*", help="only these case ids")
-    p.add_argument("--model", default="claude-opus-5-5")
+    p.add_argument("--model", default="claude-opus-5-5",
+                   help="claude-opus-5-5 | claude-sonnet-5-5 | kimi-k3 (KIMI_API_KEY) | any Claude model id")
     p.add_argument("--effort", default="high")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_architect_eval)

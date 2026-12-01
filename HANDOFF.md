@@ -400,3 +400,12 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Denendi, alınmadı (1 Ara): 4 katmanlı kartta ilk boyut tahmini için daha yüksek courtyard doluluğu
   (fab placement_fill). Gateway bench ×2: 0.45 (temel) açık 1 · 0.50 → 2.5 (hpwl 712, rudy 1.57) · 0.55 → 6
   (rudy 1.98). GND düzlemi sinyal katmanı kazandırmıyor; MCU çevresi tıkanıyor. Kod: wip/placement-fill (arşiv).
+
+### 1 Ara — Sierra el kitapları, DFA, model sağlayıcıları
+- PDF'ler (kullanıcı yükledi, repoya girmez): Clearance & Tolerance (CTH), DFM 2024, DFA 2022, Via Design Guide.
+  sierra_*: iz/aralık 0.127 (1 oz dış 5 mil), kenar 0.254 (2K) / 0.381 (4K iç düzlem 15 mil), silk–bakır 0.2 (8 mil),
+  delik–delik 0.254 (VDG 8–10 mil). JLC profilleri değişmedi.
+- review PART_TO_EDGE (DFA 6.5): kenar kuralı olmayan parçaların pad'leri SMD ≥0.635, THT ≥0.254 mm; H* hariç.
+  Referans kartlar geçiyor (debug header'lar 0.40 mm, THT sınırı içinde).
+- agent/providers.py: client_for(model) — Claude: Anthropic SDK; kimi*: KimiClient (OpenAI uyumlu, urllib,
+  KIMI_API_KEY/MOONSHOT_API_KEY, KIMI_BASE_URL). PRICES + cost_usd; eval raporu model ve $ gösterir. Kimi fiyatı ikincil kaynak.

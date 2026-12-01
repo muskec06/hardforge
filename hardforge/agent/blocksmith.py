@@ -218,8 +218,8 @@ class Blocksmith:
         self.proposals, self.model, self.max_turns, self.effort = proposals, model, max_turns, effort
         self.on_event = on_event or (lambda ev: None)
         if client is None:
-            import anthropic
-            client = anthropic.Anthropic()
+            from hardforge.agent.providers import client_for
+            client = client_for(model)
         self.client = client
         self.checks = 0
         self.saved: Optional[Path] = None

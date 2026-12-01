@@ -62,3 +62,25 @@ def test_route_check_on_small_board(tmp_path):
         for path in paths:
             for L, x, y in path:
                 assert not any(k[0] <= x <= k[2] and k[1] <= y <= k[3] for k in ko), (net, x, y)
+
+
+@needs_lib
+def test_part_to_edge_dfa(tmp_path):
+    """Sierra Circuits DFA 6.5: an SMD part closer than 25 mil to the board edge is flagged."""
+    from hardforge.eda.pcb_preview import read_board
+    cd = Compiler().compile(Design.load(BM1))
+    pcb = tmp_path / "x.kicad_pcb"
+    write_pcb(cd, pcb, placer="engine", seeds=(1,), iters=20000)
+    fab = load_fab("jlcpcb_2layer")
+    chk = [c for c in review(pcb, cd, fab)["checks"] if c["code"] == "PART_TO_EDGE"]
+    assert len(chk) == 1 and chk[0]["ok"], chk
+    b = read_board(pcb)
+    x0 = min(v for e in b["edges"] for v in (e[0], e[2]))
+    r = next(f for f in b["footprints"] if f["ref"].startswith("R"))
+    text = pcb.read_text()
+    i = text.index(f'"Reference" "{r["ref"]}"')
+    j = text.rindex("(at ", 0, i)                       # the footprint's own position, just before its fields
+    k = text.index(")", j)
+    pcb.write_text(text[:j] + f"(at {x0 + 0.5:.3f} {r['y']:.3f}" + text[k:])
+    chk = [c for c in review(pcb, cd, fab)["checks"] if c["code"] == "PART_TO_EDGE"][0]
+    assert not chk["ok"] and r["ref"] in chk["refs"]

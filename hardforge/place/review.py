@@ -35,6 +35,9 @@ class Check:
     refs: list[str] = field(default_factory=list)
 
 
+DFA_EDGE_SMD, DFA_EDGE_THT = 0.635, 0.254     # mm: 25 mil / 10 mil (Sierra Circuits DFA Handbook 6.5)
+
+
 def _bbox(segs):
     xs = [v for s in segs for v in (s[0], s[2])]
     ys = [v for s in segs for v in (s[1], s[3])]
@@ -214,9 +217,26 @@ def review(pcb: Path, compiled, fab: dict, spec: dict | None = None) -> dict:
                                 f"outside the region: {', '.join(out_)}" + ("" if rr.get("hard") else " (soft)") + tag,
                                 list(rr["parts"])))
 
+    # DFA (Sierra Circuits DFA Handbook 6.5): part-to-board-edge clearance, 25 mil for surface-mount parts and
+    # 10 mil for manually installed (through-hole) ones; edge connectors and antennas sit at the edge by design
+    edge_parts = {rr.get("part") for rr in rules if rr["type"] == "edge"}
+    short = []
+    for ref, f in fps.items():
+        if ref in edge_parts or not f["pads"] or ref.startswith("H"):
+            continue
+        tht = any(pd.get("tht") for pd in f["pads"])
+        need = DFA_EDGE_THT if tht else DFA_EDGE_SMD
+        d = min(min(pd["x"] - pd.get("w", 0) / 2 - X0, X1 - pd["x"] - pd.get("w", 0) / 2,
+                    pd["y"] - pd.get("h", 0) / 2 - Y0, Y1 - pd["y"] - pd.get("h", 0) / 2) for pd in f["pads"])
+        if d < need - 1e-6:
+            short.append((ref, d, need))
+    checks.append(Check("PART_TO_EDGE", not short,
+                        "every part's pads ≥ 0.635 mm (SMD) / 0.254 mm (THT) from the board edge" if not short else
+                        "; ".join(f"{r}: {d:.2f} mm (≥ {n:g})" for r, d, n in short), [r for r, _, _ in short]))
+
     order = ["LAYER_BUDGET", "SINGLE_SIDE", "DECAP_PROXIMITY", "BUCK_HOT_LOOP", "NOISY_KEEPOUT", "UI_ACCESS",
              "EDGE_CONNECTOR", "ANTENNA_KEEPOUT", "NEAR",
-             "APART", "RELATIVE", "REGION", "HEIGHT"]
+             "APART", "RELATIVE", "REGION", "HEIGHT", "PART_TO_EDGE"]
     checks.sort(key=lambda c: order.index(c.code))
     summary = {}
     for c in checks:

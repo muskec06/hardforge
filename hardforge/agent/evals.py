@@ -71,7 +71,9 @@ def check(design_text: Optional[str], expect: dict, proposals: list[str]) -> lis
 
 
 def run(out_dir: Path, only: Optional[list[str]] = None, client=None, **kw) -> dict:
-    from hardforge.agent.architect import Architect
+    from hardforge.agent.architect import MODEL, Architect
+    from hardforge.agent.providers import cost_usd
+    model = kw.get("model", MODEL)
     out_dir = Path(out_dir)
     results = []
     for case in load_cases():
@@ -85,8 +87,9 @@ def run(out_dir: Path, only: Optional[list[str]] = None, client=None, **kw) -> d
         passed = sum(c["ok"] for c in checks)
         results.append({"id": case["id"], "status": res.status, "score": round(passed / max(1, len(checks)), 2),
                         "passed": passed, "total": len(checks), "failed": [c for c in checks if not c["ok"]],
-                        "turns": res.turns, "usage": res.usage, "seconds": round(time.time() - t0, 1),
-                        "error": res.error})
+                        "turns": res.turns, "usage": res.usage, "usd": cost_usd(model, res.usage or {}),
+                        "seconds": round(time.time() - t0, 1), "error": res.error})
     total = sum(r["passed"] for r in results), sum(r["total"] for r in results)
-    return {"cases": results, "passed": total[0], "total": total[1],
-            "score": round(total[0] / max(1, total[1]), 2)}
+    usd = [r["usd"] for r in results if r["usd"] is not None]
+    return {"model": model, "cases": results, "passed": total[0], "total": total[1],
+            "score": round(total[0] / max(1, total[1]), 2), "usd": round(sum(usd), 2) if usd else None}

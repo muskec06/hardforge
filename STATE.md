@@ -1,10 +1,11 @@
 # STATE — HardForge (2026-11-30)
 
 ## Son yapılanlar
+- Sierra el kitaplarından (DFM/Clearance/DFA/Via): sierra profilleri kaynaklı; inceleme PART_TO_EDGE (SMD 0.635, THT 0.254 mm).
+- Model sağlayıcı katmanı: --model claude-sonnet-5-5 | kimi-k3 (OpenAI uyumlu adaptör); eval raporunda $ maliyet.
 - 3B modeli KiCad kütüphanesinde olmayan footprint'e gövde+yükseklikten STEP kutu (RJ45, USB-C); STEP'te eksik gövde kalmadı.
-- Fab profilleri sierra_2layer/4layer (Web PCB açık sayfalarından; belirtilmeyenler JLC değeri). Studio'da fab seçimi.
 - Otomatik boyutlu kart yerleşimi yasal değilse %8 adımlarla (en çok 3) büyür (rtd: 63×37→68×40, 42/42).
-- DFM (Sierra Circuits kılavuzlarından): silk–pad ≥0.15 mm özel DRC kuralı, maske köprüsü min 0.1 mm (fab profilleri).
+- DFM: silk–pad özel DRC kuralı, maske köprüsü (fab profilleri); Studio'da fab seçimi (JLCPCB / Sierra).
 - eth_w5500 + rtd_max31865 (PT100/PT1000, 4 telli; toplam 50 blok). README İngilizce. Deneme kartı
   (G431+W5500, 58×34, 2 kat): inceleme 37/37, 0 DRC, 5 açık. Blok-yerel diff pair adı düzeltildi (uzunluk/öncelik).
 - Tanıtım: 3 video (genel, Studio, motor; docs/media/promo, MP4 commit edilmez) + yatırımcı sunumu (claude.ai artifact).
@@ -16,7 +17,7 @@
   müzakereli yerel rota (wip/*), 4 katmanda daha sık ilk boyut (gateway doluluk 0.50/0.55: açık 1 → 2.5/6). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Kapılı DFM PDF'leri gelirse kenar/via kuralları. Kütüphane/örnek YAML'ları İngilizce (yapıldı).
+1. Anahtarlar gelince: architect-eval 9 istek × (Opus 5.5, Sonnet 5.5, Kimi K3) × 2; ucuz model Opus'un ≥%90'ı → Studio varsayılanı.
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm

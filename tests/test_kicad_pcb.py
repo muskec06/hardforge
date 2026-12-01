@@ -87,7 +87,9 @@ def test_dfm_silk_to_pad_and_mask_web(tmp_path, fab):
     cd = Compiler().compile(Design.load(BM1))
     r = write_pcb(cd, tmp_path / "x.kicad_pcb", fab=fab)
     dru = r.path.with_suffix(".kicad_dru").read_text()
-    assert '(rule "hf_silk_to_pad"' in dru and "silk_clearance (min 0.15mm)" in dru and "severity" not in dru
+    from hardforge.eda.kicad_pcb import load_fab
+    silk = load_fab(fab)["rules"]["min_silk_to_pad"]
+    assert '(rule "hf_silk_to_pad"' in dru and f"silk_clearance (min {silk:g}mm)" in dru and "severity" not in dru
     assert "(solder_mask_min_width 0.1" in r.path.read_text()
 
 

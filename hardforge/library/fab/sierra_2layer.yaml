@@ -1,6 +1,6 @@
 # Sierra Circuits (protoexpress.com) Online/Web PCB, rigid, IPC-6012 Class 2, 2 layers, 0.062" FR4, 1 oz.
-# Source: protoexpress.com/kb/web-pcb-specs and /kb/dfm-rules (read 2026-11-30). Values the open pages do
-# not state (copper-to-edge, hole-to-hole) keep the JLC profile's conservative numbers ("not stated").
+# Sources: protoexpress.com/kb/web-pcb-specs and /kb/dfm-rules (read 2026-11-30); Sierra Circuits handbooks
+# (read 2026-12-01): PCB Clearance and Tolerance Handbook (CTH), DFM Handbook (2024), PCB Via Design Guide (VDG).
 # Board limits (not checked by the tools): max 15.9" (404 mm) a side, 150 in² area, min 0.5" (12.7 mm).
 # Assembly: passives down to 0201, pitch ≥ 0.4 mm (BGA 0.5 mm). Check the live page before ordering.
 name: sierra_2layer
@@ -9,17 +9,17 @@ layers: 2
 thickness_mm: 1.6
 copper_oz: 1
 rules:                      # mm — KiCad "Board Setup > Constraints"
-  min_clearance: 0.1        # 4 mil air gap
-  min_track_width: 0.1      # 4 mil trace
+  min_clearance: 0.127      # CTH 1.1: 1 oz outer layer spacing 5 mil (Web PCB allows 4 mil)
+  min_track_width: 0.127    # CTH 1.1: 1 oz outer layer line width 5 mil (Web PCB allows 4 mil)
   min_via_diameter: 0.45    # 0.15 hole + 2 × 0.15 ring
   min_through_hole_diameter: 0.15   # 6 mil finished hole
   min_via_annular_width: 0.15       # 6 mil minimum annular ring
-  min_hole_clearance: 0.2   # finished hole to copper = drill-to-copper + 2 × plating (DFM rules: 6 + 2 × 1 mil)
-  min_hole_to_hole: 0.5     # not stated
-  min_copper_edge_clearance: 0.3    # not stated
+  min_hole_clearance: 0.2   # CTH drilling table: drill to copper minimum 8 mil
+  min_hole_to_hole: 0.254   # VDG: mechanical drill-to-drill 8–10 mil (CTH drilling table: 6 mil)
+  min_copper_edge_clearance: 0.254  # CTH 1.2: board edge to copper 10 mil (outer layers)
   min_silk_clearance: 0.0
-  min_silk_to_pad: 0.15     # silkscreen to copper 6 mil (custom DRC rule)
-  solder_mask_min_width: 0.127      # standard solder mask dam 5 mil
+  min_silk_to_pad: 0.2      # CTH 1.2: copper-to-silkscreen 8 mil (Web PCB page: 6 mil); custom DRC rule
+  solder_mask_min_width: 0.127      # CTH 2: standard solder mask dam 5 mil (green)
   min_text_height: 0.8
   min_text_thickness: 0.127 # legend line width ≥ 5 mil
   courtyard_gap: 0.25       # our placement rule: gap between two courtyards

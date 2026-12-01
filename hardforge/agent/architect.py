@@ -174,8 +174,8 @@ class Architect:
         self.model, self.max_turns, self.effort = model, max_turns, effort
         self.log = log or (lambda *_: None)
         if client is None:
-            import anthropic
-            client = anthropic.Anthropic()
+            from hardforge.agent.providers import client_for
+            client = client_for(model)
         self.client = client
         self.submitted: Optional[str] = None
         self.checks = 0

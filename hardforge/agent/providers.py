@@ -1,0 +1,153 @@
+"""Model providers for the AI Architect and the Block Smith.
+
+The agents are written against the Anthropic Messages API (`client.beta.messages.create`, content blocks,
+`tool_use` / `tool_result`). `client_for(model)` returns that client for Claude models and, for Kimi models
+(Moonshot AI), a small adapter with the same surface over Kimi's OpenAI-compatible chat API, so the agent loops
+run unchanged. Credentials: ANTHROPIC_API_KEY (or an `ant auth login` profile) for Claude; KIMI_API_KEY or
+MOONSHOT_API_KEY for Kimi, base URL KIMI_BASE_URL (default https://api.moonshot.ai/v1).
+
+`PRICES` turns an eval's token usage into dollars. List prices per million tokens, checked 2026-12-01
+(Claude: Anthropic model table; Kimi K3: secondary sources, the official table could not be read).
+"""
+from __future__ import annotations
+
+import json
+import os
+import urllib.request
+from types import SimpleNamespace
+from typing import Any, Optional
+
+# model -> (input, output, cache read) $ per 1M tokens
+PRICES: dict[str, tuple[float, float, float]] = {
+    "claude-opus-5-5": (4.0, 20.0, 0.20),
+    "claude-sonnet-5-5": (2.0, 10.0, 0.10),
+    "claude-haiku-5-5": (0.10, 0.50, 0.01),
+    "claude-fable-5-2": (8.0, 40.0, 0.20),
+    "kimi-k3": (3.0, 15.0, 0.30),
+}
+
+
+def is_kimi(model: str) -> bool:
+    return model.startswith("kimi")
+
+
+def cost_usd(model: str, usage: dict) -> Optional[float]:
+    """Dollars for one run's usage dict (input_tokens counts uncached input only, as the Anthropic API reports)."""
+    p = PRICES.get(model)
+    if p is None:
+        return None
+    return round((usage.get("input_tokens", 0) * p[0] + usage.get("output_tokens", 0) * p[1]
+                  + usage.get("cache_read_input_tokens", 0) * p[2]) / 1e6, 4)
+
+
+def client_for(model: str):
+    if is_kimi(model):
+        return KimiClient()
+    import anthropic
+    return anthropic.Anthropic()
+
+
+# ---------------------------------------------------------------- Kimi (OpenAI-compatible chat API)
+_STOP = {"tool_calls": "tool_use", "stop": "end_turn", "length": "max_tokens", "content_filter": "refusal"}
+
+
+def _get(obj: Any, key: str, default=None):
+    return obj.get(key, default) if isinstance(obj, dict) else getattr(obj, key, default)
+
+
+def _text_of(content) -> str:
+    if isinstance(content, str):
+        return content
+    return "\n".join(_get(b, "text", "") for b in content or [] if _get(b, "type") == "text")
+
+
+def to_openai(system, tools, messages) -> tuple[list[dict], list[dict]]:
+    """Anthropic-style system/tools/messages -> OpenAI chat `messages` and `tools`."""
+    out: list[dict] = []
+    sys_text = system if isinstance(system, str) else _text_of(system or [])
+    if sys_text:
+        out.append({"role": "system", "content": sys_text})
+    for m in messages:
+        role, content = m["role"], m["content"]
+        if role == "assistant":
+            msg: dict = {"role": "assistant", "content": _text_of(content) or None}
+            blocks = content if isinstance(content, list) else []
+            calls = [b for b in blocks if _get(b, "type") == "tool_use"]
+            if calls:
+                msg["tool_calls"] = [{"id": _get(c, "id"), "type": "function",
+                                      "function": {"name": _get(c, "name"),
+                                                   "arguments": json.dumps(_get(c, "input") or {})}}
+                                     for c in calls]
+            reasoning = "".join(_get(b, "thinking", "") for b in blocks if _get(b, "type") == "thinking")
+            if reasoning:
+                msg["reasoning_content"] = reasoning        # thinking models expect their reasoning back
+            out.append(msg)
+            continue
+        if isinstance(content, str):
+            out.append({"role": "user", "content": content})
+            continue
+        text = []
+        for b in content:
+            if _get(b, "type") == "tool_result":
+                out.append({"role": "tool", "tool_call_id": _get(b, "tool_use_id"),
+                            "content": _text_of(_get(b, "content", ""))})
+            elif _get(b, "type") == "text":
+                text.append(_get(b, "text", ""))
+        if text:
+            out.append({"role": "user", "content": "\n".join(text)})
+    otools = [{"type": "function", "function": {"name": t["name"], "description": t.get("description", ""),
+                                                "parameters": t["input_schema"]}} for t in tools or []]
+    return out, otools
+
+
+def from_openai(data: dict) -> SimpleNamespace:
+    """OpenAI chat completion -> an object shaped like an Anthropic Message."""
+    ch = data["choices"][0]
+    msg = ch.get("message") or {}
+    blocks = []
+    if msg.get("reasoning_content"):
+        blocks.append(SimpleNamespace(type="thinking", thinking=msg["reasoning_content"]))
+    if msg.get("content"):
+        blocks.append(SimpleNamespace(type="text", text=msg["content"]))
+    for c in msg.get("tool_calls") or []:
+        fn = c.get("function") or {}
+        try:
+            args = json.loads(fn.get("arguments") or "{}")
+        except json.JSONDecodeError:
+            args = {"_invalid_json": fn.get("arguments")}
+        blocks.append(SimpleNamespace(type="tool_use", id=c.get("id"), name=fn.get("name"), input=args))
+    u = data.get("usage") or {}
+    cached = u.get("cached_tokens") or (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
+    usage = SimpleNamespace(input_tokens=max(0, (u.get("prompt_tokens") or 0) - cached),
+                            output_tokens=u.get("completion_tokens") or 0, cache_read_input_tokens=cached)
+    stop = "tool_use" if msg.get("tool_calls") else _STOP.get(ch.get("finish_reason"), "end_turn")
+    return SimpleNamespace(content=blocks, stop_reason=stop, stop_details=None, usage=usage,
+                           model=data.get("model"))
+
+
+class KimiClient:
+    """`client.beta.messages.create(...)` over Kimi's chat completions endpoint."""
+
+    def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None, timeout: float = 600.0):
+        self.api_key = api_key or os.environ.get("KIMI_API_KEY") or os.environ.get("MOONSHOT_API_KEY")
+        self.base_url = (base_url or os.environ.get("KIMI_BASE_URL") or "https://api.moonshot.ai/v1").rstrip("/")
+        self.timeout = timeout
+        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self.create))
+        self.messages = self.beta.messages
+
+    def _post(self, body: dict) -> dict:
+        if not self.api_key:
+            raise RuntimeError("no Kimi API key: set KIMI_API_KEY (or MOONSHOT_API_KEY)")
+        req = urllib.request.Request(f"{self.base_url}/chat/completions", data=json.dumps(body).encode(),
+                                     headers={"Authorization": f"Bearer {self.api_key}",
+                                              "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            return json.loads(r.read())
+
+    def create(self, *, model: str, max_tokens: int, messages: list, system=None, tools=None, **_ignored):
+        """Anthropic-only fields (thinking, output_config, betas, fallbacks) are ignored."""
+        msgs, otools = to_openai(system, tools, messages)
+        body: dict = {"model": model, "max_tokens": max_tokens, "messages": msgs}
+        if otools:
+            body["tools"] = otools
+        return from_openai(self._post(body))
