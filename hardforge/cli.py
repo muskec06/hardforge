@@ -460,7 +460,10 @@ def cmd_architect(args) -> int:
 def cmd_architect_eval(args) -> int:
     from hardforge.agent import evals
     try:
-        rep = evals.run(Path(args.out), only=args.only or None, model=args.model, effort=args.effort)
+        if args.score_only:
+            rep = evals.score_dir(Path(args.out), only=args.only or None, model=args.model)
+        else:
+            rep = evals.run(Path(args.out), only=args.only or None, model=args.model, effort=args.effort)
     except Exception as e:                     # missing SDK / credentials
         print(f"error: {type(e).__name__}: {e}", file=sys.stderr)
         return 2
@@ -477,6 +480,24 @@ def cmd_architect_eval(args) -> int:
         print(f"total: {rep['passed']}/{rep['total']} (score {rep['score']}, {rep['model']}"
               + (f", ${rep['usd']:.2f}" if rep.get("usd") is not None else "") + ")")
     return 0 if rep["score"] == 1 else 1
+
+
+def cmd_architect_tool(args) -> int:
+    from hardforge.agent.architect import SYSTEM, Architect, _example
+    if args.tool == "prompt":
+        print(SYSTEM.replace("{example}", _example()))
+        return 0
+    arch = Architect(Path(args.out), client=object())        # tools only: no model client is used
+    name = {"list": "hf_list_blocks", "info": "hf_block_info", "check": "hf_check_design",
+            "submit": "hf_submit_design", "propose": "hf_propose_block"}[args.tool]
+    if args.tool != "list" and not args.arg:
+        print(f"error: {args.tool} needs an argument", file=sys.stderr)
+        return 2
+    inp = ({} if args.tool == "list" else {"name": args.arg} if args.tool == "info"
+           else {"yaml": Path(args.arg).read_text(), **({"why": args.why} if args.tool == "propose" else {})})
+    text, is_error = arch.run_tool(name, inp)
+    print(text)
+    return 1 if is_error else 0
 
 
 def cmd_serve(args) -> int:
@@ -722,7 +743,18 @@ def build_parser() -> argparse.ArgumentParser:
                         "e.g. google/gemini-4-hydrogen (OPENROUTER_API_KEY) | any Claude model id")
     p.add_argument("--effort", default="high")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--score-only", action="store_true",
+                   help="no model calls: score designs already in --out (<id>/<id>.design.yaml, e.g. written by an "
+                        "agent through `hardforge architect-tool`); --model only labels the report")
     p.set_defaults(fn=cmd_architect_eval)
+    p = sub.add_parser("architect-tool", help="the AI Architect's tools on the command line (for a coding agent "
+                                              "acting as the architect; no API key)")
+    p.add_argument("tool", choices=["prompt", "list", "info", "check", "submit", "propose"])
+    p.add_argument("arg", nargs="?", help="info: block name; check/submit/propose: YAML file")
+    p.add_argument("--out", default="design.yaml",
+                   help="submit: design file to write; propose: drafts go to <its folder>/proposed_blocks")
+    p.add_argument("--why", default="", help="propose: why no library block covers it")
+    p.set_defaults(fn=cmd_architect_tool)
     p = sub.add_parser("serve", help="web service: Studio + job API (docs/SERVICE.md)")
     p.add_argument("--root", default="service_data", help="data folder")
     p.add_argument("--host", default="127.0.0.1")

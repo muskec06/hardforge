@@ -130,3 +130,26 @@ def run(out_dir: Path, only: Optional[list[str]] = None, client=None, **kw) -> d
     usd = [r["usd"] for r in results if r["usd"] is not None]
     return {"model": model, "cases": results, "passed": total[0], "total": total[1],
             "score": round(total[0] / max(1, total[1]), 2), "usd": round(sum(usd), 2) if usd else None}
+
+
+def score_dir(out_dir: Path, only: Optional[list[str]] = None, model: str = "external") -> dict:
+    """Score designs written by something other than the API loop (e.g. a coding agent driving
+    `hardforge architect-tool`): <out>/<id>/<id>.design.yaml and <out>/<id>/proposed_blocks/*.yaml."""
+    out_dir = Path(out_dir)
+    results = []
+    for case in load_cases():
+        if only and case["id"] not in only:
+            continue
+        d = out_dir / case["id"]
+        path = d / f"{case['id']}.design.yaml"
+        text = path.read_text() if path.exists() else None
+        proposals = sorted(str(x) for x in (d / "proposed_blocks").glob("*.yaml")) if (d / "proposed_blocks").exists() else []
+        checks = check(text, case.get("expect", {}), proposals)
+        passed = sum(c["ok"] for c in checks)
+        results.append({"id": case["id"], "status": "ok" if text else "failed",
+                        "score": round(passed / max(1, len(checks)), 2), "passed": passed, "total": len(checks),
+                        "failed": [c for c in checks if not c["ok"]], "turns": 0, "usage": {}, "usd": None,
+                        "seconds": 0, "error": "" if text else "no design"})
+    total = sum(r["passed"] for r in results), sum(r["total"] for r in results)
+    return {"model": model, "cases": results, "passed": total[0], "total": total[1],
+            "score": round(total[0] / max(1, total[1]), 2), "usd": None}

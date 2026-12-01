@@ -155,3 +155,15 @@ def test_frequency_and_capacitance_params_need_their_unit():
         rep = _compile(good.replace("freq: 8MHz", f"freq: '{bad}'"))[1]
         assert not rep["ok"] and "needs a unit in Hz" in rep["errors"][0]["message"], bad
     assert _compile(good.replace("freq: 8MHz", "freq: 12 MHz"))[1]["ok"]
+
+
+def test_score_dir_and_architect_tool_cli(tmp_path, capsys):
+    """An agent writes designs through `hardforge architect-tool`; `architect-eval --score-only` scores them."""
+    from hardforge.agent.evals import score_dir
+    from hardforge.cli import main
+    out = tmp_path / "thermostat" / "thermostat.design.yaml"
+    assert main(["architect-tool", "submit", "examples/thermostat/design/thermostat.design.yaml",
+                 "--out", str(out)]) == 0 and out.exists()
+    assert main(["architect-tool", "info", "tmp102_i2c"]) == 0 and "addr_strap" in capsys.readouterr().out
+    rep = score_dir(tmp_path, only=["thermostat", "mounting_holes"])
+    assert [(c["id"], c["passed"] == c["total"]) for c in rep["cases"]] == [("thermostat", True), ("mounting_holes", False)]
