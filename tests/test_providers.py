@@ -91,3 +91,34 @@ def test_chat_client_retries_transient_errors(monkeypatch):
     monkeypatch.setattr(providers.urllib.request, "urlopen", fake_urlopen)
     monkeypatch.setattr(providers.time, "sleep", lambda s: None)
     assert providers.OpenRouterClient(api_key="t")._post({}) == {"ok": 1} and len(calls) == 3
+
+
+def test_service_falls_back_when_the_primary_model_fails(monkeypatch, tmp_path):
+    from hardforge.agent import architect as A
+    monkeypatch.setenv("OPENROUTER_API_KEY", "x")
+    monkeypatch.setenv("HARDFORGE_MODEL", "vendor/primary")
+    monkeypatch.setenv("HARDFORGE_FALLBACK_MODEL", "vendor/fallback")
+    outcome = {}
+
+    class Fake:
+        def __init__(self, out, model, **kw):
+            self.model = model
+
+        def run(self, request, base=None):
+            o = outcome[self.model]
+            if isinstance(o, Exception):
+                raise o
+            return o
+    monkeypatch.setattr(A, "Architect", Fake)
+    outcome.update({"vendor/primary": RuntimeError("503"), "vendor/fallback": A.ArchitectResult("ok")})
+    res, model = A.run_service(tmp_path / "d.yaml", "a board")
+    assert res.status == "ok" and model == "vendor/fallback"
+    # block proposals are a valid answer: no second model
+    outcome["vendor/primary"] = A.ArchitectResult("failed", proposals=["p.yaml"])
+    assert A.run_service(tmp_path / "d.yaml", "nRF52 tag")[1] == "vendor/primary"
+    # no key for the provider: nothing runs
+    monkeypatch.delenv("OPENROUTER_API_KEY")
+    assert A.run_service(tmp_path / "d.yaml", "x")[0].error.startswith("no model")
+    from hardforge.agent.providers import service_models
+    monkeypatch.setenv("HARDFORGE_FALLBACK_MODEL", "")
+    assert service_models() == ["vendor/primary"]

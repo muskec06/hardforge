@@ -16,7 +16,7 @@
   müzakereli yerel rota (wip/*), 4 katmanda daha sık ilk boyut (gateway doluluk 0.50/0.55: açık 1 → 2.5/6). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Karar (kullanıcı): Studio varsayılanı Haiku 5.5 (öneri; ~$0.01/tasarım), yedek GLM 5.3 Flash; Sonnet kalite referansı.
+1. Uçtan uca kalite: model tasarımlarını yerleşim+rota (DRC, açık bağlantı) ile kıyasla — eval doydu.
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm
@@ -24,7 +24,7 @@
 - Bench temel: gateway 1 açık, datalogger 3, BM1 0.5; regresyon: test_four_layer.py (slow).
 
 ## Açık kararlar / kullanıcıdan beklenen
+- Karar (1 Ara): Studio modeli Haiku 5.5, yedek GLM 5.3 Flash (OpenRouter; HARDFORGE_MODEL ile değişir).
 - Karar (30 Kas): kalan 1–3 açık bağlantıyı kullanıcı KiCad'de tamamlar.
 - Karar (30 Kas): EMC olduğu gibi kalır; yeni EMC geliştirmesi bekleme listesinde. Odak: 0 açık bağlantı.
-- Karar (30 Kas): API anahtarı gerektiren işler en sona.
-- Kullanıcıdan: ANTHROPIC_API_KEY (ortam sırrı), GitHub billing (CI), LCSC numaraları, barındırma/fiyat kararları.
+- Kullanıcıdan: GitHub billing (CI), LCSC numaraları, barındırma/fiyat kararları (OpenRouter anahtarı ortamda).

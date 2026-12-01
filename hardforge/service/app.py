@@ -48,13 +48,10 @@ MAX_REQUEST_CHARS = 4000
 
 
 def architect_available() -> bool:
-    """The AI architect needs Anthropic credentials on the server (never from the browser)."""
-    import os
-    try:
-        import anthropic  # noqa: F401
-    except ImportError:
-        return False
-    return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+    """The AI architect needs a provider key on the server (never from the browser) for one of the service models
+    (HARDFORGE_MODEL, default Haiku 5.5 via OpenRouter; fallback GLM 5.3 Flash)."""
+    from hardforge.agent.providers import has_credentials, service_models
+    return any(has_credentials(m) for m in service_models())
 
 
 def _default_runner(design: Path, out: Path, opts: dict, client=None) -> dict:
@@ -62,10 +59,10 @@ def _default_runner(design: Path, out: Path, opts: dict, client=None) -> dict:
     from hardforge.place import flow
     architect = None
     if opts.get("request"):                    # natural-language job: the architect writes the design first
-        from hardforge.agent.architect import Architect
-        res = Architect(design, client=client).run(opts["request"])
+        from hardforge.agent.architect import run_service
+        res, model = run_service(design, opts["request"], client=client)
         architect = {"status": res.status, "summary": res.summary, "turns": res.turns, "checks": res.checks,
-                     "proposals": res.proposals, "usage": res.usage, "error": res.error}
+                     "proposals": res.proposals, "usage": res.usage, "error": res.error, "model": model}
         if res.status != "ok":
             return {"status": "invalid", "stage": "architect", "architect": architect}
     rep = flow.run(design, out_dir=out, route=bool(opts.get("route", True)), deep=bool(opts.get("deep")),
@@ -465,14 +462,14 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
 
         def run():
             import tempfile
-            from hardforge.agent.architect import Architect
+            from hardforge.agent.architect import run_service
             with tempfile.TemporaryDirectory() as td:
                 out = Path(td) / "design.yaml"
-                res = Architect(out, client=architect_client, on_event=events.put if stream else None).run(
-                    msg, base=cur["yaml"] if cur else None)
+                res, model = run_service(out, msg, base=cur["yaml"] if cur else None, client=architect_client,
+                                         on_event=events.put if stream else None)
                 text = out.read_text() if res.status == "ok" else None
             info = {"status": res.status, "summary": res.summary, "turns": res.turns, "checks": res.checks,
-                    "proposals": res.proposals, "usage": res.usage, "error": res.error}
+                    "proposals": res.proposals, "usage": res.usage, "error": res.error, "model": model}
             if text is None:
                 return info, None
             return info, studio.add_version(did, text, "architect", msg[:300])

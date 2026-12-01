@@ -27,6 +27,8 @@ PRICES: dict[str, tuple[float, float, float]] = {
     "claude-opus-5-5": (4.0, 20.0, 0.20),
     "claude-sonnet-5-5": (2.0, 10.0, 0.10),
     "claude-haiku-5-5": (0.10, 0.50, 0.01),
+    "anthropic/claude-haiku-5.5": (0.10, 0.50, 0.01),
+    "z-ai/glm-5.3-flash": (0.04, 0.08, 0.03),
     "claude-fable-5-2": (8.0, 40.0, 0.20),
     "kimi-k3": (3.0, 15.0, 0.30),
     "google/gemini-4-hydrogen": (1.5, 7.5, 0.15),
@@ -34,6 +36,33 @@ PRICES: dict[str, tuple[float, float, float]] = {
     "anthropic/claude-sonnet-5.5": (2.0, 10.0, 0.10),
     "anthropic/claude-opus-5.5": (4.0, 20.0, 0.20),
 }
+
+
+# Studio / web service models (2026-12-01 eval, 17 cases × 2: Haiku 5.5 0.996 at ~$0.01 per design, GLM 5.3 Flash
+# 0.993 at ~$0.007; Sonnet 5.5 1.000 at ~$0.11). Override with HARDFORGE_MODEL / HARDFORGE_FALLBACK_MODEL.
+SERVICE_MODEL = "anthropic/claude-haiku-5.5"
+SERVICE_FALLBACK = "z-ai/glm-5.3-flash"
+
+
+def service_models() -> list[str]:
+    """[primary, fallback] for natural-language jobs; an empty fallback variable disables the fallback."""
+    primary = os.environ.get("HARDFORGE_MODEL") or SERVICE_MODEL
+    fallback = os.environ.get("HARDFORGE_FALLBACK_MODEL", SERVICE_FALLBACK)
+    return [primary] + ([fallback] if fallback and fallback != primary else [])
+
+
+def has_credentials(model: str) -> bool:
+    """Is a key for this model's provider configured on the server?"""
+    env = os.environ
+    if is_openrouter(model):
+        return bool(env.get("OPENROUTER_API_KEY"))
+    if is_kimi(model):
+        return bool(env.get("KIMI_API_KEY") or env.get("MOONSHOT_API_KEY"))
+    try:
+        import anthropic  # noqa: F401
+    except ImportError:
+        return False
+    return bool(env.get("ANTHROPIC_API_KEY") or env.get("ANTHROPIC_AUTH_TOKEN"))
 
 
 def is_kimi(model: str) -> bool:

@@ -277,3 +277,23 @@ class Architect:
             return ArchitectResult("failed", None, summary, turn, self.checks, self.proposals,
                                    "the model finished without submitting a design that compiles", usage)
         return ArchitectResult("ok", self.submitted, summary, turn, self.checks, self.proposals, usage=usage)
+
+
+def run_service(out: Path, request: str, base: Optional[str] = None, client=None, on_event=None,
+                log=None) -> tuple["ArchitectResult", str]:
+    """Studio/service entry: the primary service model, then the fallback model when the first one errors or
+    ends without a design (and without block proposals, which are a valid answer). Returns (result, model).
+    An injected `client` (tests) runs once on it."""
+    from hardforge.agent.providers import has_credentials, service_models
+    if client is not None:
+        return Architect(out, client=client, on_event=on_event, log=log).run(request, base=base), MODEL
+    res, model = ArchitectResult("failed", error="no model with credentials configured"), ""
+    for model in [m for m in service_models() if has_credentials(m)]:
+        try:
+            res = Architect(out, model=model, on_event=on_event, log=log).run(request, base=base)
+        except Exception as e:                     # provider outage, rate limit after retries, bad key
+            res = ArchitectResult("failed", error=f"{model}: {type(e).__name__}: {e}")
+            continue
+        if res.status == "ok" or res.proposals:
+            break
+    return res, model
