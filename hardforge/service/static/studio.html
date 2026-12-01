@@ -159,6 +159,7 @@ td{padding:3px 0;vertical-align:top} td:last-child{text-align:right;font-family:
         <div class="pcbbar"><button class="primary" id="mkboard">Make board: placement + routing</button>
           <button id="mkplace">Placement only</button>
           <select id="layers" aria-label="Copper layers" title="Copper layers (changing this creates a new version)"><option value="2">2 layers</option><option value="4">4 layers · GND plane</option></select>
+          <select id="fabsel" aria-label="Fab profile" title="Fab profile: design-rule limits (changing this creates a new version)"><option value="jlcpcb">JLCPCB</option><option value="sierra">Sierra Circuits (US)</option></select>
           <span id="pcbstat" class="mono muted"></span></div>
         <div id="pcbbody" class="pcbbody"><div class="empty">No board for this version yet. Placement and routing take a few minutes; the result appears here.</div></div>
       </div>
@@ -499,15 +500,17 @@ async function loadBoard(view) {
   renderBoard(view, b);
   if (b && (b.status === "queued" || b.status === "running")) S.boardTimer = setTimeout(() => S.tab === "pcb" && S.view === view && loadBoard(view), 3000);
 }
+const boardFab = (yaml) => { const m = /^board:\s*\n(?:[ \t]+.*\n)*?[ \t]+fab:\s*["']?([a-z0-9]+)_\dlayer/m.exec(yaml || ""); return m ? m[1] : "jlcpcb"; };
 const boardLayers = (yaml) => { const m = /^board:\s*\n(?:[ \t]+.*\n)*?[ \t]+layers:\s*(\d)/m.exec(yaml || ""); return m ? m[1] : "2"; };
-function endName(t) {           // "Pad 9 [/AI2] of U2 on F.Cu" → "U2.9", "Track [/X] on In2.Cu, …" → "iz (In2.Cu)"
+function endName(t) {           // "Pad 9 [/AI2] of U2 on F.Cu" → "U2.9", "Track [/X] on In2.Cu, …" → "track (In2.Cu)"
   const m = t.match(/pad (\S+) \[[^\]]*\] of (\S+)/i);
   if (m) return `${m[2]}.${m[1]}`;
   const k = t.match(/^(Track|Via)\b.*? on ([\w.]+)/);
-  return k ? `${k[1] === "Via" ? "via" : "iz"} (${k[2]})` : t;
+  return k ? `${k[1] === "Via" ? "via" : "track"} (${k[2]})` : t;
 }
 function renderBoard(view, b) {
   $("layers").value = boardLayers(view.yaml);
+  $("fabsel").value = boardFab(view.yaml);
   const busy = b && (b.status === "queued" || b.status === "running");
   $("mkboard").disabled = $("mkplace").disabled = $("layers").disabled = !!busy;
   if (!b) { $("pcbstat").textContent = ""; $("pcbbody").innerHTML = `<div class="empty">No board for v${view.n} yet. Placement and routing take a few minutes; the result appears here.</div>`; return; }
@@ -559,6 +562,7 @@ async function startBoard(route, deep = false) {
 }
 $("mkboard").onclick = () => startBoard(true, true);   // deep by default: an open connection gets no fab files
 $("mkplace").onclick = () => startBoard(false);
+$("fabsel").onchange = () => S.view && edit([{op: "set_board", fab: `${$("fabsel").value}_${$("layers").value}layer`}], `fab ${$("fabsel").selectedOptions[0].text}`);
 $("layers").onchange = () => S.view && edit([{op: "set_board", layers: +$("layers").value}], `board ${$("layers").value} layers`);
 
 /* ---------- library browser */

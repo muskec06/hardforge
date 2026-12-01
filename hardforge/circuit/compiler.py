@@ -39,9 +39,11 @@ class BoardIntent(BaseModel):
 
     @model_validator(mode="after")
     def _fab_for_layers(self):
-        """`layers: 4` without a profile picks the 4-layer one (the default profile is 2-layer)."""
-        if self.layers == 4 and self.fab == "jlcpcb_2layer":
-            self.fab = "jlcpcb_4layer"
+        """`layers: 4` with a 2-layer profile picks the same fab's 4-layer one (jlcpcb_2layer → jlcpcb_4layer)."""
+        if self.layers == 4 and self.fab.endswith("_2layer"):
+            four = self.fab[:-len("_2layer")] + "_4layer"
+            if (Path(__file__).resolve().parent.parent / "library" / "fab" / f"{four}.yaml").exists():
+                self.fab = four
         return self
 
 

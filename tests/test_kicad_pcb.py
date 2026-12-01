@@ -81,11 +81,11 @@ def test_preview_reads_kicad_demo(tmp_path):
 
 
 @needs_lib
-@pytest.mark.parametrize("fab", ["jlcpcb_2layer", "jlcpcb_4layer"])
+@pytest.mark.parametrize("fab", ["jlcpcb_2layer", "jlcpcb_4layer", "sierra_2layer", "sierra_4layer"])
 def test_dfm_silk_to_pad_and_mask_web(tmp_path, fab):
     """Sierra Circuits-style DFM guards: a silkscreen-to-pad DRC rule and a minimum solder mask web."""
     cd = Compiler().compile(Design.load(BM1))
     r = write_pcb(cd, tmp_path / "x.kicad_pcb", fab=fab)
     dru = r.path.with_suffix(".kicad_dru").read_text()
     assert '(rule "hf_silk_to_pad"' in dru and "silk_clearance (min 0.15mm)" in dru and "severity" not in dru
-    assert "(solder_mask_min_width 0.1)" in r.path.read_text()
+    assert "(solder_mask_min_width 0.1" in r.path.read_text()

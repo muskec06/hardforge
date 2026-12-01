@@ -56,6 +56,21 @@ def test_set_board_layers_and_size():
             apply_ops(THERMO, [{"op": "set_board", **bad}])
 
 
+def test_set_board_fab_profile_follows_layers():
+    import yaml
+    from hardforge.circuit.compiler import BoardIntent
+    from hardforge.service.studio import EditError
+    y = apply_ops(THERMO, [{"op": "set_board", "fab": "sierra_2layer"}])
+    assert yaml.safe_load(y)["board"]["fab"] == "sierra_2layer"
+    b = yaml.safe_load(apply_ops(y, [{"op": "set_board", "layers": 4}]))["board"]
+    assert b["fab"] == "sierra_4layer" and b["layers"] == 4          # same fab, other layer count
+    assert yaml.safe_load(apply_ops(THERMO, [{"op": "set_board", "fab": "jlcpcb_4layer"}]))["board"]["layers"] == 4
+    with pytest.raises(EditError):
+        apply_ops(THERMO, [{"op": "set_board", "fab": "acme_9layer"}])
+    assert BoardIntent(layers=4, fab="sierra_2layer").fab == "sierra_4layer"
+    assert BoardIntent(layers=4).fab == "jlcpcb_4layer"
+
+
 @needs_cli
 def test_studio_versions_edits_preview_review(tmp_path):
     c = TestClient(create_app(tmp_path, start_worker=False, warm=False))

@@ -393,3 +393,4 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   KiCad 9.0.9 kuralı yok sayıyor) ve solder_mask_min_width 0.1. Dört referans kartta 0 ihlal. Kapılı (e-posta)
   DFM/Clearance el kitapları okunmadı: kenar, via–via, bileşen–kenar değerleri onlarda olabilir.
 - Kart büyütme: flow.run, boyut verilmemişse ve yerleşim yasal değilse GROW=1.08 × en çok 3 adım; rapor auto_grow.
+- sierra_2layer/4layer: 4 mil iz/aralık, 6 mil delik+halka, maske köprüsü 5 mil, 4 katmanda delik–bakır 0.33; kenar ve delik–delik JLC değerinde (sayfada yok). Studio set_board {fab}; katman değişince aile korunur.

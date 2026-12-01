@@ -204,7 +204,7 @@ def apply_ops(text: str, ops: list[dict]) -> str:
                 blocks[bid].pop("ports", None)
             if net:
                 conns.setdefault(net, []).append(ep)
-        elif kind == "set_board":           # board intent: layers 2|4, size [w, h] (null clears it)
+        elif kind == "set_board":           # board intent: layers 2|4, fab profile, size [w, h] (null clears it)
             board = d.setdefault("board", {})
             for k, v in op.items():
                 if k == "op":
@@ -213,8 +213,17 @@ def apply_ops(text: str, ops: list[dict]) -> str:
                     if v not in (2, 4):
                         raise EditError(f"{where}: layers must be 2 or 4", status=400)
                     board["layers"] = v
-                    if board.get("fab") in ("jlcpcb_2layer", "jlcpcb_4layer"):
-                        board["fab"] = f"jlcpcb_{v}layer"
+                    fab = str(board.get("fab", ""))
+                    if fab.endswith(("_2layer", "_4layer")):     # same fab, other layer count
+                        board["fab"] = f"{fab[:-len('_2layer')]}_{v}layer"
+                elif k == "fab":
+                    from hardforge.eda.kicad_pcb import FAB_DIR
+                    names = sorted(p.stem for p in FAB_DIR.glob("*.yaml"))
+                    if v not in names:
+                        raise EditError(f"{where}: fab must be one of {', '.join(names)}", status=400)
+                    board["fab"] = v
+                    if v.endswith(("_2layer", "_4layer")):
+                        board["layers"] = int(v[-6])
                 elif k == "size":
                     if v is None:
                         board.pop("size", None)

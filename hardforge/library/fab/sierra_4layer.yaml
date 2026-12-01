@@ -1,0 +1,34 @@
+# Sierra Circuits (protoexpress.com) Online/Web PCB, rigid, IPC-6012 Class 2, 4 layers, 0.062" FR4, 1 oz outer.
+# Layers: F.Cu signal · In1.Cu solid GND plane (no routing) · In2.Cu signal + GND pour · B.Cu signal.
+# Inner copper weight not stated on the open pages: 0.5 oz assumed (conservative for current).
+# Inner-layer drill-to-copper ≥ 13 mil (0.33 mm) — the preferred criterion on the Web PCB page.
+# Source: protoexpress.com/kb/web-pcb-specs and /kb/dfm-rules (read 2026-11-30). Values the open pages do
+# not state (copper-to-edge, hole-to-hole) keep the JLC profile's conservative numbers ("not stated").
+# Board limits (not checked by the tools): max 15.9" (404 mm) a side, 150 in² area, min 0.5" (12.7 mm).
+# Assembly: passives down to 0201, pitch ≥ 0.4 mm (BGA 0.5 mm). Check the live page before ordering.
+name: sierra_4layer
+title: Sierra Circuits 4-layer (Web PCB, IPC Class 2)
+layers: 4
+planes: {In1.Cu: GND}
+inner_copper_oz: 0.5
+thickness_mm: 1.6
+copper_oz: 1
+rules:                      # mm — KiCad "Board Setup > Constraints"
+  min_clearance: 0.1        # 4 mil air gap
+  min_track_width: 0.1      # 4 mil trace
+  min_via_diameter: 0.45    # 0.15 hole + 2 × 0.15 ring
+  min_through_hole_diameter: 0.15   # 6 mil finished hole
+  min_via_annular_width: 0.15       # 6 mil minimum annular ring
+  min_hole_clearance: 0.33  # inner-layer drill to copper 13 mil
+  min_hole_to_hole: 0.5     # not stated
+  min_copper_edge_clearance: 0.3    # not stated
+  min_silk_clearance: 0.0
+  min_silk_to_pad: 0.15     # silkscreen to copper 6 mil (custom DRC rule)
+  solder_mask_min_width: 0.127      # standard solder mask dam 5 mil
+  min_text_height: 0.8
+  min_text_thickness: 0.127 # legend line width ≥ 5 mil
+  courtyard_gap: 0.25       # our placement rule: gap between two courtyards
+netclasses:                 # routing widths stay at the JLC values: margin above the minimums
+  Default: {track_width: 0.2, clearance: 0.2, via_diameter: 0.6, via_drill: 0.3}
+  Power:   {track_width: 0.5, clearance: 0.2, via_diameter: 0.8, via_drill: 0.4,
+            patterns: ["GND", "+3V3", "VBUS", "VBAT*", "VIN*", "*/SW", "*/VIN", "*/VOUT"]}

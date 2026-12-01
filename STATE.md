@@ -1,6 +1,7 @@
 # STATE — HardForge (2026-11-30)
 
 ## Son yapılanlar
+- Fab profilleri sierra_2layer/4layer (Web PCB açık sayfalarından; belirtilmeyenler JLC değeri). Studio'da fab seçimi.
 - Otomatik boyutlu kart yerleşimi yasal değilse %8 adımlarla (en çok 3) büyür (rtd: 63×37→68×40, 42/42).
 - DFM (Sierra Circuits kılavuzlarından): silk–pad ≥0.15 mm özel DRC kuralı, maske köprüsü min 0.1 mm (fab profilleri).
 - eth_w5500 + rtd_max31865 (PT100/PT1000, 4 telli; toplam 50 blok). README İngilizce. Deneme kartı
@@ -15,7 +16,7 @@
   müzakereli yerel rota (wip/*). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Sierra Circuits fab profili (ABD prototip) veya kapılı DFM el kitaplarından kenar/via kuralları (kullanıcı PDF verirse).
+1. Sierra 4 katman rota denemesi (eth) sonucu HANDOFF'a; kapılı DFM PDF'leri gelirse kenar/via kuralları.
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm
