@@ -192,3 +192,10 @@ def test_level_shifter_pullups_count_for_i2c():
          "  EXT_SCL: [ls.B1]\n  EXT_SDA: [ls.B2]\n")
     rep = _compile(d)[1]
     assert rep["ok"] and not [c for c in rep["check_errors"] if c["code"] == "I2C_NO_PULLUP"], rep
+
+
+def test_block_info_lists_internal_nets_kept_as_ports():
+    """stm32g431_min keeps NRST (PG10 + 100 nF) reachable as mcu.NRST: block info must say so."""
+    from hardforge.agent.architect import _block_info
+    info = _block_info("stm32g431_min")
+    assert "NRST" in info["exposed_nets"] and "NRST" in info["exposed_pins"]

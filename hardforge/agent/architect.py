@@ -146,6 +146,10 @@ def _block_info(name: str) -> dict:
         pdef = lib.part(b.parts[b.expose].part)
         used = {ep.split(".", 1)[1] for eps in b.nets.values() for ep in eps if ep.startswith(b.expose + ".")}
         info["exposed_pins"] = [p.name for p in pdef.pins if p.name not in used and p.number not in used]
+        keep = list(getattr(b, "keep_exposed", None) or [])
+        if keep:                                           # internal nets still reachable as instance.NAME
+            info["exposed_nets"] = keep
+            info["exposed_pins"] += [k for k in keep if k not in info["exposed_pins"]]
         from hardforge.core.model import Component
         from hardforge.eda.mcu_db import find_mcu          # pin functions for "@FUNC" endpoints
         m = find_mcu(Component(ref="U", value=pdef.mpn or pdef.key))
