@@ -5,12 +5,11 @@
   4 zor vakada 33/33: Haiku 5.5, MiniMax M3.1 Flash, GLM 5.3 Flash/FlashX, DeepSeek V4.1 Flash, Kimi K3. Set doydu.
   Gönderimde tasarım kuralı hatası artık reddedilir; sahte PIN_MUX (FDCAN/UART/QSPI/SWD/kristal) düzeltildi.
 - Sierra el kitaplarından (DFM/Clearance/DFA/Via): sierra profilleri kaynaklı; inceleme PART_TO_EDGE (SMD 0.635, THT 0.254 mm).
-- Model sağlayıcı katmanı: --model claude-sonnet-5-5 | kimi-k3 (OpenAI uyumlu adaptör); eval raporunda $ maliyet.
+- Model sağlayıcı katmanı: claude-*, kimi-k3, vendor/model → OpenRouter; eval raporunda $ maliyet (faturalı).
 - 3B modeli KiCad kütüphanesinde olmayan footprint'e gövde+yükseklikten STEP kutu (RJ45, USB-C); STEP'te eksik gövde kalmadı.
 - Otomatik boyutlu kart yerleşimi yasal değilse %8 adımlarla (en çok 3) büyür (rtd: 63×37→68×40, 42/42).
 - DFM: silk–pad özel DRC kuralı, maske köprüsü (fab profilleri); Studio'da fab seçimi (JLCPCB / Sierra).
-- eth_w5500 + rtd_max31865 (PT100/PT1000, 4 telli; toplam 50 blok). README İngilizce. Deneme kartı
-  (G431+W5500, 58×34, 2 kat): inceleme 37/37, 0 DRC, 5 açık. Blok-yerel diff pair adı düzeltildi (uzunluk/öncelik).
+- eth_w5500 + rtd_max31865 (toplam 50 blok); README İngilizce.
 
 ## Denenip alınmayanlar (ayrıntı HANDOFF.md)
 - Freerouting geçiş 8/12, 2. onarım turu, kart büyütme, eşli konnektör hamlesi, MCU yön denemesi, escape kuralı,
