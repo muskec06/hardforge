@@ -3,11 +3,14 @@
 The agents are written against the Anthropic Messages API (`client.beta.messages.create`, content blocks,
 `tool_use` / `tool_result`). `client_for(model)` returns that client for Claude models and, for Kimi models
 (Moonshot AI), a small adapter with the same surface over Kimi's OpenAI-compatible chat API, so the agent loops
-run unchanged. Credentials: ANTHROPIC_API_KEY (or an `ant auth login` profile) for Claude; KIMI_API_KEY or
-MOONSHOT_API_KEY for Kimi, base URL KIMI_BASE_URL (default https://api.moonshot.ai/v1).
+run unchanged. A model id with a slash (`google/gemini-4-hydrogen`, `moonshotai/kimi-k3`, ...) goes through
+OpenRouter's OpenAI-compatible API the same way. Credentials: ANTHROPIC_API_KEY (or an `ant auth login` profile)
+for Claude; KIMI_API_KEY or MOONSHOT_API_KEY for Kimi, base URL KIMI_BASE_URL (default https://api.moonshot.ai/v1);
+OPENROUTER_API_KEY for OpenRouter, base URL OPENROUTER_BASE_URL (default https://openrouter.ai/api/v1).
 
 `PRICES` turns an eval's token usage into dollars. List prices per million tokens, checked 2026-12-01
-(Claude: Anthropic model table; Kimi K3: secondary sources, the official table could not be read).
+(Claude: Anthropic model table; Kimi K3: secondary sources, the official table could not be read; OpenRouter
+models: the OpenRouter /models endpoint).
 """
 from __future__ import annotations
 
@@ -24,11 +27,17 @@ PRICES: dict[str, tuple[float, float, float]] = {
     "claude-haiku-5-5": (0.10, 0.50, 0.01),
     "claude-fable-5-2": (8.0, 40.0, 0.20),
     "kimi-k3": (3.0, 15.0, 0.30),
+    "google/gemini-4-hydrogen": (1.5, 7.5, 0.15),
+    "google/gemini-4-argon": (2.0, 10.0, 0.20),
 }
 
 
 def is_kimi(model: str) -> bool:
     return model.startswith("kimi")
+
+
+def is_openrouter(model: str) -> bool:
+    return "/" in model
 
 
 def cost_usd(model: str, usage: dict) -> Optional[float]:
@@ -41,13 +50,15 @@ def cost_usd(model: str, usage: dict) -> Optional[float]:
 
 
 def client_for(model: str):
+    if is_openrouter(model):
+        return OpenRouterClient()
     if is_kimi(model):
         return KimiClient()
     import anthropic
     return anthropic.Anthropic()
 
 
-# ---------------------------------------------------------------- Kimi (OpenAI-compatible chat API)
+# ---------------------------------------------------------------- OpenAI-compatible chat APIs (Kimi, OpenRouter)
 _STOP = {"tool_calls": "tool_use", "stop": "end_turn", "length": "max_tokens", "content_filter": "refusal"}
 
 
@@ -78,9 +89,13 @@ def to_openai(system, tools, messages) -> tuple[list[dict], list[dict]]:
                                       "function": {"name": _get(c, "name"),
                                                    "arguments": json.dumps(_get(c, "input") or {})}}
                                      for c in calls]
-            reasoning = "".join(_get(b, "thinking", "") for b in blocks if _get(b, "type") == "thinking")
+            thinking = [b for b in blocks if _get(b, "type") == "thinking"]
+            reasoning = "".join(_get(b, "thinking", "") for b in thinking)
             if reasoning:
                 msg["reasoning_content"] = reasoning        # thinking models expect their reasoning back
+            details = [d for b in thinking for d in (_get(b, "details") or [])]
+            if details:
+                msg["reasoning_details"] = details          # OpenRouter: Gemini needs its signed reasoning back
             out.append(msg)
             continue
         if isinstance(content, str):
@@ -105,8 +120,10 @@ def from_openai(data: dict) -> SimpleNamespace:
     ch = data["choices"][0]
     msg = ch.get("message") or {}
     blocks = []
-    if msg.get("reasoning_content"):
-        blocks.append(SimpleNamespace(type="thinking", thinking=msg["reasoning_content"]))
+    reasoning = msg.get("reasoning_content") or msg.get("reasoning")
+    if reasoning or msg.get("reasoning_details"):
+        blocks.append(SimpleNamespace(type="thinking", thinking=reasoning or "",
+                                      details=msg.get("reasoning_details")))
     if msg.get("content"):
         blocks.append(SimpleNamespace(type="text", text=msg["content"]))
     for c in msg.get("tool_calls") or []:
@@ -125,19 +142,21 @@ def from_openai(data: dict) -> SimpleNamespace:
                            model=data.get("model"))
 
 
-class KimiClient:
-    """`client.beta.messages.create(...)` over Kimi's chat completions endpoint."""
+class ChatClient:
+    """`client.beta.messages.create(...)` over an OpenAI-compatible chat completions endpoint."""
+    KEY_ENV: tuple[str, ...] = ()
+    URL_ENV, DEFAULT_URL = "", ""
 
     def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None, timeout: float = 600.0):
-        self.api_key = api_key or os.environ.get("KIMI_API_KEY") or os.environ.get("MOONSHOT_API_KEY")
-        self.base_url = (base_url or os.environ.get("KIMI_BASE_URL") or "https://api.moonshot.ai/v1").rstrip("/")
+        self.api_key = api_key or next((os.environ[k] for k in self.KEY_ENV if os.environ.get(k)), None)
+        self.base_url = (base_url or os.environ.get(self.URL_ENV) or self.DEFAULT_URL).rstrip("/")
         self.timeout = timeout
         self.beta = SimpleNamespace(messages=SimpleNamespace(create=self.create))
         self.messages = self.beta.messages
 
     def _post(self, body: dict) -> dict:
         if not self.api_key:
-            raise RuntimeError("no Kimi API key: set KIMI_API_KEY (or MOONSHOT_API_KEY)")
+            raise RuntimeError(f"no API key: set {' or '.join(self.KEY_ENV)}")
         req = urllib.request.Request(f"{self.base_url}/chat/completions", data=json.dumps(body).encode(),
                                      headers={"Authorization": f"Bearer {self.api_key}",
                                               "Content-Type": "application/json"})
@@ -151,3 +170,13 @@ class KimiClient:
         if otools:
             body["tools"] = otools
         return from_openai(self._post(body))
+
+
+class KimiClient(ChatClient):
+    KEY_ENV = ("KIMI_API_KEY", "MOONSHOT_API_KEY")
+    URL_ENV, DEFAULT_URL = "KIMI_BASE_URL", "https://api.moonshot.ai/v1"
+
+
+class OpenRouterClient(ChatClient):
+    KEY_ENV = ("OPENROUTER_API_KEY",)
+    URL_ENV, DEFAULT_URL = "OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"

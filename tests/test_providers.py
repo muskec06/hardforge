@@ -53,3 +53,16 @@ def test_client_choice_by_model():
     assert isinstance(client_for("kimi-k3"), KimiClient)
     assert cost_usd("claude-sonnet-5-5", {"input_tokens": 10 ** 6, "output_tokens": 10 ** 5}) == 3.0
     assert cost_usd("some-model", {}) is None
+
+
+def test_openrouter_model_and_reasoning_details_round_trip():
+    from hardforge.agent.providers import OpenRouterClient
+    assert isinstance(client_for("google/gemini-4-hydrogen"), OpenRouterClient)
+    details = [{"type": "reasoning.encrypted", "data": "sig", "format": "google-gemini-v1", "index": 0}]
+    resp = from_openai({"choices": [{"finish_reason": "tool_calls", "message": {
+        "content": None, "reasoning": "think", "reasoning_details": details,
+        "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "t", "arguments": "{}"}}]}}]})
+    assert resp.content[0].thinking == "think" and resp.content[0].details == details
+    out, _ = to_openai(None, [], [{"role": "user", "content": "x"}, {"role": "assistant", "content": resp.content}])
+    assert out[1]["reasoning_details"] == details and out[1]["reasoning_content"] == "think"
+    assert cost_usd("google/gemini-4-hydrogen", {"input_tokens": 10 ** 6, "output_tokens": 10 ** 5}) == 2.25

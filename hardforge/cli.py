@@ -682,7 +682,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("request", help="request text ('-' = stdin)")
     p.add_argument("-o", "--out", required=True, help="*.design.yaml to write")
     p.add_argument("--model", default="claude-opus-5-5",
-                   help="claude-opus-5-5 | claude-sonnet-5-5 | kimi-k3 (KIMI_API_KEY) | any Claude model id")
+                   help="claude-opus-5-5 | claude-sonnet-5-5 | kimi-k3 (KIMI_API_KEY) | vendor/model via OpenRouter, "
+                        "e.g. google/gemini-4-hydrogen (OPENROUTER_API_KEY) | any Claude model id")
     p.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"])
     p.add_argument("--pcb", action="store_true", help="also build the schematic + board when the design is ready")
     p.add_argument("--route", action="store_true", help="with --pcb: route and produce manufacturing files")
@@ -699,7 +700,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--datasheet", help="PDF or text")
     p.add_argument("--root", default=".", help="root of the proposals folder (<root>/library_proposals)")
     p.add_argument("--model", default="claude-opus-5-5",
-                   help="claude-opus-5-5 | claude-sonnet-5-5 | kimi-k3 (KIMI_API_KEY) | any Claude model id")
+                   help="claude-opus-5-5 | claude-sonnet-5-5 | kimi-k3 (KIMI_API_KEY) | vendor/model via OpenRouter, "
+                        "e.g. google/gemini-4-hydrogen (OPENROUTER_API_KEY) | any Claude model id")
     p.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"])
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_block_draft)
@@ -716,7 +718,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--out", default="evals/out", help="output folder")
     p.add_argument("--only", nargs="*", help="only these case ids")
     p.add_argument("--model", default="claude-opus-5-5",
-                   help="claude-opus-5-5 | claude-sonnet-5-5 | kimi-k3 (KIMI_API_KEY) | any Claude model id")
+                   help="claude-opus-5-5 | claude-sonnet-5-5 | kimi-k3 (KIMI_API_KEY) | vendor/model via OpenRouter, "
+                        "e.g. google/gemini-4-hydrogen (OPENROUTER_API_KEY) | any Claude model id")
     p.add_argument("--effort", default="high")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_architect_eval)
