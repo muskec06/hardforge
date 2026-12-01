@@ -397,3 +397,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Deneme eth + sierra_4layer: inceleme 37/37, 0 DRC, 3 açık (ETH_INT/MISO/MOSI), EMC 21/22, 151 s (2 katman JLC: 5 açık, EMC 15/22).
 - 3B yer tutucu: fab/stepbox.py (AP214 kutu, 6 yüz), cad.placeholder_models → kicad/3dmodels/<model>.step, ${KIPRJMOD}; uyarı MODEL_PLACEHOLDER. Yükseklik parts.yaml height_mm (HR911105A 13.5, USB-C 3.3), yoksa paket tablosu, yoksa 2 mm.
 - lib_footprint_mismatch: .kicad_pro rule_severities ignore (fark yalnız bizim silk kırpma + pad uyarlaması).
+- Denendi, alınmadı (1 Ara): 4 katmanlı kartta ilk boyut tahmini için daha yüksek courtyard doluluğu
+  (fab placement_fill). Gateway bench ×2: 0.45 (temel) açık 1 · 0.50 → 2.5 (hpwl 712, rudy 1.57) · 0.55 → 6
+  (rudy 1.98). GND düzlemi sinyal katmanı kazandırmıyor; MCU çevresi tıkanıyor. Kod: wip/placement-fill (silindi).
