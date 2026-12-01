@@ -437,4 +437,5 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   kaydedici 0 açık (üçü), DRC hole_to_hole 16 → ESP32-C3 termal via dizisi; hf_footprint_via_array 0.25 mm (JLC teyit).
   ağ geçidi açık S8/H6/G7, EMC S9/10 H4/9 G7/9; motor açık S3/H0/G0, EMC S12/15 H14/15 G11/15. Fark tutarlı değil.
 - Hata: blok yerleşim kuralı port adı (motor `noisy OUT1`) bağlı ağa çevrilmiyordu → motor kartı geçersizdi; düzeldi.
-- Karar (kullanıcı): Sonnet OpenRouter ile çağrılmaz (token); Sonnet referansı bu ortamda alt ajanla; Haiku/GLM OpenRouter.
+- Karar (kullanıcı): testlerde Sonnet ve Haiku OpenRouter'dan çağrılmaz; bu ortamda alt ajan (Agent model sonnet/haiku)
+  `hardforge architect-tool` ile tasarlar, `architect-eval --score-only -o DIR` puanlar. GLM vb. OpenRouter'dan.
