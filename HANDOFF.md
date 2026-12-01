@@ -425,3 +425,5 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   GPT-6.1 Terra 32/33 0.22; Qwen4 Max 32/33 0.36; GPT-6 Luna 29/30 0.03; Gemini 3.8 Flash 21/23 0.65;
   DeepSeek V4 Pro 20/22 0.48 (gateway'de göndermeden bitti). Yeni kuralla gerçek hata: GLM Flash/FlashX I2C'yi PB6'ya (G431).
 - GLM 5.3 FlashX tam: 63/63 ×2, $0.16/$0.15; yeni denetimle koşu 2'de 1 gerçek PIN_MUX (I2C PB6).
+- Ön eleme son: Qwen 3.8 Flash 33/33 $0.07 (107–292 sn/vaka), MiMo V2.6 Flash 33/33 $0.08 (229–776 sn; yavaş).
+  DeepSeek V4 Pro gateway tekrar: 9 turda temiz gönderim ($0.20) — ilk başarısızlık rastgele.
