@@ -410,3 +410,10 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - agent/providers.py: client_for(model) — Claude: Anthropic SDK; kimi*: KimiClient (OpenAI uyumlu, urllib,
   KIMI_API_KEY/MOONSHOT_API_KEY, KIMI_BASE_URL). PRICES + cost_usd; eval raporu model ve $ gösterir. Kimi fiyatı ikincil kaynak.
 - Deneme eth + sierra_4layer (el kitabı kuralları): 0 DRC, 2 açık, EMC 20/22, rota 204 s.
+
+### 2026-12-01 — OpenRouter / Gemini 4 Hydrogen
+- providers.py: ChatClient tabanı (Kimi, OpenRouter); model adında "/" → OpenRouter. Gemini'nin reasoning_details'i
+  thinking bloğunda saklanıp sonraki turda geri gönderilir (araç çağrısı imzası).
+- Anahtar: openrouter.ai ortam ağ sırrı (proxy ekler); komutta OPENROUTER_API_KEY=proxy-injected yer tutucu yeterli.
+- Eval: "a|b" eşdeğer blok (STM32 ailesi belirtilmeyen istekte stm32*_min, LDO ams1117|ap2112k, akım ina219|acs722).
+- Gemini 4 Hydrogen ($1.5/$7.5 /1M): koşu 1 63/63, koşu 2 62/63 (termostatta UART konnektörü eksik); $1.38 / $1.52.

@@ -1,7 +1,7 @@
 # M1.5 Mimar değerlendirme seti. Her vaka: istek + derlenen tasarım üzerinde denetlenecek özellikler.
 # Koşu: hardforge architect-eval [--only id] (ANTHROPIC_API_KEY ya da `ant auth login` gerekir).
 # expect:
-#   blocks:       tasarımda bulunması gereken blok tipleri (alt küme)
+#   blocks:       tasarımda bulunması gereken blok tipleri (alt küme); "a|b" = eşdeğerlerden biri yeterli
 #   no_blocks:    bulunmaması gerekenler
 #   params:       {blok tipi: {param: değer}} — değer metin olarak karşılaştırılır (birim dahil, boşluksuz)
 #   nets_min:     en az bu kadar ağ
@@ -12,7 +12,8 @@ cases:
       STM32 ile bir termostat: I2C sıcaklık sensörü, 5V röleyle ısıtıcı aç/kapa, durum LED'i ve UART debug
       konnektörü. 5V girişten 3.3V LDO ile beslensin.
     expect:
-      blocks: [stm32f103c8_min, tmp102_i2c, relay_lowside_npn, status_led, header_uart_swd, ldo_ams1117]
+      blocks: [stm32f103c8_min|stm32g031_min|stm32g431_min|stm32l433_min, tmp102_i2c, relay_lowside_npn, status_led, header_uart_swd,
+               ldo_ams1117|ldo_ap2112k]
       nets_min: 12
   - id: can_node_12v
     request: >
@@ -25,7 +26,7 @@ cases:
     request: >
       STM32F103 minimum kart, 8 MHz harici kristal, SWD/UART konnektörü, 5V'tan LDO ile 3.3V.
     expect:
-      blocks: [stm32f103c8_min, crystal_hse, header_uart_swd, ldo_ams1117]
+      blocks: [stm32f103c8_min, crystal_hse, header_uart_swd, ldo_ams1117|ldo_ap2112k]
       params: {crystal_hse: {freq: 8MHz}}
   - id: out_of_library
     request: >
@@ -44,7 +45,7 @@ cases:
       2 MOSFET çıkış (valf, 1A), çıkış hattında akım ölçümü, ayarlar için EEPROM, SWD/UART konnektörü.
     expect:
       blocks: [stm32g431_min, canfd_tcan332, rs485_thvd1450, opto_input_pc817, mosfet_lowside,
-               ina219_monitor, eeprom_24lc02, header_uart_swd, buck_lmr36510]
+               ina219_monitor|current_hall_acs722, eeprom_24lc02, header_uart_swd, buck_lmr36510]
       count: {opto_input_pc817: 2, mosfet_lowside: 2}
   - id: rp2040_logger
     request: >
@@ -58,7 +59,7 @@ cases:
       Termostat kartına dört köşeye M3 montaj deliği ekle; kart 60x45 mm.
       STM32, TMP102 sensör, röle, LED, UART konnektörü, 5V giriş + 3.3V LDO.
     expect:
-      blocks: [mounting_hole_m3, stm32f103c8_min, tmp102_i2c]
+      blocks: [mounting_hole_m3, stm32f103c8_min|stm32g031_min|stm32g431_min|stm32l433_min, tmp102_i2c]
       count: {mounting_hole_m3: 4}
   - id: analog_datalogger
     request: >

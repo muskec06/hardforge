@@ -45,7 +45,8 @@ def check(design_text: Optional[str], expect: dict, proposals: list[str]) -> lis
     blocks = data.get("blocks", {}) or {}
     types = [b.get("block") for b in blocks.values()]
     for t in expect.get("blocks", []):
-        out.append({"check": f"block {t}", "ok": t in types, "detail": ""})
+        alts = t.split("|")                          # "a|b": any of the equivalent blocks
+        out.append({"check": f"block {t}", "ok": any(x in types for x in alts), "detail": ""})
     for t in expect.get("no_blocks", []):
         out.append({"check": f"no block {t}", "ok": t not in types, "detail": ""})
     for t, n in (expect.get("count") or {}).items():
