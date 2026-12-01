@@ -1,4 +1,4 @@
-# Termostat — blok tabanlı tasarım (AI Mimar'ın üreteceği biçim).
+# Thermostat — block-based design (the form the AI Architect produces).
 name: thermostat
 description: >
   STM32F103 + TMP102 temperature sensor + 5 V relay heater control, USART2 debug.

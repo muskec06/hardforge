@@ -20,7 +20,7 @@ nets:
   FUSED: [F.2, D_REV.A]
   VOUT: [D_REV.K, D_TVS.1]       # D_SMA pad 1 = katot (bant)
   GND: [D_TVS.2]
-currents:                 # A, en kötü sürekli akım → iz genişliği (IPC-2221, M3.4)
+currents:                 # A, worst-case continuous current → track width (IPC-2221, M3.4)
   VIN: "{fuse}"
   FUSED: "{fuse}"
   VOUT: "{fuse}"

@@ -25,7 +25,7 @@ nets:
   COM: [K.COM]
   NO: [K.NO]
   NC: [K.NC]
-currents:                 # A, en kötü sürekli akım → iz genişliği (IPC-2221, M3.4)
+currents:                 # A, worst-case continuous current → track width (IPC-2221, M3.4)
   VCOIL: 0.1
   COIL_LO: 0.1
   COM: "{i_contact}"

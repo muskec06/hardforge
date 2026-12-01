@@ -18,7 +18,7 @@ nets:
   VIN: [U.VI, CIN.1]
   VOUT: [U.VO, COUT.1]
   GND: [U.GND, CIN.2, COUT.2]
-currents:                 # A, en kötü sürekli akım → iz genişliği (IPC-2221, M3.4)
+currents:                 # A, worst-case continuous current → track width (IPC-2221, M3.4)
   VIN: "{iout}"
   VOUT: "{iout}"
 placement:

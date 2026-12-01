@@ -1,5 +1,5 @@
-# Parça kataloğu: sembol, footprint ve pin tablosu (numara ad tip).
-# B2 adımında bu tablolar resmi KiCad sembol kütüphanesinden otomatik doğrulanacak.
+# Part catalog: symbol, footprint and pin table (number name type).
+# `hardforge libcheck` verifies every table against the official KiCad symbol library.
 
 STM32F103C8T6:
   symbol: MCU_ST_STM32F1:STM32F103C8Tx
@@ -102,7 +102,7 @@ SRD-05VDC-SL-C:
   mpn: 1N4148W
   pins: ["1 K passive", "2 A passive"]
 
-# ---- Genel pasifler (değer bloktan gelir) ----
+# ---- Generic passives (the value comes from the block) ----
 R:
   symbol: Device:R
   footprint: Resistor_SMD:R_0603_1608Metric
@@ -153,7 +153,7 @@ Screw_Terminal_01x03:
   description: "3-pin screw terminal, 5.08 mm, 250 V/13.5 A"
   pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive"]
 
-# ---- BM1 parçaları (pin tabloları `hardforge libpins` ile resmi KiCad 9 sembolünden üretildi) ----
+# ---- BM1 parts (pin tables generated from the official KiCad 9 symbols with `hardforge libpins`) ----
 ESP32-S3-WROOM-1:
   symbol: RF_Module:ESP32-S3-WROOM-1
   footprint: "RF_Module:ESP32-S3-WROOM-1"
@@ -278,7 +278,7 @@ Crystal_3225:
   description: SMD crystal 3.2x2.5 mm, case pins 2/4 to ground
   pins: ["1 1 passive", "2 G passive", "3 3 passive", "4 G passive"]
 
-# ---- Faz C çekirdek kütüphane, dalga 1 (pin tabloları `hardforge libpins` ile resmi KiCad 9 sembolünden) ----
+# ---- Phase C core library, wave 1 (pin tables from the official KiCad 9 symbols with `hardforge libpins`) ----
 AP6320x-3.3:
   symbol: Regulator_Switching:AP63203WU
   footprint: Package_TO_SOT_SMD:TSOT-23-6

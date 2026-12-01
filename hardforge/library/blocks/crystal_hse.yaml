@@ -19,7 +19,7 @@ nets:
   XOUT: [Y.3, CL2.1]
   GND: [Y.2, Y.4, CL1.2, CL2.2]
 placement:
-  - {rule: near, part: Y, to: peer, max_mm: 4}       # kristal MCU osilatör pinlerine kısa iz
+  - {rule: near, part: Y, to: peer, max_mm: 4}       # short tracks from the crystal to the MCU oscillator pins
   - {rule: near, part: CL1, to: Y.1, max_mm: 2}
   - {rule: near, part: CL2, to: Y.3, max_mm: 2}
   - {rule: thermal_isolate, part: Y, min_mm: 5}

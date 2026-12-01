@@ -16,7 +16,7 @@
   müzakereli yerel rota (wip/*). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Kapılı DFM PDF'leri gelirse kenar/via kuralları. Sonra: tasarım dosyalarındaki Türkçe yorumlar (örnekler) İngilizce mi? karar.
+1. Kapılı DFM PDF'leri gelirse kenar/via kuralları. Kütüphane/örnek YAML'ları İngilizce (yapıldı).
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm

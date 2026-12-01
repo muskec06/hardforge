@@ -22,7 +22,7 @@ nets:
   CC2: [J.B5, RCC2.1]
   DP: [J.A6, J.B6, ESD.1, ESD.6]
   DN: [J.A7, J.B7, ESD.3, ESD.4]
-currents:                 # A, en kötü sürekli akım → iz genişliği (IPC-2221, M3.4)
+currents:                 # A, worst-case continuous current → track width (IPC-2221, M3.4)
   VBUS: "{i_vbus}"
 placement:
   - {rule: edge, part: J}

@@ -1,4 +1,4 @@
-# Pilli ESP32-C3 hareket/ortam kaydedici — USB-C şarj, Li-Po, ivmeölçer, nem/sıcaklık.
+# Battery-powered ESP32-C3 motion/environment logger — USB-C charging, Li-Po, accelerometer, humidity/temperature.
 name: esp32c3_tracker
 description: >
   Li-Po battery-powered ESP32-C3 (Wi-Fi/BLE) logger. Charging from USB-C (MCP73831, 200 mA) and direct USB-

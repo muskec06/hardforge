@@ -4,7 +4,7 @@ description: >
   USB-C powered RP2040 environment logger. Temperature/humidity/pressure with a BME280, logging to 16 MB flash,
   data transfer over USB (CDC/MSC), calibration in EEPROM, two status LEDs, SWD header.
 board:
-  size: [56, 36]          # USB-C kenarda; RP2040 + flash + kristal yoğun: ~%40 courtyard doluluğu
+  size: [56, 36]          # USB-C on the edge; RP2040 + flash + crystal are dense: ~40 % courtyard fill
 blocks:
   usb:    {block: usb_c_device,  ports: {VBUS: VBUS, GND: GND}}
   ldo:    {block: ldo_ap2112k,   params: {iout: 120mA}, ports: {VIN: VBUS, VOUT: +3V3, GND: GND}}

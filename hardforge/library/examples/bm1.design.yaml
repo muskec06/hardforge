@@ -1,10 +1,10 @@
-# BM1 — ESP32-S3 CAN / OBD2 adaptörü (docs/benchmarks/BM1_esp32s3_can.md)
+# BM1 — ESP32-S3 CAN / OBD2 adapter (docs/benchmarks/BM1_esp32s3_can.md)
 name: bm1_esp32s3_can
 description: >
   ESP32-S3 + CP2104 (USB-UART, automatic programming) + 3.3 V buck from the vehicle battery + SN65HVD230 CAN +
   power LED, 5-pin OBD2 terminal.
 board:
-  size: [50, 35]          # Vector ile aynı boyut; 2 katman, tek yüz (JLCPCB profili)
+  size: [50, 35]          # same size as the Vector reference; 2 layers, one side (JLCPCB profile)
 blocks:
   conn:   {block: obd_terminal_5pin,     ports: {VBAT: VBAT_IN, GND: GND}}
   prot:   {block: input_protection_auto, ports: {VIN: VBAT_IN, VOUT: VIN_PROT, GND: GND}}

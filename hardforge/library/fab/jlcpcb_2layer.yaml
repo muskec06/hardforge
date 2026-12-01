@@ -1,15 +1,15 @@
-# JLCPCB 2 katman, 1.6 mm FR4, 1 oz — standart (ek ücretsiz) imalat sınırlarına göre,
-# her değerde küçük bir pay bırakıldı. Kaynak: jlcpcb.com/capabilities/pcb-capabilities
-# (2026-11 itibarıyla). Sipariş öncesi güncel sayfayla karşılaştırılmalı.
+# JLCPCB 2 layers, 1.6 mm FR4, 1 oz — from the standard (no surcharge) manufacturing limits, with a small
+# margin on every value. Source: jlcpcb.com/capabilities/pcb-capabilities
+# (as of 2026-11). Compare with the live page before ordering.
 name: jlcpcb_2layer
 title: JLCPCB 2-layer standard
 layers: 2
 thickness_mm: 1.6
 copper_oz: 1
 rules:                      # mm — KiCad "Board Setup > Constraints"
-  min_clearance: 0.15       # JLC en az 0.127 (5 mil)
-  min_track_width: 0.15     # JLC en az 0.127
-  min_via_diameter: 0.6     # 0.3 delik + 2×0.15 halka
+  min_clearance: 0.15       # JLC minimum 0.127 (5 mil)
+  min_track_width: 0.15     # JLC minimum 0.127
+  min_via_diameter: 0.6     # 0.3 hole + 2×0.15 ring
   min_through_hole_diameter: 0.3
   min_via_annular_width: 0.15
   min_hole_clearance: 0.25
@@ -20,7 +20,7 @@ rules:                      # mm — KiCad "Board Setup > Constraints"
   solder_mask_min_width: 0.1   # mask dam / web: narrower webs are merged (JLC green 0.1; Sierra 4–5 mil)
   min_text_height: 0.8
   min_text_thickness: 0.15
-  courtyard_gap: 0.25       # yerleşimde iki parça courtyard'ı arası (bizim kuralımız)
+  courtyard_gap: 0.25       # our placement rule: gap between two courtyards
 netclasses:
   Default: {track_width: 0.2, clearance: 0.2, via_diameter: 0.6, via_drill: 0.3}
   Power:   {track_width: 0.5, clearance: 0.2, via_diameter: 0.8, via_drill: 0.4,

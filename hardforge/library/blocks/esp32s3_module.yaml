@@ -22,8 +22,8 @@ nets:
   EN: [U.EN, R_EN.2, C_EN.1, SW_EN.1]
   IO0: [U.IO0, SW_BOOT.1]
 keep_exposed: [EN, IO0]
-currents:                 # A, en kötü sürekli akım → iz genişliği (IPC-2221, M3.4)
-  VDD: 0.5               # Wi-Fi yayın tepe akımı ~0.35–0.5 A
+currents:                 # A, worst-case continuous current → track width (IPC-2221, M3.4)
+  VDD: 0.5               # Wi-Fi transmit peak current ~0.35–0.5 A
 placement:
   - {rule: near, part: C_HF, to: U.3V3, max_mm: 2}
   - {rule: near, part: C_EN, to: U.EN, max_mm: 4}
