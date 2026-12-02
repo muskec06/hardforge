@@ -1,6 +1,8 @@
-# STATE — HardForge (2026-12-01)
+# STATE — HardForge (2026-12-02)
 
 ## Son yapılanlar
+- Yuvarlama sonrası çakışma yeniden yerleştirilir (yalnızca yasal tohum yoksa seçilir): L433 pt100 50×40 sabit kart
+  artık yasal. Freerouting göreli -o yolunda DSN bulamıyordu → yollar mutlak. Bench: kartlar main ile aynı yerleşir.
 - terminal_3pin pinleri yerleşime göre değiş-tokuş edilir (röle kontak kesişmesi): termostat 5 A 2 açık → 0/0.
 - HV iz genişliği pad aralığına sınırlanır (5 A röle + 5.08 mm klemens: 3 açık → 2); MCU açıkları QFN48'e özgüydü.
 - stm32g431k_min (LQFP32 0.8 mm): ağ geçidi açıkları 3–7 → 0 (3 tasarım ×2 koşu); mimar ≤~20 pin için bunu seçer.
@@ -20,7 +22,7 @@
 
 ## Ölçüm
 - Değişiklik kabulü: `hardforge bench -o out/bench` (~1 sa); ön eleme `--placement-only` (~2 dk).
-- Bench temel: gateway 1 açık, datalogger 3, BM1 0.5; regresyon: test_four_layer.py (slow).
+- Bench temel: gateway 1 açık (bu konteynerde main de 2–3: rota varyansı), datalogger 3 (şimdi 2), BM1 0.5; regresyon: test_four_layer.py (slow).
 
 ## Açık kararlar / kullanıcıdan beklenen
 - Karar (1 Ara): Studio modeli Haiku 5.5, yedek GLM 5.3 Flash (OpenRouter; HARDFORGE_MODEL ile değişir).

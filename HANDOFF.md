@@ -475,3 +475,9 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   (çift değişim → parite hatası) → kopya. Termostat 5 A: 2 açık → 0/0 (2 koşu), DRC 0. Termostat örneği (1 A):
   değişim tetiklenmedi; 3 koşuda 1/0/0 (GND, gürültü; eski kod 0). Bench kartlarında terminal_3pin yok → bench gerekmedi.
   Not: tasarımdaki P1/P2/P3 sırası korunmaz; rapor uyarısı "interchangeable pins reassigned" yazar.
+- Snap düzeltmesi (2 Ara, 88982b8/8432e43): 0.05 mm ızgara yuvarlaması yoğun kümede parçayı komşunun açıklığına itiyordu
+  (pt100 50×40: 8 tohumun hepsi 0.02–0.14 mm² yasadışı). snap sonrası legalise(radius 10); böyle tohum yalnızca başka yasal
+  tohum yoksa seçilir (ilk sürümde gateway farklı tohum seçti, açık 1→3). Bench (mutlak -o): yerleşimler main ile aynı;
+  datalogger 2/2 (temel 3), bm1 1/1 (temelde aralık 0–1, süre konteyner kaynaklı yavaş), gateway wip 2/2 vs main 2/3 —
+  temel 1 bu konteynerde yeniden üretilemedi (rota varyansı). Göreli `bench -o out/bench` Freerouting'i bozuyordu (cwd).
+
