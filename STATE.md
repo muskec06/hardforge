@@ -16,7 +16,7 @@
   müzakereli yerel rota (wip/*), 4 katmanda daha sık ilk boyut (gateway doluluk 0.50/0.55: açık 1 → 2.5/6). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Ağ geçidi açıkları (3–7, LQFP48 pin çıkışı): 4 katman ve büyük kart açığı azaltmıyor (ölçüldü); kullanıcı kararı bekliyor.
+1. Ağ geçidi açıkları: elle bitirme kabul edildi (karar 2 Ara). İsteğe bağlı iyileştirme: 0.8 mm aralıklı STM32G431 LQFP32 bloğu (bench gerekir); küçük via JLC maliyet onayı ister.
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm
@@ -25,6 +25,6 @@
 
 ## Açık kararlar / kullanıcıdan beklenen
 - Karar (1 Ara): Studio modeli Haiku 5.5, yedek GLM 5.3 Flash (OpenRouter; HARDFORGE_MODEL ile değişir).
-- Karar (30 Kas): kalan 1–3 açık bağlantıyı kullanıcı KiCad'de tamamlar.
+- Karar (2 Ara): kalan açık bağlantıları kullanıcı KiCad'de tamamlar — basit kartlarda 0–3, yoğun LQFP48 (ağ geçidi) kartlarında 3–7 kabul (4 katman/büyük kart ölçüldü, fayda yok).
 - Karar (30 Kas): EMC olduğu gibi kalır; yeni EMC geliştirmesi bekleme listesinde. Odak: 0 açık bağlantı.
 - Kullanıcıdan: GitHub billing (CI), LCSC numaraları, barındırma/fiyat kararları (OpenRouter anahtarı ortamda).
