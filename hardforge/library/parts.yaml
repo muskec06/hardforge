@@ -654,3 +654,28 @@ Crystal_32k_3215:
   prefix: Y
   description: "32.768 kHz tuning-fork crystal, 3.2x1.5 mm (e.g. Epson FC-135, CL 9 pF)"
   pins: ["1 1 passive", "2 2 passive"]
+
+# ---- boost + load switch (TI TLV61070A SLVSGK6B, TPS22917 SLVSDW8B; pins from `hardforge libpins`) ----
+TLV61070A:
+  symbol: Regulator_Switching:TLV61070ADBV
+  footprint: Package_TO_SOT_SMD:SOT-23-6
+  prefix: U
+  mpn: TLV61070ADBVR
+  description: "Synchronous boost, 0.5–5.5 V input (1.3 V start-up), 2.2–5.5 V adjustable output, 2.5 A valley limit, 1 MHz"
+  pins: ["1 SW input", "2 GND power_in", "3 EN input", "4 V_FB input", "5 V_OUT power_out", "6 V_IN power_in"]
+
+L_XAL4030:
+  symbol: Device:L
+  footprint: Inductor_SMD:L_Coilcraft_XAL4030-XXX
+  prefix: L
+  height_mm: 3.1          # 4.0 × 4.0 × 3.1 mm; XGL4030 / Würth 74438357 share the land pattern
+  description: "Power inductor 4×4 mm, ~7 A saturation (value from the block)"
+  pins: ["1 1 passive", "2 2 passive"]
+
+TPS22917:
+  symbol: Power_Management:TPS22917DBV
+  footprint: Package_TO_SOT_SMD:SOT-23-6
+  prefix: U
+  mpn: TPS22917DBVR
+  description: "Load switch, 1–5.5 V, 2 A, 80 mΩ, adjustable slew rate (CT), quick output discharge"
+  pins: ["1 VIN power_in", "2 GND power_in", "3 ON input", "4 CT output", "5 QOD open_collector", "6 VOUT power_out"]

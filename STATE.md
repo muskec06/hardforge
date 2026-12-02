@@ -1,12 +1,11 @@
 # STATE — HardForge (2026-12-02)
 
 ## Son yapılanlar
+- Yeni bloklar: boost_tlv61070a (Li-ion→5 V / 2×AA→3.3 V, boost.stage hesabı), load_switch_tps22917 (yumuşak kalkış).
+  Yerleşim: röle/şebeke pedlerinin 3 mm HV açıklığına başka parça giremez (önce DRC 2 hata; şimdi 0/0, bench aynı).
 - Yeni bloklar (datasheet'ten): nrf52840_module (MDBT50Q), lora_rfm95w (868/915), battery_cr2032; test kartları 0 açık/DRC 0.
-- terminal_3pin_lv de swappable (gateway J3/J4, datalogger J4 pinleri değişir); bench açık 2/2/1 aynı, EMC 1 koşuda Y1 altı +3V3 (varyans).
 - Yuvarlama sonrası çakışma yeniden yerleştirilir (yalnızca yasal tohum yoksa seçilir): L433 pt100 50×40 sabit kart
   artık yasal. Freerouting göreli -o yolunda DSN bulamıyordu → yollar mutlak. Bench: kartlar main ile aynı yerleşir.
-- terminal_3pin pinleri yerleşime göre değiş-tokuş edilir (röle kontak kesişmesi): termostat 5 A 2 açık → 0/0.
-- stm32g431k_min (LQFP32 0.8 mm): ağ geçidi açıkları 3–7 → 0 (3 tasarım ×2 koşu); mimar ≤~20 pin için bunu seçer.
 - Model finali (17 vaka = 9 + 8 zor, ×2, OpenRouter): Sonnet 5.5 1.000 $1.90/koşu; Haiku 5.5 0.996 $0.19;
   MiniMax M3.1 Flash 0.996 $0.29; DeepSeek V4.1 Flash 0.996 $0.36; GLM 5.3 Flash 0.993 $0.12; GLM FlashX 0.992 $0.35.
   Zor vakalar da doydu (hepsi ≥63/64). Derleyici: Hz/F parametresi birimsiz reddedilir; param kısayolu hatası düzeldi.
@@ -18,6 +17,7 @@
 ## Sıradaki adım
 1. Açık iş yok (rota); kalan klemens blokları (2 pin, OBD sabit pinout) swappable gerektirmez.
 2. Kullanıcı kararı: ANTHROPIC_API_KEY ile architect-eval (yeni lora_node/ble_tag vakaları), sıradaki bloklar, tanıtım videosu.
+   Blok adayı: eFuse/ideal diyot (güç yolu), IMU (LSM6DSO), e-paper konnektörü.
 
 ## Ölçüm
 - Değişiklik kabulü: `hardforge bench -o out/bench` (~1 sa); ön eleme `--placement-only` (~2 dk).

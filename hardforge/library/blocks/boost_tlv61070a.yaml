@@ -1,0 +1,62 @@
+name: boost_tlv61070a
+title: "TLV61070A synchronous boost (Li-ion / 2×AA → 5 V or 3.3 V, ~1 A)"
+description: >
+  TI TLV61070A synchronous boost, 0.5–5.5 V input (1.3 V start-up), 1 MHz, 2.5 A valley current limit, true
+  output disconnect in shutdown. Datasheet §7.2 application circuit: VOUT = 0.5 V × (1 + R1/R2) with R2 < 100k
+  (R1 470k → R2 52.3k = 5.0 V, 84.5k = 3.3 V), L 2.2 µH 4×4 mm (≥ 4 A saturation), CIN 10 µF, COUT 2× 22 µF
+  (≥ 4 µF effective under bias; below 40 µF no feed-forward capacitor is needed). EN pulled up to VIN with 1M
+  (always on); bind EN to a GPIO to switch the rail off. Use for 5 V from one Li-ion cell or 3.3 V from 2×AA;
+  when the input can exceed VOUT the device only passes the input through — use a buck or LDO instead.
+params:
+  vout: {default: 5.0, doc: "output voltage (V), 2.2–5.5"}
+  vin_min: {default: 3.0, doc: "lowest input (V): Li-ion cut-off 3.0 V, 2×AA 1.8 V"}
+  vin_max: {default: 4.2, doc: "highest input (V), must stay below VOUT"}
+  iout: {default: 1.0, doc: "maximum load current (A)"}
+  rfbt: {default: 470k}
+  rfbb: {default: auto, doc: "auto → computed from vout with E96 (keep < 100k)"}
+  l: {default: 2.2uH, doc: "datasheet: 2.2–4.7 µH"}
+calc:
+  - fn: buck.feedback
+    args: {vout: "{vout}", vref: 0.5, rfbt: "{rfbt}"}
+    set: {rfbb: rfbb}
+    doc: "VOUT = 0.5 V × (1 + R1/R2), R2 rounded to E96"
+  - fn: buck.vout_check
+    args: {vout: "{vout}", vref: 0.5, rfbt: "{rfbt}", rfbb: "{rfbb}", tol_pct: 2}
+  - fn: boost.stage
+    args: {vin_min: "{vin_min}", vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}", fsw: 1M, l: "{l}",
+           i_valley_lim: 2.5, eff: 0.85}
+    doc: "inductor DC/peak/valley current at the lowest input; the valley must stay under 2.5 A"
+ports:
+  VIN: power_in
+  VOUT: power_out
+  GND: ground
+  EN: {type: signal, optional: true}
+parts:
+  U: {part: TLV61070A}
+  L: {part: L_XAL4030, value: "{l}"}
+  CIN: {part: C_0805, value: 10uF}
+  COUT1: {part: C_0805, value: 22uF/10V}
+  COUT2: {part: C_0805, value: 22uF/10V}
+  RFBT: {part: R, value: "{rfbt}"}
+  RFBB: {part: R, value: "{rfbb}"}
+  REN: {part: R, value: 1M}
+nets:
+  VIN: [U.V_IN, L.1, CIN.1, REN.1]
+  SW: [U.SW, L.2]
+  EN: [U.EN, REN.2]
+  VOUT: [U.V_OUT, COUT1.1, COUT2.1, RFBT.1]
+  FB: [U.V_FB, RFBT.2, RFBB.1]
+  GND: [U.GND, CIN.2, COUT1.2, COUT2.2, RFBB.2]
+currents:
+  VIN: "{iout}*{vout}/({vin_min}*0.85)"
+  SW: "{iout}*{vout}/({vin_min}*0.85)"
+  VOUT: "{iout}"
+placement:
+  - {rule: near, part: COUT1, to: U.V_OUT, max_mm: 1.5}
+  - {rule: near, part: COUT2, to: U.V_OUT, max_mm: 3}
+  - {rule: near, part: L, to: U.SW, max_mm: 2.5}
+  - {rule: near, part: CIN, to: L.1, max_mm: 3}
+  - {rule: near, part: RFBB, to: U.V_FB, max_mm: 3}
+  - {rule: hot_loop, parts: [COUT1, U]}
+  - {rule: noisy, parts: [L, U], net: SW}
+  - {rule: thermal, part: U}

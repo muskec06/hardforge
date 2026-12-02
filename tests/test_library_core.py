@@ -396,6 +396,38 @@ def test_round_bodies_and_footprint_keepouts():
 
 def test_new_blocks_pass_the_gate_without_warnings():
     from hardforge.agent.blockcheck import check_block
-    for name in ("nrf52840_module", "lora_rfm95w", "battery_cr2032"):
+    for name in ("nrf52840_module", "lora_rfm95w", "battery_cr2032", "boost_tlv61070a", "load_switch_tps22917"):
         r = check_block((EXAMPLES.parent / "blocks" / f"{name}.yaml").read_text(), erc=False)
         assert r["ok"] and r["warnings"] == 0, (name, [c for c in r["checks"] if not c["ok"]])
+
+
+BOOST_NODE = """
+name: boost_node
+board: {layers: 2}
+blocks:
+  ldo:   {block: ldo_ap2112k,          params: {vin_max: 4.2}, ports: {VIN: VBAT, VOUT: +3V3, GND: GND}}
+  mcu:   {block: esp32c3_module,       ports: {VDD: +3V3, GND: GND}}
+  boost: {block: boost_tlv61070a,      params: {vout: VOUT, vin_min: VMIN, vin_max: VMAX}, ports: {VIN: VBAT, VOUT: +5V, GND: GND}}
+  psw:   {block: load_switch_tps22917, params: {slew: SLEW}, ports: {VIN: +3V3, VOUT: SENS, GND: GND}}
+  sht:   {block: sht31_i2c,            ports: {VDD: SENS, GND: GND}}
+connections:
+  I2C_SCL:  [mcu.IO4, sht.SCL]
+  I2C_SDA:  [mcu.IO5, sht.SDA]
+  SENS_ON:  [mcu.IO10, psw.ON]
+"""
+
+
+@pytest.mark.parametrize("vout,rfbb", [("5.0", "52.3k"), ("3.3", "84.5k")])
+def test_boost_feedback_and_load_switch_options(tmp_path, vout, rfbb):
+    p = tmp_path / "b.design.yaml"
+    two_aa = vout == "3.3"                                   # 3.3 V from 2×AA; 5 V from one Li-ion cell
+    p.write_text(BOOST_NODE.replace("VOUT,", vout + ",").replace("VMIN", "1.8" if two_aa else "3.0")
+                 .replace("VMAX", "3.0" if two_aa else "4.2").replace("SLEW", "false" if two_aa else "true"))
+    cd = compile_design(p)
+    assert cd.ok and [i.message for i in cd.issues] == [], [i.message for i in cd.issues]
+    assert rfbb in {q.value for q in cd.parts.values() if q.instance == "boost"}
+    caps = [q for q in cd.parts.values() if q.instance == "psw" and q.value == "1nF"]
+    assert len(caps) == (1 if vout == "5.0" else 0)          # CT soft-start capacitor follows `slew`
+    u = next(r for r, q in cd.parts.items() if q.instance == "boost" and r.startswith("U"))
+    en = next(n for n in cd.board.nets.values() if (u, "EN") in {(x.ref, x.function) for x in n.nodes})
+    assert len(en.nodes) == 2                                # unbound EN: only the 1M pull-up to VIN

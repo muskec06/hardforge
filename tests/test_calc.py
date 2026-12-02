@@ -73,3 +73,17 @@ def test_cli_calc(capsys):
     assert main(["calc", "trace.width", "current=1"]) == 0
     assert "width_mm" in capsys.readouterr().out
     assert main(["calc", "trace.width", "current"]) == 2
+
+
+def test_boost_stage_tlv61070a_datasheet_example():
+    # TLV61070A §7.2: Li-ion (2.7–4.35 V) → 5 V, 1 A, 2.2 µH, 1 MHz, η 90 %
+    r = calc.run("boost.stage", {"vin_min": 2.7, "vin_max": 4.35, "vout": 5, "iout": 1, "fsw": "1M", "l": "2.2u",
+                            "i_valley_lim": 2.5, "eff": 0.9, "l_tol": 0})
+    assert abs(r["i_in"] - 5 / (2.7 * 0.9)) < 1e-9 and abs(r["duty"] - (1 - 2.7 * 0.9 / 5)) < 1e-9
+    assert r["i_valley"] < 2.5 and r["warnings"] == []
+
+
+def test_boost_stage_flags_valley_limit_and_pass_through():
+    r = calc.run("boost.stage", {"vin_min": 2.7, "vin_max": 5.2, "vout": 5, "iout": 1.5, "fsw": "1M", "l": "2.2u",
+                            "i_valley_lim": 2.5})
+    assert any("valley" in w for w in r["warnings"]) and any("passes the input" in w for w in r["warnings"])

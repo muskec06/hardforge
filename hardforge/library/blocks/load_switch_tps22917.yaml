@@ -1,0 +1,34 @@
+name: load_switch_tps22917
+title: "TPS22917 load switch (1–5.5 V, 2 A, soft start)"
+description: >
+  TI TPS22917 80 mΩ load switch, 1–5.5 V, 2 A, ON pin compatible with 1.2–5 V GPIO. Switches a sensor/radio/
+  peripheral rail off to save battery. Datasheet §9.3/§10.2: CT capacitor from CT to VIN sets the slew rate
+  (1 nF → ~1.9 V/ms at 3.6 V, ~90 mA inrush into 47 µF); QOD to VOUT through RQOD 100 Ω discharges the output when off (RDIS = internal QOD + RQOD; a
+  direct tie trips KiCad ERC: open collector on a power output).
+  CIN 1 µF. ON must not float: 100k pull-down keeps the rail off while the MCU is in reset.
+params:
+  slew: {default: true, doc: "true → CT 1 nF soft start; false → fastest turn-on (~120 µs)"}
+ports:
+  VIN: power_in
+  VOUT: power_out
+  GND: ground
+  ON: signal
+parts:
+  U: {part: TPS22917}
+  CIN: {part: C, value: 1uF}
+  CT: {part: C, value: 1nF, when: "{slew}"}
+  R_PD: {part: R, value: 100k}
+  RQOD: {part: R, value: "100"}
+nets:
+  VIN: [U.VIN, CIN.1, CT.2]
+  CT: [U.CT, CT.1]
+  VOUT: [U.VOUT, RQOD.1]
+  QOD: [U.QOD, RQOD.2]
+  ON: [U.ON, R_PD.1]
+  GND: [U.GND, CIN.2, R_PD.2]
+currents:
+  VIN: 1.0
+  VOUT: 1.0
+placement:
+  - {rule: near, part: CIN, to: U.VIN, max_mm: 2}
+  - {rule: near, part: CT, to: U.CT, max_mm: 3}

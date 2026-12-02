@@ -77,6 +77,7 @@ class Geo:
     out_face: float = 0.0       # local coordinate of the outward face along out_dir
     antenna: list = field(default_factory=list)   # local antenna area (body ∩ keep-out wings)
     fixed_edge: Optional[str] = None             # board intent: this edge only
+    halo: list = field(default_factory=list)      # local rects no other part may enter (high-voltage pad clearance)
 
 
 def _out_dir(fp) -> tuple[str, float]:
@@ -123,6 +124,7 @@ def build_geometry(compiled, pin_net: dict, envelope_margin: float = 0.75, spec:
         facing = {h.data.get("part"): h.data.get("facing") for h in compiled.hints if h.rule == "edge"}
         spec_side = {}
     from hardforge.eda.kicad_pcb import rect_cover
+    hv = _hv_pads(compiled)
     out = []
     intent = getattr(getattr(compiled.design, "board", None), "edges", {}) or {}
     for ref, pi in sorted(compiled.parts.items()):
@@ -150,6 +152,10 @@ def build_geometry(compiled, pin_net: dict, envelope_margin: float = 0.75, spec:
             w, h = (p.size[1], p.size[0]) if round(p.at[2]) % 180 == 90 else p.size   # pad's own rotation
             pads.append((p.number, p.at[0], p.at[1], w, h, pin_net.get((ref, p.number), "")))
         g = Geo(ref, pi.instance, pi.footprint, rect, keep, pads, edge=ref in edge_refs)
+        # relay contacts / mains terminals: routing and DRC hold their net class clearance from all other
+        # copper, so no other part may sit inside it (it is not part of the rect: edge parts stay at the edge)
+        g.halo = [(x - w / 2 - c, y - h / 2 - c, x + w / 2 + c, y + h / 2 + c)
+                  for num, x, y, w, h, _ in pads if (c := hv.get((ref, num)))]
         if envelope:
             # wings = keep-out rects wider/taller than the body; where they cross the body is the antenna
             for k in keep:
@@ -169,6 +175,23 @@ def build_geometry(compiled, pin_net: dict, envelope_margin: float = 0.75, spec:
                 g.out_dir = facing[ref]
                 g.out_face = {"-x": rect[0], "-y": rect[1], "+x": rect[2], "+y": rect[3]}[g.out_dir]
         out.append(g)
+    return out
+
+
+def _hv_pads(compiled) -> dict[tuple[str, str], float]:
+    """{(ref, pad number): clearance mm} for the pins a block marks high_voltage."""
+    lib, out = default_library(), {}
+    for h in getattr(compiled, "hints", []):
+        if h.rule != "high_voltage":
+            continue
+        clr = float(h.data.get("clearance_mm", 3.0))
+        for item in h.data.get("parts", []):
+            ref, _, pin = str(item).partition(".")
+            if ref not in compiled.parts or not pin:
+                continue
+            pd = lib.part(compiled.parts[ref].part).pin(pin)
+            key = (ref, pd.number if pd else pin)
+            out[key] = max(out.get(key, 0.0), clr)
     return out
 
 
@@ -310,7 +333,8 @@ class Placer:
         self.part_nets = [sorted({n for n, v in self.nets.items() if any(i == j for j, _ in v)}) for i in range(self.n)]
         self.part_rules = [[k for k, r in enumerate(rules) if i in r.parts or (r.target and r.target[0] == i)
                             or i in r.extra.get("guards", ())] for i in range(self.n)]
-        self.env = [i for i, g in enumerate(geos) if g.keepouts]
+        self.env = [i for i, g in enumerate(geos) if g.keepouts or g.halo]    # parts with keep-out rects
+        self.radio = [i for i, g in enumerate(geos) if g.keepouts]           # envelope parts (radio modules)
         self.clusters, self.cluster_of = {}, {}
         # mechanical parts pinned by a `fixed` rule (mounting holes): corner + inset, never moved
         self.pinned: dict[int, tuple[float, float, int]] = {}
@@ -322,7 +346,7 @@ class Placer:
         self.noisy_parts = {i for r in rules if r.kind == "noisy" for i in r.parts}
         # per-rotation local geometry caches
         self._rect = [{r: rot_rect(g.rect, r) for r in (0, 90, 180, 270)} for g in geos]
-        self._keep = [{r: [rot_rect(k, r) for k in g.keepouts] for r in (0, 90, 180, 270)} for g in geos]
+        self._keep = [{r: [rot_rect(k, r) for k in g.keepouts + g.halo] for r in (0, 90, 180, 270)} for g in geos]
         self._ant = [{r: [rot_rect(k, r) for k in g.antenna] for r in (0, 90, 180, 270)} for g in geos]
         self._pads = [{r: [rot_pt(p[1], p[2], r) for p in g.pads] for r in (0, 90, 180, 270)} for g in geos]
         self._padsz = [{r: [(p[3], p[4]) if r in (0, 180) else (p[4], p[3]) for p in g.pads] for r in (0, 90, 180, 270)}
@@ -384,9 +408,9 @@ class Placer:
     def pair_cost(self, i, j, s):
         a, b = self.rect(i, s), self.rect(j, s)
         c = _overlap(a, b, self.GAP)
-        if self.g[j].keepouts:
+        if self._keep[j][0]:
             c += sum(_overlap(a, k) for k in self.keeps(j, s))
-        if self.g[i].keepouts:
+        if self._keep[i][0]:
             c += sum(_overlap(b, k) for k in self.keeps(i, s))
         return self.W_OVL * self.hard * c
 
@@ -538,7 +562,7 @@ class Placer:
             c = 0.0
             for i in r.parts:
                 a = self.rect(i, s)
-                for e in self.env:
+                for e in self.radio:
                     c += max(0.0, self.MCU_MM - rect_dist(a, self.rect(e, s)))
                     for k in self.antennas(e, s):
                         c += max(0.0, self.ANT_MM - rect_dist(a, k))
@@ -1056,9 +1080,9 @@ class Placer:
                 out.append({"rule": "near", "label": r.label, "value_mm": round(d, 2), "limit_mm": r.max_mm,
                             "ok": d <= r.max_mm + 1e-6})
             elif r.kind == "noisy":
-                worst_ant = min((rect_dist(self.rect(i, s), k) for i in r.parts for e in self.env
+                worst_ant = min((rect_dist(self.rect(i, s), k) for i in r.parts for e in self.radio
                                  for k in self.antennas(e, s)), default=99)
-                worst_mcu = min((rect_dist(self.rect(i, s), self.rect(e, s)) for i in r.parts for e in self.env),
+                worst_mcu = min((rect_dist(self.rect(i, s), self.rect(e, s)) for i in r.parts for e in self.radio),
                                 default=99)
                 out.append({"rule": "noisy", "label": r.label, "antenna_mm": round(worst_ant, 2),
                             "mcu_mm": round(worst_mcu, 2),

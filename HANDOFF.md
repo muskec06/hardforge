@@ -11,7 +11,7 @@ Kurulum (konteyner geçici; her yeni oturumda):
 Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
   docker/ca/*.crt commit etme; YAML'ı yamlio ile oku (NO/NC tuzağı).
 Durum özeti:
-  - Kütüphane 54 blok (Faz C dalga 1–4 + tvs_local + W5500/MAX31865/LQFP32 + nRF52840/RFM95W/CR2032), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
+  - Kütüphane 56 blok (Faz C dalga 1–4 + tvs_local + W5500/MAX31865/LQFP32 + nRF52840/RFM95W/CR2032 + TLV61070A/TPS22917), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
   - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
     (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
   - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.
@@ -493,4 +493,16 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   bağlı kondansatörü olan isteğe bağlı besleme uyarı vermez. mcu_db nRF52840: MDBT50Q eşleşir, P1.00–15, AIN0–7,
   gpio_matrix. Eval: out_of_library → lora_node (artık kütüphanede) + yeni out_of_library (VL53L1X); ble_tag tasarım bekler.
   Bench kartlarında yerleşim aynı (674.4/424.4/317.0) → bench gerekmedi.
+- Boost + yük anahtarı (2 Ara, datasheet'ten): boost_tlv61070a (TI SLVSGK6B §7.2: VREF 0.5 V, R1 470k → R2 E96 hesaplanır
+  (5 V 52.3k, 3.3 V 84.5k, R2 < 100k), L 2.2 µH 4×4 (XAL4030 ayak izi; XGL4030/Würth 74438357 aynı), CIN 10 µF, COUT 2×22 µF
+  (<40 µF → ileri besleme C yok), EN 1M ile VIN'e, isteğe bağlı EN portu). Yeni hesap boost.stage: IL_DC, dalgalanma,
+  tepe/vadi; vadi > 2.5 A ve VIN_max ≥ VOUT (geçiş modu) uyarır. load_switch_tps22917 (SLVSDW8B: CT 1 nF CT→VIN
+  (`slew`), QOD VOUT'a RQOD 100 Ω ile (doğrudan bağ KiCad ERC'de açık kollektör+güç çıkışı hatası), ON 100k aşağı çekme).
+  KiCad'de TPS61023/TPS22918 sembolü yok → TLV61070A/TPS22917 seçildi.
+- Yerleşim düzeltmesi: high_voltage pinleri (röle kontakları, şebeke klemensi) yerleşimde "hale" alır: ped ± açıklık,
+  başka parça giremez (Geo.halo, keepout mekanizmasıyla; rect'e eklenmez → kenar parçaları kenarda kalır; radyo modülü
+  sayılmaz). Önce: bat_relay test kartında 100k direnç röle NC pedine 2.4 mm → 2 DRC hatası, 1 açık (2 koşu aynı).
+  Sonra: 2 koşu 0 açık / DRC 0. Bench yerleşimi aynı (674.4/424.4/317.0) → tam bench gerekmedi.
+  Test kartı (scratchpad, commit yok): bat_relay = USB-C + MCP73831 + Li-ion + AP2112K + ESP32-C3 + boost 5 V → röle +
+  TPS22917 → SHT31, 73×43 mm.
 

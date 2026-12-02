@@ -161,3 +161,21 @@ def test_snap_relegalises_a_part_it_cannot_nudge_free():
     pl.snap(s)
     assert pl.violations(s) == {"overlap_mm2": 0.0, "outside_mm2": 0.0}
     assert all(abs(v / E.Placer.SNAP - round(v / E.Placer.SNAP)) < 1e-6 for v in s[0][a:a + 1] + s[1][a:a + 1])
+
+
+@needs_lib
+def test_high_voltage_pads_keep_other_parts_out():
+    d = Design.load("examples/thermostat/design/thermostat.design.yaml")
+    cd = Compiler().compile(d)
+    pin_net = {(pr.ref, pr.pin): n for n, net in cd.board.nets.items() for pr in net.nodes}
+    geos = {g.ref: g for g in E.build_geometry(cd, pin_net)}
+    k = next(g for g in geos.values() if g.lib_id.startswith("Relay_THT:"))
+    fp = load_footprint(k.lib_id)
+    assert len(k.halo) == 3 and k.rect == fp.courtyard and not k.keepouts   # contacts only; rect unchanged
+    # a 0603 resistor 2.5 mm from a contact pad edge is outside the courtyard but inside the 3 mm halo
+    pad = next(p for p in fp.pads if p.number == "5")
+    r = E.Geo("R", "r", "x", (-0.8, -0.4, 0.8, 0.4), [], [])
+    p = E.Placer([k, r], [], (60, 60))
+    s = [[20.0, 20.0 + pad.at[0] - pad.size[0] / 2 - 2.5 - 0.8], [20.0, 20.0 + pad.at[1]], [0, 0], ["", ""], [0, 0]]
+    assert E._overlap(p.rect(0, s), p.rect(1, s), p.GAP) <= 0 and p.pair_cost(0, 1, s) > 0
+    assert p.radio == []                                     # a relay is not a radio module
