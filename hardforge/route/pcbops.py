@@ -535,6 +535,12 @@ def pour(a):
                     continue
                 seg = None
                 if pad is not None:
+                    # the stub to the via may not cut through a keep-out either (antenna corner)
+                    sx, sy = pcbnew.ToMM(pad.GetPosition().x), pcbnew.ToMM(pad.GetPosition().y)
+                    n = max(2, int(math.hypot(x - sx, y - sy) / 0.1))
+                    if any(_in_rects(sx + (x - sx) * t / n, sy + (y - sy) * t / n, rects, track_w / 2 + 0.02)
+                           for t in range(n + 1)):
+                        continue
                     seg = pcbnew.PCB_TRACK(b)
                     seg.SetStart(pad.GetPosition()); seg.SetEnd(v.GetPosition())
                     seg.SetWidth(MM(track_w)); seg.SetLayer(pcbnew.F_Cu if pad.IsOnLayer(pcbnew.F_Cu) else pcbnew.B_Cu)
