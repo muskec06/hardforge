@@ -85,6 +85,7 @@ PASSES = int(os.environ.get("HF_ROUTE_PASSES", "20"))
 
 
 def _freerouting(dsn: Path, ses: Path, ignore: list[str], passes: int, timeout: int, log: Path) -> dict:
+    dsn, ses = Path(dsn).resolve(), Path(ses).resolve()    # it runs in dsn.parent: relative paths would break
     cmd = ["java", "-jar", str(jar()), "-de", str(dsn), "-do", str(ses), "-mp", str(passes), "-dct", "0", "-da"]
     if ignore:
         cmd += ["-inc", ",".join(ignore)]

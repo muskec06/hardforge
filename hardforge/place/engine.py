@@ -857,6 +857,10 @@ class Placer:
                 if best:
                     break
             s[0][i], s[1][i] = (best[1], best[2]) if best else (x0, y0)
+        if any(self._bad(i, s) > 1e-9 for i in range(self.n) if i not in self.fixed):
+            # rounding broke a dense cluster with no free grid spot within 0.3 mm: search wider;
+            # the rings' 0.25 mm steps keep the snapped positions on the grid
+            self.legalise(s, radius=10.0)
 
     def _rigid_move(self, s, rng, cost, T0, Tend, it, iters, span, free, edge) -> float:
         """One annealing move with clusters held rigid (first phase)."""

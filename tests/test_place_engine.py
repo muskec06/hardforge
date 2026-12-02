@@ -143,3 +143,21 @@ def test_facing_order_keeps_the_crystal_tracks_from_crossing():
     assert p.facing_order(r, pos(0), "l") == pytest.approx(0.25)    # centre line 0.25 mm off pin 6
     assert p.facing_order(r, pos(180), "l") == pytest.approx(1.25)  # mirrored: tracks cross
     assert p.facing_order(r, ([20, 15.0], [20, 20.25], [0, 0]), "l") == pytest.approx(0.0)
+
+
+@needs_lib
+def test_snap_relegalises_a_part_it_cannot_nudge_free():
+    # rounding to the writer's grid used to leave tiny overlaps in dense clusters
+    # (L433 dual_pt100 at a fixed 50×40 mm: every seed illegal by 0.02–0.14 mm²)
+    cd, pin_net = _bm1()
+    _, pl = E._setup(cd, pin_net, (60, 45), [], None, None)
+    r = pl.anneal(1, 20000)
+    assert r.legal, r.breakdown
+    s = [list(r.x), list(r.y), list(r.r), list(r.edge), [0.0] * pl.n]
+    small = sorted((i for i in range(pl.n) if not pl.g[i].edge and i not in pl.fixed),
+                   key=lambda i: (pl.g[i].rect[2] - pl.g[i].rect[0]) * (pl.g[i].rect[3] - pl.g[i].rect[1]))
+    a, b = small[0], small[1]
+    s[0][a], s[1][a] = s[0][b] + 0.013, s[1][b] + 0.017      # on top of b and off the grid
+    pl.snap(s)
+    assert pl.violations(s) == {"overlap_mm2": 0.0, "outside_mm2": 0.0}
+    assert all(abs(v / E.Placer.SNAP - round(v / E.Placer.SNAP)) < 1e-6 for v in s[0][a:a + 1] + s[1][a:a + 1])
