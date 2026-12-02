@@ -531,4 +531,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Rota bulgusu (wip/pour-keepout, bench bekliyor): pour'un "kopuk GND pedi" düzeltmesi via'yı keepout dışına koyuyor
   ama pede giden izi kontrol etmiyordu → anten keepout'unu kesen iz (imu_node: 2 koşuda items_not_allowed 2). Düzeltme
   izi de keepout'a karşı örnekler; sonuç DRC 0, GND 1 açık (C3 modülünün EN kondansatörü anten kenarında; elle bitirme).
+  Bench (wip): gateway 4/2, datalogger 3/2, bm1 1/2 (+1 DRC: JP1 CANL Freerouting açıklığı) — karışık; ama 18 pour turu
+  + 8 GND fanout adımı aynı girdilerle eski/yeni kodla yeniden oynatıldı: bakırın tamamı birebir aynı → değişiklik
+  bench kartlarında etkisiz, fark rota varyansı. main'e alındı (yeniden oynatma betiği: girdiler route_work/work/).
 

@@ -15,7 +15,7 @@
   müzakereli yerel rota (wip/*), 4 katmanda daha sık ilk boyut (gateway doluluk 0.50/0.55: açık 1 → 2.5/6). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. wip/pour-keepout: GND ped düzeltme izi keepout'u kesmesin → bench (~1 sa) geçerse main'e.
+1. Açık rota işi yok. GND ped düzeltme izi artık keepout'u kesmez (bench kartlarında bakır birebir aynı).
 2. Blok adayı: eFuse/ters kutup koruma (Li-ion), terminal pasif pinleri için isteğe bağlı port.
    Kullanıcı kararı: tanıtım videosu.
 
