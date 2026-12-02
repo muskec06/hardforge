@@ -119,6 +119,13 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
             route = check(pcb, fab_rules, ko)
         return r, rv, route, ko
 
+    def undo_swaps(sw):
+        """A rejected attempt's board is restored from disk: its pin swaps must leave the design too."""
+        if sw:
+            apply_swaps(cd, pin_nets, list(reversed(sw)))
+            del swapped[len(swapped) - len(sw):]
+            write_schematic(cd, sch)
+
     eco_fallback = None
     if eco:
         base = review(pcb, cd, fab_rules, spec=sp)
@@ -168,6 +175,7 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
             inflate = prev_inflate
             for p, data in saved.items():
                 p.write_bytes(data)
+            undo_swaps(r2.swaps)
             break
 
     routing, route_repairs = None, []
@@ -207,6 +215,7 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
                 inflate = prev_inflate
                 for p, data in saved.items():
                     p.write_bytes(data)
+                undo_swaps(r2.swaps)
                 break
 
     from hardforge.eda.pcb_preview import preview_svg
