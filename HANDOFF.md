@@ -486,7 +486,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   8.3 normal gerilim: VDD=VDDH, 10 µF+100 nF; usb: VBUS 10 µF, D+/D− doğrudan; lfxo: 32.768 kHz + 12 pF; anten kenarda),
   lora_rfm95w (RFM95W-{band}S2, 868/915; 120 mA TX → 10 µF+100 nF; NSS 10k; RESET çekmesiz; U.FL ≤4 mm), battery_cr2032
   (MYOUNG BS-07; 47 µF darbe tamponu; ters takma zararsız). Test tasarımları (scratchpad): ble_tag 0 açık/DRC 0, lora_node
-  0/0, ble_tag_usb bkz. aşağı. Yan düzeltmeler: F.Fab yay/daire gövdeye dahil (CR2032 yuvası 5×7 mm sanılıyordu → zarf
+  0/0, ble_tag_usb (40×24, USB-C+LDO) 2 koşu: 1 açık (VBUS, sonra USB_DP; elle bitirme sınırında). Yan düzeltmeler: F.Fab yay/daire gövdeye dahil (CR2032 yuvası 5×7 mm sanılıyordu → zarf
   sınıfı yanlış); ayak izi keepout bölgeleri (footprints not_allowed) yerleşim dikdörtgenine girer (MDBT50Q ±6.2 mm);
   `when` ile kapanan parçalar MCU pinini tek düğümlü ağda bırakmaz (P0.00 GPIO kalır); pinmap USB'ye ayrık pinleri
   (nRF D+/D−) kabul eder; F.Mask çizimli ayak izine allow_soldermask_bridges (U.FL, lehim köprüsü); blockcheck: seçeneğe
