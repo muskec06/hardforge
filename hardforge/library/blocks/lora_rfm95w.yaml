@@ -1,0 +1,52 @@
+name: lora_rfm95w
+title: "LoRa radio (HopeRF RFM95W, SX1276) on SPI + U.FL antenna"
+description: >
+  RFM95W (SX1276) LoRa/FSK transceiver module, 1.8–3.7 V, SPI mode 0 up to 10 MHz. 868 MHz (EU) or 915 MHz (US/AU)
+  variant from `band`. Transmit draws up to 120 mA at +20 dBm (PA_BOOST), so 10 µF + 100 nF sit at the 3.3V pin.
+  NSS has a 10k pull-up so the radio stays deselected while the MCU boots. RESET: pull low ≥100 µs then release
+  (open-drain or input on the MCU side); leave it floating during power-on — no pull resistor. DIO0 is the
+  TxDone/RxDone interrupt (needed by LoRaWAN stacks), DIO1 the RX timeout; DIO2–DIO5 are optional. ANT goes to a
+  U.FL receptacle right at the pin: keep that trace short (a few mm), on the top layer over solid ground, no vias.
+params:
+  band: {default: "868", choices: ["868", "915"], doc: "868 MHz (EU) or 915 MHz (US/AU) module"}
+ports:
+  VDD: power_in
+  GND: ground
+  CS: signal
+  SCK: signal
+  MOSI: signal
+  MISO: signal
+  RESET: signal
+  DIO0: signal
+  DIO1: {type: signal, optional: true, if_unbound: no_connect}
+  DIO2: {type: signal, optional: true, if_unbound: no_connect}
+  DIO3: {type: signal, optional: true, if_unbound: no_connect}
+  DIO4: {type: signal, optional: true, if_unbound: no_connect}
+  DIO5: {type: signal, optional: true, if_unbound: no_connect}
+parts:
+  U: {part: "RFM95W-{band}S2"}
+  J_ANT: {part: U.FL_Hirose, value: ANT}
+  C_BULK: {part: C_0805, value: 10uF}
+  C_HF: {part: C_0402, value: 100nF}
+  R_CS: {part: R_0402, value: 10k}
+nets:
+  VDD: [U.3.3V, C_BULK.1, C_HF.1, R_CS.1]
+  GND: [U.GND, J_ANT.Ext, C_BULK.2, C_HF.2]
+  ANT: [U.ANT, J_ANT.In]
+  CS: [U.NSS, R_CS.2]
+  SCK: [U.SCK]
+  MOSI: [U.MOSI]
+  MISO: [U.MISO]
+  RESET: [U.RESET]
+  DIO0: [U.DIO0]
+  DIO1: [U.DIO1]
+  DIO2: [U.DIO2]
+  DIO3: [U.DIO3]
+  DIO4: [U.DIO4]
+  DIO5: [U.DIO5]
+currents:
+  VDD: 0.12
+placement:
+  - {rule: near, part: J_ANT, to: U.ANT, max_mm: 4}
+  - {rule: near, part: C_HF, to: U.3.3V, max_mm: 2}
+  - {rule: near, part: C_BULK, to: U.3.3V, max_mm: 4}

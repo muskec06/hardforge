@@ -340,3 +340,62 @@ def test_block_rule_on_a_port_follows_the_bound_net():
     cd = compile_design(Design(**{"name": "m", "blocks": {"mot": {"block": "motor_drv8871",
                                                                    "ports": {"OUT1": "MOT_A", "VM": "+12V"}}}}))
     assert [h.data["net"] for h in cd.hints if h.data.get("net") and "U" in str(h.data.get("parts"))] == ["MOT_A"]
+
+
+BLE_TAG = """
+name: ble_tag
+board: {layers: 2}
+blocks:
+  bat:  {block: battery_cr2032,  ports: {VBAT: VBAT, GND: GND}}
+  mcu:  {block: nrf52840_module, params: {usb: USB, lfxo: LFXO}, ports: {VDD: VBAT, GND: GND, VBUS: VBUS}}
+  sht:  {block: sht31_i2c,       ports: {VDD: VBAT, GND: GND}}
+  lora: {block: lora_rfm95w,     params: {band: "915"}, ports: {VDD: VBAT, GND: GND}}
+connections:
+  I2C_SCL: [mcu.P0.11, sht.SCL]
+  I2C_SDA: [mcu.P0.12, sht.SDA]
+  SPI_SCK: [mcu.P1.11, lora.SCK]
+  SPI_MOSI: [mcu.P1.12, lora.MOSI]
+  SPI_MISO: [mcu.P1.13, lora.MISO]
+  LORA_CS: [mcu.P1.14, lora.CS]
+  LORA_RST: [mcu.P1.15, lora.RESET]
+  LORA_DIO0: [mcu.P0.02, lora.DIO0]
+"""
+
+
+def test_nrf52840_lora_coin_cell_blocks(tmp_path):
+    p = tmp_path / "tag.design.yaml"
+    p.write_text(BLE_TAG.replace("USB", "false").replace("LFXO", "false"))
+    cd = compile_design(p)
+    assert cd.ok and [i.message for i in cd.issues] == [], [i.message for i in cd.issues]
+    nets = {k.split("/")[-1]: {(x.ref, x.function) for x in n.nodes} for k, n in cd.board.nets.items()}
+    u = next(r for r, q in cd.parts.items() if q.instance == "mcu" and r.startswith("U"))
+    lora = next(q for r, q in cd.parts.items() if q.instance == "lora" and r.startswith("U"))
+    assert lora.footprint == "RF_Module:HOPERF_RFM9XW_SMD" and "915" in lora.symbol
+    assert {(u, "VDD"), (u, "VDDH")} <= nets["VBAT"]                  # normal-voltage supply
+    assert "XL1" not in nets and not any((u, "P0.00") in n for n in nets.values())   # no crystal: P0.00 stays free
+
+
+def test_lfxo_crystal_and_usb_parts_follow_the_options(tmp_path):
+    p = tmp_path / "tag.design.yaml"
+    p.write_text(BLE_TAG.replace("USB", "true").replace("LFXO", "true"))
+    cd = compile_design(p)
+    nets = {k.split("/")[-1]: {(x.ref, x.function) for x in n.nodes} for k, n in cd.board.nets.items()}
+    u = next(r for r, q in cd.parts.items() if q.instance == "mcu" and r.startswith("U"))
+    y = next(r for r, q in cd.parts.items() if q.instance == "mcu" and r.startswith("Y"))
+    assert {(u, "P0.00"), (y, "1")} <= nets["XL1"]
+    assert any(r.startswith("C") for r, _ in nets["VBUS"])
+
+
+def test_round_bodies_and_footprint_keepouts():
+    from hardforge.eda.kicad_lib import load_footprint
+    bt = load_footprint("Battery:BatteryHolder_MYOUNG_BS-07-A1BJ001_CR2032")
+    assert bt.body[3] - bt.body[1] > 20          # the holder's round body is drawn with arcs
+    m = load_footprint("RF_Module:Raytac_MDBT50Q")
+    assert (-6.2, -7.75, 6.2, -4.0) in m.keepouts   # antenna keep-out is wider than the courtyard
+
+
+def test_new_blocks_pass_the_gate_without_warnings():
+    from hardforge.agent.blockcheck import check_block
+    for name in ("nrf52840_module", "lora_rfm95w", "battery_cr2032"):
+        r = check_block((EXAMPLES.parent / "blocks" / f"{name}.yaml").read_text(), erc=False)
+        assert r["ok"] and r["warnings"] == 0, (name, [c for c in r["checks"] if not c["ok"]])

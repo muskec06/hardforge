@@ -32,9 +32,14 @@ cases:
     expect:
       blocks: [stm32f103c8_min, crystal_hse, header_uart_swd, ldo_ams1117|ldo_ap2112k]
       params: {crystal_hse: {freq: 8MHz}}
-  - id: out_of_library
+  - id: lora_node
     request: >
       ESP32-S3 ile bir LoRa sensör düğümü: SX1276 LoRa radyo SPI üzerinden, USB-C'den beslensin.
+    expect:
+      blocks: [esp32s3_module, usb_c_device, lora_rfm95w, ldo_ams1117|ldo_ap2112k]
+  - id: out_of_library
+    request: >
+      ESP32-S3 ile bir mesafe ölçer: VL53L1X lazer ToF sensörü I2C üzerinden, USB-C'den beslensin.
     expect:
       blocks: [esp32s3_module, usb_c_device]
       proposals: true
@@ -145,12 +150,11 @@ cases:
       blocks: [stm32g431_min|stm32g431k_min, eth_w5500, rs485_thvd1450, spi_flash_w25q128, header_uart_swd,
                buck_lmr36510|buck_ap6320x]
       count: {status_led: 2}
-  - id: ble_tag_out_of_library
+  - id: ble_tag
     hard: true
     request: >
       nRF52840 tabanlı BLE sensör etiketi: SHT31 sıcaklık/nem sensörü, CR2032 düğme pil, programlama için SWD.
     expect:
-      blocks: [sht31_i2c]
-      no_blocks: [esp32c3_module, esp32c6_module, esp32s3_module]
-      proposals: true
-      design_optional: true          # MCU itself is missing: proposing it without a design is correct
+      blocks: [nrf52840_module, sht31_i2c, battery_cr2032, header_uart_swd]
+      no_blocks: [esp32c3_module, esp32c6_module, esp32s3_module, ldo_ams1117, ldo_ap2112k]
+      same_net: [[nrf52840_module.VDD, battery_cr2032.VBAT]]     # 3 V coin cell feeds the module directly

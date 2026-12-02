@@ -1,0 +1,23 @@
+name: battery_cr2032
+title: "CR2032 coin cell (3 V) with pulse buffer"
+description: >
+  CR2032 lithium coin cell in a through-hole holder (MYOUNG BS-07). Nominal 3.0 V, ~220 mAh, but internal resistance
+  is 10–40 Ω (rising as the cell ages and in the cold): a BLE radio's 5–15 mA bursts would pull it down by
+  0.1–0.6 V. 47 µF low-leakage ceramic (X5R, 1206) across the holder supplies the burst and lets the cell recharge it
+  slowly (TI SWRA349 / Nordic coin-cell guidance); 100 nF for high frequency. Reverse insertion is harmless: the
+  cell's can is + on top and on its rim, so a flipped cell touches + to both contacts and nothing flows. Keep average
+  load low (µA sleep, short radio bursts); the cell is not rechargeable — never feed it from another rail.
+ports:
+  VBAT: power_out
+  GND: ground
+parts:
+  BT: {part: BatteryHolder_CR2032, value: CR2032}
+  C_BUF: {part: C_1206, value: 47uF}
+  C_HF: {part: C_0402, value: 100nF}
+nets:
+  VBAT: [BT.+, C_BUF.1, C_HF.1]
+  GND: [BT.-, C_BUF.2, C_HF.2]
+currents:
+  VBAT: 0.02
+placement:
+  - {rule: near, part: C_BUF, to: BT.+, max_mm: 6}

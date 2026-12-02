@@ -220,9 +220,13 @@ class Compiler:
                 nname = _render(raw_name, params)
                 pins: list[PinRef] = []
                 for ep in endpoints:
-                    for pr in self._endpoint(ep, local_refs, f"{path}.nets.{nname}", issues, blk):
-                        pins.append(pr)
-                        used.add((pr.ref, pr.pin))
+                    pins.extend(self._endpoint(ep, local_refs, f"{path}.nets.{nname}", issues, blk))
+                exposed_ref = local_refs.get(blk.expose, (None,))[0] if blk.expose else None
+                if (nname not in blk.ports and len(pins) == 1 and pins[0].ref == exposed_ref and any(
+                        str(ep).split(".", 1)[0] in blk.parts and str(ep).split(".", 1)[0] not in local_refs
+                        for ep in endpoints)):
+                    continue        # its other parts are disabled by `when` (no crystal): the MCU pin stays a GPIO
+                used.update((pr.ref, pr.pin) for pr in pins)
                 if nname in blk.ports:
                     port_pins[inst_id].setdefault(nname, []).extend(pins)
                 else:

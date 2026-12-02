@@ -131,7 +131,8 @@ def build_pinmap(board: Board, mcu_ref: Optional[str] = None) -> PinMap:
                 a.role = _infer_direction(board, net)
                 crystal = any((c := board.components.get(r)) and c.prefix == "Y" for r in net.refs())
                 if info.alt and fn in info.alt and "GPIO" not in info.alt[fn] and not (
-                        crystal and any(f.startswith("OSC") for f in info.alt[fn])):
+                        crystal and any(f.startswith("OSC") for f in info.alt[fn])) and not (
+                        any(f.startswith("USB_D") for f in info.alt[fn])):      # dedicated USB pins (nRF52840 D+/D-)
                     a.valid, a.problem = False, f"{fn} is not GPIO-capable"
         if len(net.nodes) == 1:
             a.role = "nc"

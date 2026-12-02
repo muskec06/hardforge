@@ -1,0 +1,47 @@
+name: nrf52840_module
+title: "nRF52840 module (Raytac MDBT50Q, BLE 5 / Thread / Zigbee, USB)"
+description: >
+  Raytac MDBT50Q-1MV2: nRF52840 with 1 MB flash, chip antenna, 32 MHz crystal and the REG1 DC/DC inductor inside.
+  Normal-voltage supply after the Raytac reference circuit 8.3 (supply below 3.6 V): VDD and VDDH tied together to
+  1.7–3.6 V, 10 µF on VDD (+ 100 nF), DCCH left open. USB (usb: true): VBUS to the 5 V rail with 10 µF, D+/D− straight to
+  a USB-C receptacle (Nordic reference; Raytac draws optional 27 Ω series resistors). 32.768 kHz crystal optional (lfxo: true, 12 pF on P0.00/P0.01);
+  without it the internal RC oscillator is used (±500 ppm; BLE still works). Programming over SWD (SWDIO/SWDCLK);
+  P0.18 can be nRESET (UICR) and is kept as a port. Any digital peripheral can sit on any GPIO (I2C/SPI/UART/PWM),
+  analog inputs AIN0–7 on P0.02–P0.05 and P0.28–P0.31; P0.09/P0.10 are NFC pins until UICR NFCPINS is cleared.
+  Antenna end at the board edge with no copper under it on any layer (datasheet 2.3 keep-out).
+params:
+  usb: {default: false, type: bool, doc: "native USB: 10 µF on VBUS (bind VBUS, USB_DP, USB_DM)"}
+  lfxo: {default: false, type: bool, doc: "external 32.768 kHz crystal on P0.00/P0.01"}
+ports:
+  VDD: power_in
+  GND: ground
+  VBUS: {type: power_in, optional: true, if_unbound: no_connect}
+  USB_DP: {type: signal, optional: true, if_unbound: no_connect}
+  USB_DM: {type: signal, optional: true, if_unbound: no_connect}
+expose: U
+parts:
+  U: {part: MDBT50Q-1MV2}
+  C_BULK: {part: C_0805, value: 10uF}
+  C_HF: {part: C_0402, value: 100nF}
+  C_VBUS: {part: C_0805, value: 10uF, when: "{usb}"}
+  Y: {part: Crystal_32k_3215, value: 32.768kHz, when: "{lfxo}"}
+  C_X1: {part: C_0402, value: 12pF, when: "{lfxo}"}
+  C_X2: {part: C_0402, value: 12pF, when: "{lfxo}"}
+nets:
+  VDD: [U.VDD, U.VDDH, C_BULK.1, C_HF.1]
+  GND: [U.GND, C_BULK.2, C_HF.2, C_VBUS.2, C_X1.2, C_X2.2]
+  VBUS: [U.VBUS, C_VBUS.1]
+  USB_DP: [U.D+]
+  USB_DM: [U.D-]
+  XL1: [U.P0.00, Y.1, C_X1.1]
+  XL2: [U.P0.01, Y.2, C_X2.1]
+currents:
+  VDD: 0.05
+placement:
+  - {rule: near, part: C_HF, to: U.VDD, max_mm: 2}
+  - {rule: near, part: C_BULK, to: U.VDD, max_mm: 4}
+  - {rule: near, part: C_VBUS, to: U.VBUS, max_mm: 3}
+  - {rule: near, part: Y, to: U.P0.00, max_mm: 5}
+  - {rule: near, part: C_X1, to: Y.1, max_mm: 2}
+  - {rule: near, part: C_X2, to: Y.2, max_mm: 2}
+  - {rule: edge, part: U, side: antenna}

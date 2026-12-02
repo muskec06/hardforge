@@ -86,11 +86,19 @@ ESP32 = McuInfo(
     wokwi_board="board-esp32-devkit-c-v4", flash_kb=4096, ram_kb=520, gpio_matrix=True,
 )
 
+# nRF52840 (bare chip or the Raytac MDBT50Q module): every digital peripheral (TWIM/I2C, UARTE, SPIM, PWM) can be
+# routed to any GPIO through PSEL. AIN0–7 on P0.02–P0.05 and P0.28–P0.31. P0.00/P0.01 take the optional 32.768 kHz
+# crystal, P0.09/P0.10 are NFC1/NFC2 (GPIO only after UICR NFCPINS is cleared), P0.18 is nRESET when
+# CONFIG_GPIO_AS_PINRESET is set. USB D+/D- are dedicated pins.
+_NRF_AIN = {2: 0, 3: 1, 4: 2, 5: 3, 28: 4, 29: 5, 30: 6, 31: 7}
 NRF52840 = McuInfo(
-    family="nRF52", match=("NRF52840", "NRF52832"), core="cortex-m4f",
+    family="nRF52", match=("NRF52840", "NRF52832", "MDBT50Q"), core="cortex-m4f",
     power_pins=("VDD", "VDDH"), ground_pins=("VSS", "GND"),
-    alt={f"P0.{n:02d}": ["GPIO", "TWIM", "UARTE", "SPIM", "PWM"] for n in range(32)},
-    renode_platform="platforms/cpus/nrf52840.repl", flash_kb=1024, ram_kb=256,
+    alt={**{f"P0.{n:02d}": ["GPIO", "I2C", "UART", "SPI", "PWM"] + ([f"AIN{_NRF_AIN[n]}"] if n in _NRF_AIN else [])
+            for n in range(32)},
+         **{f"P1.{n:02d}": ["GPIO", "I2C", "UART", "SPI", "PWM"] for n in range(16)},
+         "D+": ["USB_DP"], "D-": ["USB_DM"], "SWDIO": ["SWDIO"], "SWDCLK": ["SWCLK"]},
+    renode_platform="platforms/cpus/nrf52840.repl", flash_kb=1024, ram_kb=256, gpio_matrix=True,
 )
 
 # STM32G431 (UFQFPN48; the LQFP32 KB part uses a subset of these pins). PB8 is BOOT0 (pulled down in the

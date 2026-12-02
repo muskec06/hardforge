@@ -473,12 +473,18 @@ class PcbWriter:
         head = [[Sym("layer"), "F.Cu"], [Sym("uuid"), _uid("fp", p.ref)],
                 [Sym("at"), _f(ox + p.x), _f(oy + p.y), *([_f(p.rot)] if p.rot else [])]]
         body = []
+        # a footprint that draws its own solder-mask opening over several pads (U.FL: one window over signal and
+        # ground) means that bridge; KiCad's DRC only accepts it with the footprint's allow_soldermask_bridges
+        mask_art = any(isinstance(it, list) and str(it[0]) in ("fp_rect", "fp_poly", "fp_line", "fp_circle")
+                       and S.value(it, "layer") in ("F.Mask", "B.Mask") for it in src[2:])
         for item in src[2:]:
             if not isinstance(item, list):
                 continue
             tag = str(item[0])
             if tag in ("version", "generator", "generator_version", "layer"):
                 continue
+            if tag == "attr" and mask_art and not any(str(x) == "allow_soldermask_bridges" for x in item[1:]):
+                item = [*item, Sym("allow_soldermask_bridges")]
             if tag == "property":
                 name = item[1]
                 if name == "Reference":

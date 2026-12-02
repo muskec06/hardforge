@@ -144,6 +144,7 @@ class Footprint:
     attrs: list[str] = field(default_factory=list)
     courtyard_segments: list[tuple[float, float, float, float]] = field(default_factory=list)
     body: Optional[tuple[float, float, float, float]] = None   # F.Fab bbox (component body)
+    keepouts: list[tuple[float, float, float, float]] = field(default_factory=list)  # zones no footprint may enter
 
     @property
     def tht_pads(self) -> set[str]:
@@ -222,6 +223,13 @@ def load_footprint(lib_id: str, root: Optional[Path] = None) -> Optional[Footpri
                 for xy in pts:
                     if xy:
                         fab = _bbox_add(fab, *xy)
+            elif layer == "F.Fab" and kind == "fp_arc":     # round bodies (coin-cell holders) are drawn with arcs
+                for xy in arc_points(_xy(g, "start"), _xy(g, "mid"), _xy(g, "end")):
+                    fab = _bbox_add(fab, *xy)
+            elif layer == "F.Fab" and kind == "fp_circle":
+                c, e = _xy(g, "center"), _xy(g, "end")
+                r = ((c[0] - e[0]) ** 2 + (c[1] - e[1]) ** 2) ** 0.5
+                fab = _bbox_add(_bbox_add(fab, c[0] - r, c[1] - r), c[0] + r, c[1] + r)
             if layer != "F.CrtYd":
                 continue
             if kind == "fp_poly":
@@ -250,8 +258,17 @@ def load_footprint(lib_id: str, root: Optional[Path] = None) -> Optional[Footpri
                 for xy in (a, b):
                     bb = _bbox_add(bb, *xy)
     attr = S.child(tree, "attr")
+    keep = []
+    for z in S.children(tree, "zone"):        # rule areas such as an antenna keep-out (Raytac MDBT50Q)
+        ko = S.child(z, "keepout")
+        if not ko or not any(isinstance(c, list) and c[:2] == ["footprints", "not_allowed"] for c in ko):
+            continue
+        pts = [(float(xy[1]), float(xy[2])) for poly in S.children(z, "polygon")
+               for xy in S.children(S.child(poly, "pts") or [], "xy")]
+        if pts:
+            keep.append((min(x for x, _ in pts), min(y for _, y in pts), max(x for x, _ in pts), max(y for _, y in pts)))
     return Footprint(lib, name, pads, tuple(bb) if bb else None,
-                     [str(x) for x in attr[1:]] if attr else [], segs, tuple(fab) if fab else None)
+                     [str(x) for x in attr[1:]] if attr else [], segs, tuple(fab) if fab else None, keep)
 
 
 # ------------------------------------------------------------- validation

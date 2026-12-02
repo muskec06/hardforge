@@ -102,7 +102,12 @@ def _check_block(block_yaml, parts_yaml, erc, lib) -> dict:
                                   for p in net.nodes):
             continue                                  # pass-through supply (switch, load, pull-up only)
         has = any(p.ref.startswith("C") for p in net.nodes)
-        checks.append(_check(f"decoupling {port}", has, "capacitor present" if has else
+        # an optional supply whose capacitor comes with the option that uses it (nRF52840 VBUS with usb: true)
+        opt_cap = not has and getattr(d, "optional", False) and any(
+            str(ep).split(".", 1)[0] in blk.parts and blk.parts[str(ep).split(".", 1)[0]].when is not None
+            and blk.parts[str(ep).split(".", 1)[0]].part.startswith("C") for ep in blk.nets.get(port, []))
+        checks.append(_check(f"decoupling {port}", has or opt_cap, "capacitor present" if has else
+                             "capacitor added with the option that uses this supply" if opt_cap else
                              "no capacitor inside the block on this power input", severity="warning"))
 
     # 5) placement rules

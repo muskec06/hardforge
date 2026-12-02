@@ -11,7 +11,7 @@ Kurulum (konteyner geçici; her yeni oturumda):
 Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
   docker/ca/*.crt commit etme; YAML'ı yamlio ile oku (NO/NC tuzağı).
 Durum özeti:
-  - Kütüphane 48 blok (Faz C dalga 1–3 + tvs_local + dalga 4), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
+  - Kütüphane 54 blok (Faz C dalga 1–4 + tvs_local + W5500/MAX31865/LQFP32 + nRF52840/RFM95W/CR2032), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
   - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
     (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
   - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.
@@ -482,3 +482,15 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   temel 1 bu konteynerde yeniden üretilemedi (rota varyansı). Göreli `bench -o out/bench` Freerouting'i bozuyordu (cwd).
 
 - LV klemens swap (2 Ara): terminal_3pin_lv swappable; gateway J3.1↔3, J3.2↔3, J4.2↔3; datalogger J4.1↔3, J4.2↔3. Bench: open gw 2/2, dl 2/2, bm1 1/1 (önceki ölçümle aynı), gw run2 EMC 10/11 CRYSTAL Y1 altında +3V3 (rota varyansı).
+- Yeni bloklar (2 Ara, Blok Ustası işi oturumda Opus ile, datasheet'ten): nrf52840_module (Raytac MDBT50Q-1MV2; ref. devre
+  8.3 normal gerilim: VDD=VDDH, 10 µF+100 nF; usb: VBUS 10 µF, D+/D− doğrudan; lfxo: 32.768 kHz + 12 pF; anten kenarda),
+  lora_rfm95w (RFM95W-{band}S2, 868/915; 120 mA TX → 10 µF+100 nF; NSS 10k; RESET çekmesiz; U.FL ≤4 mm), battery_cr2032
+  (MYOUNG BS-07; 47 µF darbe tamponu; ters takma zararsız). Test tasarımları (scratchpad): ble_tag 0 açık/DRC 0, lora_node
+  0/0, ble_tag_usb bkz. aşağı. Yan düzeltmeler: F.Fab yay/daire gövdeye dahil (CR2032 yuvası 5×7 mm sanılıyordu → zarf
+  sınıfı yanlış); ayak izi keepout bölgeleri (footprints not_allowed) yerleşim dikdörtgenine girer (MDBT50Q ±6.2 mm);
+  `when` ile kapanan parçalar MCU pinini tek düğümlü ağda bırakmaz (P0.00 GPIO kalır); pinmap USB'ye ayrık pinleri
+  (nRF D+/D−) kabul eder; F.Mask çizimli ayak izine allow_soldermask_bridges (U.FL, lehim köprüsü); blockcheck: seçeneğe
+  bağlı kondansatörü olan isteğe bağlı besleme uyarı vermez. mcu_db nRF52840: MDBT50Q eşleşir, P1.00–15, AIN0–7,
+  gpio_matrix. Eval: out_of_library → lora_node (artık kütüphanede) + yeni out_of_library (VL53L1X); ble_tag tasarım bekler.
+  Bench kartlarında yerleşim aynı (674.4/424.4/317.0) → bench gerekmedi.
+

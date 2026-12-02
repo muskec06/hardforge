@@ -133,7 +133,10 @@ def build_geometry(compiled, pin_net: dict, envelope_margin: float = 0.75, spec:
             rect = (b[0] - envelope_margin, b[1] - envelope_margin, b[2] + envelope_margin, b[3] + envelope_margin)
             keep = rect_cover(fp.courtyard_segments)
         elif c:
-            rect, keep = c, []
+            # a keep-out zone reaching past the courtyard (MDBT50Q antenna: ±6.2 vs ±5.75 mm) belongs to the part
+            rect = (min([c[0]] + [k[0] for k in fp.keepouts]), min([c[1]] + [k[1] for k in fp.keepouts]),
+                    max([c[2]] + [k[2] for k in fp.keepouts]), max([c[3]] + [k[3] for k in fp.keepouts]))
+            keep = []
         else:
             xs = [p.at[0] + s * p.size[0] / 2 for p in fp.pads for s in (-1, 1)]
             ys = [p.at[1] + s * p.size[1] / 2 for p in fp.pads for s in (-1, 1)]
