@@ -408,7 +408,7 @@ TPS26600:
 
 LM5164:
   symbol: Regulator_Switching:LM5164DDA
-  footprint: Package_SO:HSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.1mm_ThermalVias
+  footprint: Package_SO:HSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.1mm
   prefix: U
   mpn: LM5164DDAR
   description: "Synchronous COT buck, 6–100 V input, 1 A (1.5 A peak limit), adjustable output, VREF 1.2 V"

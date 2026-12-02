@@ -500,6 +500,8 @@ def test_reverse_protection_and_partly_used_terminal(tmp_path):
     apply_swaps(cd, pin_nets, [(j, "2", "3")])                         # the board moved the unused position
     assert j + ".3" in cd.no_connects and j + ".2" not in cd.no_connects
     assert pin_nets == {(j, "2"): "GND", (j, "3"): f"unconnected-({j}-Pin_3-Pad3)"}   # KiCad's per-pin NC name
+    apply_swaps(cd, pin_nets, [(j, "2", "3")])                         # a rejected repair round undoes it
+    assert j + ".2" in cd.no_connects and pin_nets[(j, "2")] == f"unconnected-({j}-Pin_2-Pad2)"
 
 
 def test_ideal_diode_input_protection_drops_into_bm1(tmp_path):
