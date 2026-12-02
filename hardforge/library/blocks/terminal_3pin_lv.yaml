@@ -15,3 +15,4 @@ nets:
   P3: [J.Pin_3]
 placement:
   - {rule: edge, part: J, prefer: any}
+  - {rule: swappable, parts: [J.Pin_1, J.Pin_2, J.Pin_3]}   # screw positions are equivalent: nets follow the board
