@@ -708,6 +708,12 @@ class PcbWriter:
             for k, n in zip(pins, cur):
                 if n is None:
                     self.pin_net.pop(k, None)
+                elif n.startswith("unconnected-("):     # KiCad names a no-connect net after its pin
+                    name = next((x.name for x in lib.part(self.cd.parts[ref].part).pins if x.number == k[1]), k[1])
+                    n = f"unconnected-({ref}-{name}-Pad{k[1]})"
+                    self.pin_net[k] = n
+                    if n not in self.net_ids:
+                        self.net_ids = {m: i for i, m in enumerate(sorted(set(self.pin_net.values())), start=1)}
                 else:
                     self.pin_net[k] = n
         if done:

@@ -494,6 +494,11 @@ def test_reverse_protection_and_partly_used_terminal(tmp_path):
     assert (q, "D") in nets["VBAT_RAW"] and (q, "S") in nets["VBAT"]   # drain to the pack, source to the load
     j = next(r for r, x in cd.parts.items() if x.instance == "out")
     assert j + ".2" in cd.no_connects                                  # unused screw position → no-connect flag
+    from hardforge.place.flow import apply_swaps
+    pin_nets = {(j, "2"): f"unconnected-({j}-Pin_2-Pad2)", (j, "3"): "GND"}
+    apply_swaps(cd, pin_nets, [(j, "2", "3")])                         # the board moved the unused position
+    assert j + ".3" in cd.no_connects and j + ".2" not in cd.no_connects
+    assert pin_nets == {(j, "2"): "GND", (j, "3"): f"unconnected-({j}-Pin_3-Pad3)"}   # KiCad's per-pin NC name
 
 
 def test_when_negation():

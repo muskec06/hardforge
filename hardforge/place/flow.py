@@ -310,9 +310,23 @@ def apply_swaps(cd, pin_nets: Optional[dict], swaps) -> None:
             ka, kb = (ref, a), (ref, b)
             va, vb = pin_nets.pop(ka, None), pin_nets.pop(kb, None)
             if vb is not None:
-                pin_nets[ka] = vb
+                pin_nets[ka] = _nc_name(cd, ref, a, b, vb)
             if va is not None:
-                pin_nets[kb] = va
+                pin_nets[kb] = _nc_name(cd, ref, b, a, va)
+        nc = getattr(cd, "no_connects", None)
+        if nc is not None:                              # an unused position's no-connect flag moves with it
+            ea, eb = f"{ref}.{a}", f"{ref}.{b}"
+            nc[:] = [eb if k == ea else ea if k == eb else k for k in nc]
+
+
+def _nc_name(cd, ref: str, new: str, old: str, net: str) -> str:
+    """KiCad names a no-connect pin's net after the pin ("unconnected-(J3-Pin_2-Pad2)"): when it moves to
+    another pin the name must follow, or schematic parity reports a net conflict."""
+    if not net.startswith("unconnected-(") or f"-Pad{old})" not in net:
+        return net
+    from hardforge.circuit.library import default_library
+    names = {x.number: x.name for x in default_library().part(cd.parts[ref].part).pins}
+    return f"unconnected-({ref}-{names.get(new, new)}-Pad{new})"
 
 
 def _pin_edges(sp: dict, cd, prev_pos: dict, named: set) -> None:

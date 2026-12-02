@@ -1,7 +1,7 @@
 # STATE — HardForge (2026-12-02)
 
 ## Son yapılanlar
-- reverse_protection_pmos (AO3401A, Li-ion ters kutup, şarj yönünde de iletir); klemens pinleri isteğe bağlı (boşsa NC).
+- reverse_protection_pmos (AO3401A, Li-ion ters kutup, şarj yönünde de iletir); klemens pinleri isteğe bağlı (boşsa NC; pin değişiminde NC adı da taşınır). Test kartı 0/0 ve 1 açık, eval 13/13.
 - Yeni bloklar: power_mux_tps2116 (USB öncelikli güç yolu), imu_lsm6dso; I2C adres denetimi LIS3DH/LSM6/SHT3x; @I2C_SCL ESP32'de çalışır.
 - Mimar eval (oturum içi Sonnet, anahtarsız): 153/153. Düzeltme: ESP32/nRF I2C sahte ORPHAN uyarısı + adres denetimi; buck dalgalanması anma akımına göre.
 - boost_tlv61070a, load_switch_tps22917; yerleşimde röle/şebeke pedi 3 mm HV açıklığı korunur.
