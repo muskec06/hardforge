@@ -481,3 +481,4 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   datalogger 2/2 (temel 3), bm1 1/1 (temelde aralık 0–1, süre konteyner kaynaklı yavaş), gateway wip 2/2 vs main 2/3 —
   temel 1 bu konteynerde yeniden üretilemedi (rota varyansı). Göreli `bench -o out/bench` Freerouting'i bozuyordu (cwd).
 
+- LV klemens swap (2 Ara): terminal_3pin_lv swappable; gateway J3.1↔3, J3.2↔3, J4.2↔3; datalogger J4.1↔3, J4.2↔3. Bench: open gw 2/2, dl 2/2, bm1 1/1 (önceki ölçümle aynı), gw run2 EMC 10/11 CRYSTAL Y1 altında +3V3 (rota varyansı).
