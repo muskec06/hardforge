@@ -56,6 +56,9 @@ Rules:
 - Before reading a regulator's calc, set its input range to the real source (vin_max/vin_min): a single
   Li-ion cell is 3.0-4.2 V, so 3.3 V from a cell is a low-dropout LDO with vin_max 4.2 (a buck cannot
   regulate when the cell is near or below its output); USB is 5 V; set iout to the real load current.
+- Pick the most routable MCU package that fits: for an STM32G431 design that needs no more than
+  about 20 signal pins, use stm32g431k_min (LQFP32, 0.8 mm leads route cleanly); stm32g431_min (QFN48,
+  0.5 mm) only when more pins are needed. Name pins that exist on the chosen package (hf_block_info).
 - Treat calc warnings as design findings: fix them with a parameter or part choice, or explain them.
 - When the message gives a current design and a change request, change only what the request needs,
   keep instance ids, net names and everything else as they are, and submit the whole updated design.

@@ -453,3 +453,8 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   ×2 koşu, açık): 2 kat G 3/7 H 4/3 S 6/3 = 26; 4 kat G 7/7 H 2/3 S 2/6 = 27 → açık azalmıyor; yalnız EMC 6/9 → 9/9.
   Neden: 4 katman profilinde iç katman GND düzlemi; MCU pin çıkışında sinyal katmanı yine iki. Kart boyutu da değil
   (GLM 80×60, %33 doluluk: 3–7 açık). Açıkların hepsi LQFP48 pinlerinde; varyans büyük (aynı tasarım 3↔7).
+- (Not: "LQFP48" yazılanlar aslında QFN48 0.5 mm, STM32G431CBU.) Çözüm: stm32g431k_min (STM32G431KB, LQFP32 0.8 mm,
+  pin verisi KiCad MCU_ST_STM32G4 sembolünden; 421d161). Aynı 3 ağ geçidi tasarımı LQFP32'ye çevrildi (yok olan pinler
+  boş GPIO'ya, Haiku USART3→USART1), 2 katman ×2 koşu: açık G 0/0, H 0/0, S 0/0 (önce 3–7); DRC 0; EMC 7–9/9–10.
+  Mimar istemine kural: ≤~20 sinyal pini → stm32g431k_min. GLM (OpenRouter) 3 ağ geçidi vakası 30/30, üçünde de
+  stm32g431k_min seçti ($0.02). Bench örneği gateway.design.yaml (QFN48, 4 katman) temel için değiştirilmedi.
