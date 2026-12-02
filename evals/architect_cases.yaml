@@ -213,3 +213,16 @@ cases:
       same_net:
         - [efuse_tps2660.VOUT, buck_lmr36510.VIN]
       params: {efuse_tps2660: {i_lim: "1"}}
+
+  - id: truck_jumpstart_node
+    hard: true
+    request: >
+      24V kamyon aküsüne bağlanan ESP32-C3 telemetri düğümü, CAN hattı üzerinden araç verisi okusun. Takviyeyle
+      çalıştırmada giriş 48V'a çıkabilir, ters akü bağlantısına ve yük atımına karşı korunsun. 3.3V anahtarlamalı
+      regülatör, 0.5A yeterli.
+    expect:
+      blocks: [esp32c3_module, can_sn65hvd230|canfd_tcan332, input_protection_auto, buck_lm5164]
+      no_blocks: [buck_lmr36510, buck_ap6320x, input_protection_ideal_diode, efuse_tps2660]
+      same_net:
+        - [input_protection_auto.VOUT, buck_lm5164.VIN]
+      params: {input_protection_auto: {tvs: SMAJ58A}}

@@ -110,3 +110,13 @@ def test_efuse_tps2660_matches_the_datasheet_design():
     assert r["r_ilim"] == 11.8e3 and r["r_ov"] == pytest.approx(30.1e3) and r["warnings"] == []
     assert abs(r["v_uv_actual"] - 18) < 0.2 and abs(r["v_ov_actual"] - 30) < 0.5
     assert calc.run("efuse.tps2660", {"i_lim": 3, "v_uv": 18, "v_ov": 30})["warnings"]
+
+
+def test_lm5164_cot_matches_the_datasheet_design():
+    r = calc.run("buck.cot_lm5164", {"vout": 12, "vin_min": 24, "vin_nom": 48, "vin_max": 100, "fsw": 300e3,
+                                     "rfbt": 453e3, "rfbb": 49.9e3})
+    assert (r["rron"], r["ra"]) == (100e3, 453e3) and r["cb"] == pytest.approx(56e-12)   # SNVSAU4D Table 7-1
+    assert r["ca_min"] == pytest.approx(742e-12, rel=0.01) and r["warnings"] == []
+    hot = calc.run("buck.cot_lm5164", {"vout": 3.3, "vin_min": 18, "vin_nom": 24, "vin_max": 100, "fsw": 1e6,
+                                       "rfbt": 453e3, "rfbb": 261e3})
+    assert any("on-time" in w for w in hot["warnings"])                  # 33 ns at 100 V: lower FSW

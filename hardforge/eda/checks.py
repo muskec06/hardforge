@@ -131,7 +131,36 @@ def run_checks(board: Board, mcu_ref: Optional[str] = None, pinmap: Optional[Pin
                     F.append(Finding("error", "SUPPLY_OUT_OF_RANGE",
                                      f"{comp.ref} ({part.key}) supplied from {net.short}={v}V, rated {lo}-{hi}V",
                                      [comp.ref]))
+
+    # 7. a TVS's clamp voltage must stay inside the rating of the regulators/switches on the same rail
+    for net in board.nets.values():
+        if net.is_ground:
+            continue
+        clamps = [(c, v) for r in net.refs() for c in [board.components.get(r)] if c
+                  for v in [_rating(c, TVS_CLAMP_V)] if v]
+        if not clamps:
+            continue
+        tvs, clamp = max(clamps, key=lambda x: x[1])
+        for ref in sorted({n.ref for n in net.nodes if n.type == PinType.POWER_IN}):
+            c = board.components.get(ref)
+            vmax = _rating(c, VIN_MAX_V) if c else None
+            if vmax and clamp > vmax:
+                F.append(Finding("error", "TVS_CLAMP_OVER_RATING",
+                                 f"{tvs.ref} clamps {net.short} at ≈{clamp:g} V but {c.ref} is rated {vmax:g} V",
+                                 [tvs.ref, c.ref], "use a regulator rated above the clamp (buck_lm5164: 100 V) "
+                                 "or a lower TVS"))
     return F
+
+
+# worst-case clamp voltage at the rated pulse current (datasheets) and the input rating of parts behind a TVS
+TVS_CLAMP_V = {"SMAJ24A": 38.9, "SMAJ33A": 53.3, "SMAJ33CA": 53.3, "SMAJ58A": 93.6}
+VIN_MAX_V = {"LMR36510": 65, "LM5164": 100, "LM74700": 65, "TPS26600": 62, "AP6320": 32, "AMS1117": 15}
+
+
+def _rating(comp, table: dict[str, float]) -> Optional[float]:
+    ident = comp.ident()
+    hit = max((k for k in table if k in ident), key=len, default=None)
+    return table[hit] if hit else None
 
 
 def _other_nets(board: Board, ref: str, exclude):

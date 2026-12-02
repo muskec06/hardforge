@@ -406,6 +406,22 @@ TPS26600:
   description: "Industrial eFuse 4.2–60 V, 0.1–2.23 A adjustable limit, −60 V reverse polarity, OV cut-off, 150 mΩ"
   pins: ["1 IN power_in", "2 IN passive", "3 UVLO input", "4 NC no_connect", "5 OVP input", "6 MODE input", "7 nSHDN input", "8 RTN passive", "9 GND power_in", "10 IMON output", "11 ILIM passive", "12 dVdT passive", "13 NC no_connect", "14 nFLT open_collector", "15 OUT power_out", "16 OUT passive", "17 RTN passive"]
 
+LM5164:
+  symbol: Regulator_Switching:LM5164DDA
+  footprint: Package_SO:HSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.1mm_ThermalVias
+  prefix: U
+  mpn: LM5164DDAR
+  description: "Synchronous COT buck, 6–100 V input, 1 A (1.5 A peak limit), adjustable output, VREF 1.2 V"
+  pins: ["1 GND power_in", "2 VIN power_in", "3 EN/UVLO input", "4 RON passive", "5 FB input", "6 PGOOD open_collector", "7 BST passive", "8 SW power_out", "9 EP passive"]
+
+SMAJ58A:
+  symbol: Diode:SMAJ58A
+  footprint: "Diode_SMD:D_SMA"
+  prefix: D
+  mpn: SMAJ58A
+  description: "58 V unidirectional TVS, 400 W (24 V truck input with a 48 V jump start; clamp ≈ 94 V)"
+  pins: ["1 A1 passive", "2 A2 passive"]
+
 PC817:
   symbol: Isolator:PC817
   footprint: Package_DIP:SMDIP-4_W7.62mm

@@ -1,10 +1,11 @@
 # STATE — HardForge (2026-12-02)
 
 ## Son yapılanlar
+- buck_lm5164 (6–100 V, COT + Type-3 dalgalanma ağı, TI örneğiyle aynı değerler); input_protection_auto'ya SMAJ58A (48 V takviyeli kamyon); yeni denetim TVS_CLAMP_OVER_RATING. Kör eval 12/12.
 - efuse_tps2660 (24 V PLC: 0.1–2.2 A akım sınırı, −60 V ters kutup, UV/OV kesme, RTN ayrı net): test kartı 2×0/0, kör eval 10/10. fuse.select: sigorta giriş akımından.
 - input_protection_ideal_diode (sigorta + SMAJ33CA + LM74700 + DMN6140L, 12/24 V, ≤ 2 A): SS110'un 0.5 V düşümü yerine ~0.1 Ω. Kör eval 7/7; BM1 bu blokla 2 koşu 0 açık/0 DRC.
 - reverse_protection_pmos (Li-ion ters kutup); klemens pinleri isteğe bağlı (boşsa NC, pin değişiminde taşınır).
-- power_mux_tps2116, imu_lsm6dso; I2C adres denetimi. Mimar eval (oturum içi Sonnet, anahtarsız): 153/153. Düzeltme: ESP32/nRF I2C sahte ORPHAN uyarısı + adres denetimi; buck dalgalanması anma akımına göre.
+- power_mux_tps2116, imu_lsm6dso; I2C adres denetimi. Mimar eval (oturum içi Sonnet, anahtarsız) 153/153 + yeni vakalar tam.
 - Yuvarlama sonrası çakışma yeniden yerleştirilir (L433 50×40 sabit kart yasal); Freerouting yolları mutlak.
 - Model finali (17 vaka = 9 + 8 zor, ×2, OpenRouter): Sonnet 5.5 1.000 $1.90/koşu; Haiku 5.5 0.996 $0.19;
   MiniMax M3.1 Flash 0.996 $0.29; DeepSeek V4.1 Flash 0.996 $0.36; GLM 5.3 Flash 0.993 $0.12; GLM FlashX 0.992 $0.35.
@@ -16,7 +17,7 @@
 
 ## Sıradaki adım
 1. Açık rota işi yok. GND ped düzeltme izi artık keepout'u kesmez (bench kartlarında bakır birebir aynı).
-2. Blok adayı: 48 V takviyeli kamyon girişi (65 V üstü), RS-485/CAN hat koruması.
+2. Blok adayı: 24 V kamyon konnektörü (obd_terminal 12 V diye anlatılıyor); RS-485/CAN hat koruması bloklarda zaten var.
    Kullanıcı kararı: tanıtım videosu.
 
 ## Ölçüm

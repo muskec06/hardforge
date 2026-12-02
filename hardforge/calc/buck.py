@@ -73,3 +73,29 @@ def stage(vin_min: float, vin_max: float, vout: float, iout: float, fsw: float, 
         warn.append(f"output ripple {fmt_value(dv, 'V')} exceeds 1 % of VOUT")
     res["warnings"] = warn
     return res
+
+
+def cot_lm5164(vout: float, vin_min: float, vin_nom: float, vin_max: float, fsw: float, rfbt: float, rfbb: float,
+               ca: float = 3.3e-9, t_settle: float = 75e-6, ton_min: float = 50e-9) -> dict:
+    """LM5164 constant on-time stage (TI SNVSAU4D §7.2.2): R_RON (kΩ) = VOUT × 2500 / FSW (kHz); Type-3 ripple
+    injection RA/CA across SW–VOUT, AC-coupled into FB by CB: CA ≥ 10 / (FSW × RFBT‖RFBB),
+    RA × CA ≤ tON(nom) × (VIN(nom) − VOUT) / 20 mV, ≥ 12 mV at VIN min; CB ≥ t_settle / (3 × RFBT)."""
+    rron = snap(vout * 2500 / (fsw / 1e3) * 1e3, "E96", "nearest")
+    f = vout * 2500 / (rron / 1e3) * 1e3                      # actual FSW (Hz)
+    par = rfbt * rfbb / (rfbt + rfbb)
+    ca_min = 10 / (f * par)
+    ton = lambda vin: vout / vin / f                           # noqa: E731
+    ra = snap(ton(vin_nom) * (vin_nom - vout) / (0.020 * ca), "E96", "down")
+    ripple = lambda vin: ton(vin) * (vin - vout) / (ra * ca)   # noqa: E731
+    cb = snap(t_settle / (3 * rfbt), "E12", "up")
+    warn = []
+    if ca < ca_min:
+        warn.append(f"CA {fmt_value(ca, 'F')} below the {fmt_value(ca_min, 'F')} minimum")
+    if ton(vin_max) < ton_min:
+        warn.append(f"on-time {ton(vin_max) * 1e9:.0f} ns at {vin_max} V is below the 50 ns minimum: lower FSW")
+    if ripple(vin_min) < 0.012:
+        warn.append(f"FB ripple {ripple(vin_min) * 1e3:.1f} mV at VIN min is below 12 mV")
+    if vin_min < 6 or vin_max > 100:
+        warn.append("LM5164 input range is 6–100 V")
+    return {"rron": rron, "fsw_actual": f, "ra": ra, "ca_min": ca_min, "cb": cb,
+            "fb_ripple_min": ripple(vin_min), "fb_ripple_nom": ripple(vin_nom), "warnings": warn}

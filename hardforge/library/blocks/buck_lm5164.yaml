@@ -1,0 +1,92 @@
+name: buck_lm5164
+title: "LM5164 wide-input buck (6–100 V in, 1 A) for 24/48 V and truck supplies"
+description: >
+  TI LM5164 synchronous constant-on-time buck, 6–100 V input (TI SNVSAU4D §7.2 design procedure). Use it where
+  the input can exceed the LMR36510's 65 V: 24 V trucks with a 48 V jump start behind input_protection_auto with
+  SMAJ58A (clamp ≈ 94 V), 36/48 V battery packs, 48 V telecom/industrial rails. VOUT = 1.2 V × (1 + RFBT/RFBB);
+  FSW set by R_RON (VOUT × 2500 / FSW in kΩ/kHz; 300 kHz keeps the on-time above 50 ns up to ~200 V/VOUT).
+  Low-ESR ceramics need the Type-3 ripple network (RA/CA from SW to VOUT, CB into FB), sized for 20 mV at the
+  nominal input. 22 µH inductor, input 2× 2.2 µF/100 V (add an electrolytic if the source is > 5 cm away),
+  output 2× 22 µF, 2.2 nF bootstrap. EN/UVLO is tied to VIN (rated 100 V): always on. PGOOD is optional (open
+  drain, ≤ 14 V: pull up to the logic rail with 10k–100k).
+params:
+  vout: {default: 3.3, doc: "target output voltage (V)"}
+  vin_min: {default: 18, doc: "minimum input (V)"}
+  vin_nom: {default: 24, doc: "nominal input (V): the ripple network is sized here"}
+  vin_max: {default: 60, doc: "maximum continuous input (V), ≤ 100"}
+  iout: {default: 1, doc: "maximum load current (A), ≤ 1"}
+  fsw: {default: 300k, doc: "switching frequency (Hz)"}
+  rfbt: {default: 453k}
+  rfbb: {default: auto, doc: "auto → from vout with E96"}
+  rron: {default: auto, doc: "auto → from vout and fsw"}
+  ra: {default: auto, doc: "auto → 20 mV FB ripple at vin_nom"}
+  ca: {default: 3.3nF}
+  cb: {default: auto, doc: "auto → 75 µs transient settling"}
+  l: {default: 22uH}
+calc:
+  - fn: buck.feedback
+    args: {vout: "{vout}", vref: 1.2, rfbt: "{rfbt}"}
+    set: {rfbb: rfbb}
+    doc: "VOUT = 1.2 V × (1 + RFBT/RFBB), RFBB rounded to E96"
+  - fn: buck.vout_check
+    args: {vout: "{vout}", vref: 1.2, rfbt: "{rfbt}", rfbb: "{rfbb}", tol_pct: 2}
+  - fn: buck.cot_lm5164
+    args: {vout: "{vout}", vin_min: "{vin_min}", vin_nom: "{vin_nom}", vin_max: "{vin_max}", fsw: "{fsw}",
+           rfbt: "{rfbt}", rfbb: "{rfbb}", ca: "{ca}"}
+    set: {rron: rron, ra: ra, cb: cb}
+    doc: "R_RON, Type-3 ripple network (RA, CB) per SNVSAU4D eq. 15, 24–26"
+  - fn: buck.cot_lm5164
+    args: {vout: "{vout}", vin_min: "{vin_min}", vin_nom: "{vin_nom}", vin_max: "{vin_max}", fsw: "{fsw}",
+           rfbt: "{rfbt}", rfbb: "{rfbb}", ca: "{ca}"}
+    doc: "checks: 50 ns minimum on-time at vin_max, ≥ 12 mV FB ripple at vin_min"
+  - fn: buck.inductor
+    args: {vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}", i_rated: 1, fsw: "{fsw}", ripple: 0.5}
+    doc: "smallest L for 50 % ripple of the 1 A rating at VIN max; the chosen L must be larger"
+  - fn: buck.stage
+    args: {vin_min: "{vin_min}", vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}",
+           fsw: "{fsw}", l: "{l}", cout: 30u, esr: 0.005, i_rated: 1}
+    doc: "COUT 2×22 µF ceramic, ~30 µF effective under DC bias"
+ports:
+  VIN: power_in
+  VOUT: power_out
+  GND: ground
+  PGOOD: {type: signal, optional: true, if_unbound: no_connect}
+parts:
+  U: {part: LM5164}
+  CIN1: {part: C_1206, value: 2.2uF/100V}
+  CIN2: {part: C_1206, value: 2.2uF/100V}
+  CBST: {part: C, value: 2.2nF/50V}
+  L: {part: L_SRN6045, value: "{l}"}
+  COUT1: {part: C_1206, value: 22uF/10V}
+  COUT2: {part: C_1206, value: 22uF/10V}
+  RFBT: {part: R, value: "{rfbt}"}
+  RFBB: {part: R, value: "{rfbb}"}
+  RRON: {part: R, value: "{rron}"}
+  RA: {part: R, value: "{ra}"}
+  CA: {part: C, value: "{ca}"}
+  CB: {part: C, value: "{cb}"}            # C0G: no capacitance loss under bias
+nets:
+  VIN: [U.VIN, U.3, CIN1.1, CIN2.1]
+  SW: [U.SW, L.1, CBST.2, RA.1]
+  BST: [U.BST, CBST.1]
+  RON: [U.RON, RRON.1]
+  RIPPLE: [RA.2, CA.1, CB.1]
+  VOUT: [L.2, COUT1.1, COUT2.1, RFBT.1, CA.2]
+  FB: [U.FB, RFBT.2, RFBB.1, CB.2]
+  PGOOD: [U.PGOOD]
+  GND: [U.GND, U.EP, CIN1.2, CIN2.2, COUT1.2, COUT2.2, RFBB.2, RRON.2]
+currents:
+  VIN: "{iout}*{vout}/({vin_min}*0.85)"
+  SW: "{iout}"
+  VOUT: "{iout}"
+placement:
+  - {rule: near, part: CIN1, to: U.VIN, max_mm: 2}
+  - {rule: near, part: L, to: U.SW, max_mm: 3}
+  - {rule: near, part: CBST, to: U.BST, max_mm: 2}
+  - {rule: near, part: RFBB, to: U.FB, max_mm: 3}
+  - {rule: near, part: RRON, to: U.RON, max_mm: 3}
+  - {rule: near, part: CB, to: U.FB, max_mm: 3}
+  - {rule: hot_loop, parts: [CIN1, U]}
+  - {rule: noisy, parts: [L, U, RA], net: SW}
+  - {rule: thermal, part: U}
+  - {rule: thermal, part: L}

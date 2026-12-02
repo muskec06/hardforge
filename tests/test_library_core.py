@@ -399,7 +399,7 @@ def test_new_blocks_pass_the_gate_without_warnings():
     for name in ("nrf52840_module", "lora_rfm95w", "battery_cr2032", "boost_tlv61070a", "load_switch_tps22917",
                  "battery_liion_jst", "header_uart",
                  "imu_lsm6dso", "power_mux_tps2116", "reverse_protection_pmos",
-                 "input_protection_ideal_diode", "efuse_tps2660"):
+                 "input_protection_ideal_diode", "efuse_tps2660", "buck_lm5164"):
         r = check_block((EXAMPLES.parent / "blocks" / f"{name}.yaml").read_text(), erc=False)
         assert r["ok"] and r["warnings"] == 0, (name, [c for c in r["checks"] if not c["ok"]])
 
@@ -549,6 +549,29 @@ def test_efuse_support_parts_sit_on_rtn_not_gnd(tmp_path, ilim, rilim):
     assert (u, "MODE") in rtn and not any(r == u and f == "GND" for r, f in rtn)    # RTN never joins GND
     assert (u, "GND") in nets["GND"] and (u, "nFLT") in nets["PWR_FAULT"]
     assert u + ".7" in cd.no_connects                                            # SHDN: internal pull-up
+
+
+TRUCK = EFUSE_NODE.replace(
+    "  fuse: {block: efuse_tps2660,    params: {i_lim: ILIM}, ports: {VIN: VIN_24V, VOUT: +24V, GND: GND}}\n"
+    "  buck: {block: buck_lmr36510,    params: {vin_min: 18, vin_max: 30, iout: 0.5}",
+    "  prot: {block: input_protection_auto, params: {tvs: SMAJ58A, i_max: 0.4}, ports: {VIN: VIN_24V, VOUT: +24V, GND: GND}}\n"
+    "  buck: {block: buck_lm5164,      params: {vin_max: 60, iout: 0.5}").replace("  PWR_FAULT: [fuse.FLT, mcu.PA0]\n", "")
+
+
+def test_truck_input_with_lm5164(tmp_path):
+    p = tmp_path / "t.design.yaml"
+    p.write_text(TRUCK)
+    cd = compile_design(p)
+    assert cd.ok and [i.message for i in cd.issues] == [], [i.message for i in cd.issues]
+    vals = {r[0] + "=" + x.value for r, x in cd.parts.items() if x.instance == "buck"}
+    assert {"R=261k", "R=27.4k", "R=143k", "C=56pF"} <= vals                # FB, RON, RA, CB
+    assert "SMAJ58A" in {x.part for x in cd.parts.values() if x.instance == "prot"}
+    from hardforge.eda.checks import run_checks
+    assert not [f for f in run_checks(cd.board) if f.code == "TVS_CLAMP_OVER_RATING"]
+    p.write_text(TRUCK.replace("block: buck_lm5164,      params: {vin_max: 60, iout: 0.5}",
+                               "block: buck_lmr36510,    params: {vin_min: 18, vin_max: 30, iout: 0.5}"))
+    bad = [f for f in run_checks(compile_design(p).board) if f.code == "TVS_CLAMP_OVER_RATING"]
+    assert len(bad) == 1 and "65 V" in bad[0].message                  # 94 V clamp in front of a 65 V buck
 
 
 def test_when_negation():
