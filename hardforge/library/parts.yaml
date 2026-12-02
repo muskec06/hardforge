@@ -398,6 +398,14 @@ SMAJ33CA:
   description: "33 V bidirectional TVS, 400 W (12 V vehicle / 24 V industrial input ahead of an ideal diode)"
   pins: ["1 A1 passive", "2 A2 passive"]
 
+TPS26600:
+  symbol: Power_Management:TPS26600PWP
+  footprint: Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.66x2.46mm_ThermalVias
+  prefix: U
+  mpn: TPS26600PWPR
+  description: "Industrial eFuse 4.2–60 V, 0.1–2.23 A adjustable limit, −60 V reverse polarity, OV cut-off, 150 mΩ"
+  pins: ["1 IN power_in", "2 IN passive", "3 UVLO input", "4 NC no_connect", "5 OVP input", "6 MODE input", "7 nSHDN input", "8 RTN passive", "9 GND power_in", "10 IMON output", "11 ILIM passive", "12 dVdT passive", "13 NC no_connect", "14 nFLT open_collector", "15 OUT power_out", "16 OUT passive", "17 RTN passive"]
+
 PC817:
   symbol: Isolator:PC817
   footprint: Package_DIP:SMDIP-4_W7.62mm

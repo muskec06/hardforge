@@ -399,7 +399,7 @@ def test_new_blocks_pass_the_gate_without_warnings():
     for name in ("nrf52840_module", "lora_rfm95w", "battery_cr2032", "boost_tlv61070a", "load_switch_tps22917",
                  "battery_liion_jst", "header_uart",
                  "imu_lsm6dso", "power_mux_tps2116", "reverse_protection_pmos",
-                 "input_protection_ideal_diode"):
+                 "input_protection_ideal_diode", "efuse_tps2660"):
         r = check_block((EXAMPLES.parent / "blocks" / f"{name}.yaml").read_text(), erc=False)
         assert r["ok"] and r["warnings"] == 0, (name, [c for c in r["checks"] if not c["ok"]])
 
@@ -514,6 +514,41 @@ def test_ideal_diode_input_protection_drops_into_bm1(tmp_path):
     u = next(r for r, x in cd.parts.items() if x.instance == "prot" and r.startswith("U"))
     assert {(q, "D"), (u, "CATHODE")} <= nets["VIN_PROT"]          # FET drain and sense pin on the protected rail
     assert {(q, "S"), (u, "ANODE"), (u, "EN")} <= nets["FUSED"]    # source on the input side, always enabled
+
+
+EFUSE_NODE = """
+name: efuse_node
+board: {layers: 2}
+blocks:
+  pin:  {block: terminal_3pin_lv, ports: {P1: VIN_24V, P3: GND}}
+  fuse: {block: efuse_tps2660,    params: {i_lim: ILIM}, ports: {VIN: VIN_24V, VOUT: +24V, GND: GND}}
+  buck: {block: buck_lmr36510,    params: {vin_min: 18, vin_max: 30, iout: 0.5}, ports: {VIN: +24V, VOUT: +3V3, GND: GND}}
+  mcu:  {block: stm32g431k_min,   ports: {VDD: +3V3, GND: GND}}
+  can:  {block: canfd_tcan332,    ports: {VCC: +3V3, GND: GND}}
+  bus:  {block: terminal_3pin_lv, ports: {P3: GND}}
+connections:
+  PWR_FAULT: [fuse.FLT, mcu.PA0]
+  CAN_TX:    [mcu.PA12, can.TXD]
+  CAN_RX:    [mcu.PA11, can.RXD]
+  CANH:      [can.CANH, bus.P1]
+  CANL:      [can.CANL, bus.P2]
+"""
+
+
+@pytest.mark.parametrize("ilim,rilim", [("1.0", "11.8k"), ("2.0", "5.9k")])
+def test_efuse_support_parts_sit_on_rtn_not_gnd(tmp_path, ilim, rilim):
+    p = tmp_path / "e.design.yaml"
+    p.write_text(EFUSE_NODE.replace("ILIM", ilim))
+    cd = compile_design(p)
+    assert cd.ok and [i.message for i in cd.issues] == [], [i.message for i in cd.issues]
+    vals = {r[:1] + "_" + x.value for r, x in cd.parts.items() if x.instance == "fuse"}
+    assert {"R_715k", "R_" + rilim, "R_30.1k", "R_20.5k"} <= vals              # TI SLVSDG2G §10.2 divider
+    nets = {k.split("/")[-1]: {(x.ref, x.function) for x in n.nodes} for k, n in cd.board.nets.items()}
+    u = next(r for r, x in cd.parts.items() if x.instance == "fuse" and r.startswith("U"))
+    rtn = next(v for k, v in nets.items() if (u, "RTN") in v)
+    assert (u, "MODE") in rtn and not any(r == u and f == "GND" for r, f in rtn)    # RTN never joins GND
+    assert (u, "GND") in nets["GND"] and (u, "nFLT") in nets["PWR_FAULT"]
+    assert u + ".7" in cd.no_connects                                            # SHDN: internal pull-up
 
 
 def test_when_negation():

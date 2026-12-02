@@ -103,3 +103,10 @@ def test_fuse_select_derates_and_warns_above_the_block_limit():
     r = calc.run("fuse.select", {"i_max": 1.5, "i_limit": 2})
     assert r["fuse"] == 2.0 and r["warnings"] == []
     assert "limit" in calc.run("fuse.select", {"i_max": 2.5, "i_limit": 2})["warnings"][0]
+
+
+def test_efuse_tps2660_matches_the_datasheet_design():
+    r = calc.run("efuse.tps2660", {"i_lim": 1, "v_uv": 18, "v_ov": 30})
+    assert r["r_ilim"] == 11.8e3 and r["r_ov"] == pytest.approx(30.1e3) and r["warnings"] == []
+    assert abs(r["v_uv_actual"] - 18) < 0.2 and abs(r["v_ov_actual"] - 30) < 0.5
+    assert calc.run("efuse.tps2660", {"i_lim": 3, "v_uv": 18, "v_ov": 30})["warnings"]

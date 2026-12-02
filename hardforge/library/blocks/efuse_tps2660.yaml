@@ -1,0 +1,67 @@
+name: efuse_tps2660
+title: "24 V industrial eFuse (TPS26600: current limit, reverse polarity, UV/OV cut-off, ≤ 2.2 A)"
+description: >
+  TI TPS26600 for 24 V PLC/field supplies (TI SLVSDG2G §10.2 design): back-to-back FETs (150 mΩ) with an
+  adjustable current limit (R_ILIM = 12 kΩ·A / I_LIM, 0.1–2.23 A; MODE to RTN → current limiting with auto-retry),
+  −60 V reverse-polarity protection, undervoltage lockout and overvoltage cut-off from one IN–UVLO–OVP–RTN divider
+  (1.19 V references; default 18 V / 30 V), and inrush control with C_dVdT (ramp ≈ 8000 × VIN × C: 22 nF → 4 ms at
+  24 V). Replaces fuse + diode: nothing to replace after a short. RTN is the device's own reference: the block keeps
+  its support parts on a local RTN net, separate from GND (joining them would defeat the reverse protection). A
+  bidirectional SMAJ33CA on the input clamps surges within the 62 V rating (a unidirectional TVS would short a
+  reversed supply); 1 µF/100 V input capacitor; an SS110 across the output absorbs the negative spike when an
+  inductive load is cut. Optional: FLT (open drain, low on fault — bind to a GPIO and enable its internal pull-up in firmware), SHDN (internal
+  pull-up; pull low to switch the output off), IMON (current monitor voltage for an ADC, 33.2k → 2.5 V at 1 A).
+params:
+  i_lim: {default: 1.0, doc: "current limit (A), 0.1–2.23; set ≥ the load's peak including start-up"}
+  v_uv: {default: 18, doc: "undervoltage lockout, rising (V)"}
+  v_ov: {default: 30, doc: "overvoltage cut-off, rising (V), ≤ 60"}
+  c_dvdt: {default: 22nF, doc: "output ramp capacitor: ramp ≈ 8000 × VIN × C"}
+  r_top: {default: 715k}
+  r_ilim: {default: auto}
+  r_uv: {default: auto}
+  r_ov: {default: auto}
+calc:
+  - fn: efuse.tps2660
+    args: {i_lim: "{i_lim}", v_uv: "{v_uv}", v_ov: "{v_ov}", r_top: "{r_top}"}
+    set: {r_ilim: r_ilim, r_uv: r_uv, r_ov: r_ov}
+    doc: "R_ILIM = 12 kΩ / I_LIM; UV = 1.19 V × Σ/(R_UV+R_OV), OV = 1.19 V × Σ/R_OV"
+ports:
+  VIN: power_in
+  VOUT: power_out
+  GND: ground
+  FLT: {type: signal, optional: true, if_unbound: no_connect}
+  SHDN: {type: signal, optional: true, if_unbound: no_connect}
+  IMON: {type: signal, optional: true}
+parts:
+  U: {part: TPS26600}
+  D_TVS: {part: SMAJ33CA}
+  CIN: {part: C_1206, value: 1uF/100V}
+  COUT: {part: C_1206, value: 1uF/100V}
+  D_OUT: {part: SS110}
+  R_TOP: {part: R_1206, value: "{r_top}"}
+  R_UV: {part: R, value: "{r_uv}"}
+  R_OV: {part: R, value: "{r_ov}"}
+  R_ILIM: {part: R, value: "{r_ilim}"}
+  R_IMON: {part: R, value: 33.2k}
+  C_DVDT: {part: C, value: "{c_dvdt}"}
+nets:
+  VIN: [U.IN, D_TVS.1, CIN.1, R_TOP.1]
+  UVLO: [U.UVLO, R_TOP.2, R_UV.1]
+  OVP: [U.OVP, R_UV.2, R_OV.1]
+  ILIM: [U.ILIM, R_ILIM.1]
+  DVDT: [U.dVdT, C_DVDT.1]
+  IMON: [U.IMON, R_IMON.1]
+  RTN: [U.RTN, U.MODE, R_OV.2, R_ILIM.2, C_DVDT.2, R_IMON.2]
+  VOUT: [U.OUT, COUT.1, D_OUT.K]
+  FLT: [U.nFLT]
+  SHDN: [U.nSHDN]
+  GND: [U.GND, D_TVS.2, CIN.2, COUT.2, D_OUT.A]
+currents:
+  VIN: "{i_lim}"
+  VOUT: "{i_lim}"
+placement:
+  - {rule: edge_near, part: D_TVS, to: connector}
+  - {rule: near, part: CIN, to: U.IN, max_mm: 4}
+  - {rule: near, part: R_ILIM, to: U.ILIM, max_mm: 4}
+  - {rule: near, part: C_DVDT, to: U.dVdT, max_mm: 4}
+  - {rule: near, part: D_OUT, to: U.OUT, max_mm: 5}

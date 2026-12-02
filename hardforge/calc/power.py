@@ -100,3 +100,22 @@ def fuse_select(i_max: float, i_limit: float = 0.0, derate: float = 0.75) -> dic
     elif i_limit and rating > i_limit * 1.5:
         warn.append(f"a {fmt_value(rating, 'A')} fuse no longer protects the {fmt_value(i_limit, 'A')} parts behind it")
     return {"fuse": rating, "warnings": warn}
+
+
+def efuse_tps2660(i_lim: float, v_uv: float, v_ov: float, r_top: float = 715e3, series: str = "E96") -> dict:
+    """TPS2660 support resistors (TI SLVSDG2G §10.2.2): R_ILIM (kΩ) = 12 / I_LIM (A), 5.36k–120k; the
+    IN–UVLO–OVP–RTN divider R_TOP/R_UV/R_OV puts 1.19 V on UVLO at v_uv and on OVP at v_ov (rising)."""
+    vref = 1.19
+    r_ilim = snap(12e3 / i_lim, series, "down")              # limit at or just above the target (TI: 11.8k for 1 A)
+    total = r_top / (1 - vref / v_uv)
+    r_ov = snap(vref * total / v_ov, series, "nearest")
+    r_uv = snap(vref * total / v_uv - r_ov, series, "nearest")
+    tot = r_top + r_uv + r_ov
+    uv_act, ov_act = vref * tot / (r_uv + r_ov), vref * tot / r_ov
+    warn = []
+    if not 5.36e3 <= r_ilim <= 120e3:
+        warn.append(f"current limit {fmt_value(i_lim, 'A')} outside the 0.1–2.23 A range")
+    if not 4.2 <= v_uv < v_ov <= 60:
+        warn.append(f"thresholds must satisfy 4.2 V ≤ UV ({v_uv} V) < OV ({v_ov} V) ≤ 60 V")
+    return {"r_ilim": r_ilim, "i_lim_actual": 12e3 / r_ilim, "r_uv": r_uv, "r_ov": r_ov,
+            "v_uv_actual": uv_act, "v_ov_actual": ov_act, "warnings": warn}

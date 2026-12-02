@@ -200,3 +200,16 @@ cases:
       no_blocks: [input_protection_auto]
       same_net:
         - [input_protection_ideal_diode.VOUT, buck_lmr36510.VIN]
+
+  - id: efuse_plc_node
+    hard: true
+    request: >
+      24V PLC panosu için STM32 tabanlı RS-485 (Modbus RTU) düğümü. Giriş beslemesi kısa devrede sigorta atmadan
+      akımı 1A ile sınırlasın, ters bağlantıya ve 30V üstü aşırı gerilime karşı çıkışı kessin; koruma bir arıza
+      durumunu MCU'ya bildirsin. 3.3V anahtarlamalı regülatör, sahaya vidalı klemensler.
+    expect:
+      blocks: [efuse_tps2660, buck_lmr36510, rs485_thvd1450, terminal_3pin_lv]
+      no_blocks: [input_protection_auto, input_protection_ideal_diode]
+      same_net:
+        - [efuse_tps2660.VOUT, buck_lmr36510.VIN]
+      params: {efuse_tps2660: {i_lim: "1"}}

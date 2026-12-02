@@ -31,6 +31,7 @@ CALCS: dict[str, Callable[..., Any]] = {
     "charger.prog": power.charger_prog,
     "drv.ilim": power.drv_ilim,
     "fuse.select": power.fuse_select,
+    "efuse.tps2660": power.efuse_tps2660,
 }
 
 # unit per result key (for display and for writing values back into params)
@@ -42,7 +43,7 @@ UNITS = {"rfbb": "Ω", "rfbb_ideal": "Ω", "r": "Ω", "r_ideal": "Ω", "vout_act
          "p_shunt": "W", "i_lsb": "A", "r_in": "Ω", "r_in_ideal": "Ω", "i_f_min": "A", "i_f_max": "A",
          "p_r_each": "W", "r_half": "Ω", "tj": "°C",
          "r_prog": "Ω", "r_prog_ideal": "Ω", "i_chg_actual": "A", "r_ilim": "Ω", "r_ilim_ideal": "Ω", "i_trip_actual": "A", "p_fet": "W",
-         "fuse": "A"}
+         "fuse": "A", "i_lim_actual": "A", "r_uv": "Ω", "r_ov": "Ω", "v_uv_actual": "V", "v_ov_actual": "V"}
 
 
 def _vout_check(vout, vref, rfbt, rfbb, tol_pct):
