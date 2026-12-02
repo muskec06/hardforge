@@ -1,0 +1,45 @@
+name: stm32g431k_min
+title: STM32G431 minimal system, LQFP32 0.8 mm (170 MHz Cortex-M4F, FDCAN, USB)
+description: >
+  STM32G431KB in LQFP32 (0.8 mm pitch): same core and peripherals as stm32g431_min, but its leads fan out and route
+  far more easily than the 0.5 mm QFN48 — prefer it when ~20 I/O are enough (dense boards: Ethernet/SPI + RS-485 +
+  flash). 26 I/O: SPI1 (PA5/PA6/PA7 or PB3/PB4/PB5), USART1 (PA9/PA10 or PB6/PB7), USART2 (PA2/PA3), I2C1
+  (PA15 SCL + PB7 SDA), FDCAN1/USB on PA11/PA12. 100 nF on both VDD pins + 4.7 µF bulk; VDDA 1 µF + 100 nF.
+  100 nF on NRST (PG10). PB8-BOOT0 to GND through 10k (not exposed). hse: true → 8 MHz crystal on PF0/PF1.
+  All GPIOs and SWD are exposed as ports.
+params:
+  hse: {default: true, type: bool, doc: "external 8 MHz crystal (recommended for CAN/USB)"}
+  cload: {default: 10pF, doc: "crystal load capacitor"}
+ports:
+  VDD: power_in
+  GND: ground
+expose: U
+parts:
+  U: {part: STM32G431KBTx}
+  C_VDD1: {part: C_0402, value: 100nF}
+  C_VDD2: {part: C_0402, value: 100nF}
+  C_BULK: {part: C_0805, value: 4.7uF}
+  C_VDDA: {part: C_0402, value: 100nF}
+  C_VDDA_B: {part: C_0402, value: 1uF}
+  C_NRST: {part: C_0402, value: 100nF}
+  R_BOOT0: {part: R_0402, value: 10k}
+  Y: {part: Crystal_3225, value: 8MHz, when: "{hse}"}
+  C_X1: {part: C_0402, value: "{cload}", when: "{hse}"}
+  C_X2: {part: C_0402, value: "{cload}", when: "{hse}"}
+nets:
+  VDD: [U.VDD, C_VDD1.1, C_VDD2.1, C_BULK.1, U.VDDA, C_VDDA.1, C_VDDA_B.1]
+  GND: [U.VSS, U.VSSA, C_VDD1.2, C_VDD2.2, C_BULK.2, C_VDDA.2, C_VDDA_B.2, C_NRST.2, R_BOOT0.2,
+        Y.2, Y.4, C_X1.2, C_X2.2]
+  NRST: [U.PG10, C_NRST.1]
+  BOOT0: [U.PB8, R_BOOT0.1]
+  OSC_IN: [U.PF0, Y.1, C_X1.1]
+  OSC_OUT: [U.PF1, Y.3, C_X2.1]
+keep_exposed: [NRST]
+placement:
+  - {rule: near, part: C_VDD1, to: U.VDD, max_mm: 2}
+  - {rule: near, part: C_VDDA, to: U.VDDA, max_mm: 2}
+  - {rule: near, part: C_NRST, to: U.PG10, max_mm: 4}
+  - {rule: near, part: R_BOOT0, to: U.PB8, max_mm: 5}
+  - {rule: near, part: Y, to: U.PF0, max_mm: 5, facing: true}
+  - {rule: near, part: C_X1, to: Y.1, max_mm: 2}
+  - {rule: near, part: C_X2, to: Y.3, max_mm: 2}

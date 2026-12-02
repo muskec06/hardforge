@@ -269,6 +269,21 @@ def test_w5500_ethernet_block(tmp_path):
     assert {(u, "LINKLED"), (j, "LEDG_K")} == nets["LED_LINK"]
 
 
+
+def test_stm32g431_lqfp32_block(tmp_path):
+    """stm32g431k_min (LQFP32, 0.8 mm): same peripherals on a subset of pins; PB1 is not on the package."""
+    k = ETH.replace("stm32g431_min", "stm32g431k_min")
+    p = tmp_path / "k.design.yaml"
+    p.write_text(k.replace("[mcu.PB1, eth.RST]", "[mcu.PB6, eth.RST]"))
+    cd = compile_design(p)
+    assert cd.ok, [i.message for i in cd.issues if i.severity == "error"]
+    pa = cd.pin_assignments
+    assert pa["mcu.@SPI1_SCK"] in ("PA5", "PB3") and (pa["mcu.@USB_DP"], pa["mcu.@USB_DM"]) == ("PA12", "PA11")
+    u = next(r for r, x in cd.parts.items() if x.instance == "mcu" and r.startswith("U"))
+    assert cd.parts[u].footprint.endswith("LQFP-32_7x7mm_P0.8mm")
+    p.write_text(k)
+    assert not compile_design(p).ok
+
 def test_board_net_name_of_block_local_pair():
     from hardforge.route.quality import board_net
     assert board_net("/eth/ETH_TX_P") == "eth_ETH_TX_P" and board_net("USB_DP") == "USB_DP"

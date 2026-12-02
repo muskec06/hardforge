@@ -93,9 +93,9 @@ NRF52840 = McuInfo(
     renode_platform="platforms/cpus/nrf52840.repl", flash_kb=1024, ram_kb=256,
 )
 
-# STM32G431 (UFQFPN48). PB8 is BOOT0 (pulled down in the block): it is left out of FDCAN1_RX/I2C1_SCL so a
-# transceiver's recessive-high RXD can never boot the part into the system bootloader. FDCAN1 is therefore on
-# PA11/PA12 (shared with USB: one or the other). PG10 is NRST.
+# STM32G431 (UFQFPN48; the LQFP32 KB part uses a subset of these pins). PB8 is BOOT0 (pulled down in the
+# block): it is left out of FDCAN1_RX/I2C1_SCL so a transceiver's recessive-high RXD can never boot the part into
+# the system bootloader. FDCAN1 is therefore on PA11/PA12 (shared with USB: one or the other). PG10 is NRST.
 STM32G431 = McuInfo(
     family="STM32G4", match=("STM32G431",), core="cortex-m4f",
     power_pins=("VDD", "VDDA", "VBAT", "VREF+"), ground_pins=("VSS",),
@@ -107,7 +107,7 @@ STM32G431 = McuInfo(
         "PA8": ["GPIO", "I2C2_SDA", "TIM1_CH1"], "PA9": ["GPIO", "USART1_TX", "I2C2_SCL", "TIM1_CH2"],
         "PA10": ["GPIO", "USART1_RX", "TIM1_CH3"],
         "PA11": ["GPIO", "USB_DM", "FDCAN1_RX"], "PA12": ["GPIO", "USB_DP", "FDCAN1_TX"],
-        "PA13": ["SWDIO"], "PA14": ["SWCLK"], "PA15": ["GPIO", "I2C1_SCL", "SPI3_NSS", "TIM2_CH1"],
+        "PA13": ["SWDIO"], "PA14": ["SWCLK"], "PA15": ["GPIO", "I2C1_SCL", "USART2_RX", "SPI3_NSS", "TIM2_CH1"],
         "PB0": ["GPIO", "ADC1_IN15", "TIM3_CH3"], "PB1": ["GPIO", "ADC1_IN12", "TIM3_CH4"],
         "PB2": ["GPIO", "ADC2_IN12"], "PB3": ["GPIO", "SWO", "SPI1_SCK", "USART2_TX"],
         "PB4": ["GPIO", "SPI1_MISO", "USART2_RX"], "PB5": ["GPIO", "SPI1_MOSI", "I2C3_SDA"],

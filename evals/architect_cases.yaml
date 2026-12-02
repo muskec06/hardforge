@@ -16,7 +16,7 @@ cases:
       STM32 ile bir termostat: I2C sıcaklık sensörü, 5V röleyle ısıtıcı aç/kapa, durum LED'i ve UART debug
       konnektörü. 5V girişten 3.3V LDO ile beslensin.
     expect:
-      blocks: [stm32f103c8_min|stm32g031_min|stm32g431_min|stm32l433_min, tmp102_i2c, relay_lowside_npn, status_led, header_uart_swd,
+      blocks: [stm32f103c8_min|stm32g031_min|stm32g431_min|stm32g431k_min|stm32l433_min, tmp102_i2c, relay_lowside_npn, status_led, header_uart_swd,
                ldo_ams1117|ldo_ap2112k]
       nets_min: 12
   - id: can_node_12v
@@ -48,7 +48,7 @@ cases:
       24V DC PLC panosu için CAN FD ↔ Modbus RTU ağ geçidi. STM32G4 kullan; 2 izole dijital giriş (24V),
       2 MOSFET çıkış (valf, 1A), çıkış hattında akım ölçümü, ayarlar için EEPROM, SWD/UART konnektörü.
     expect:
-      blocks: [stm32g431_min, canfd_tcan332, rs485_thvd1450, opto_input_pc817, mosfet_lowside,
+      blocks: [stm32g431_min|stm32g431k_min, canfd_tcan332, rs485_thvd1450, opto_input_pc817, mosfet_lowside,
                ina219_monitor|current_hall_acs722, eeprom_24lc02, header_uart_swd, buck_lmr36510]
       count: {opto_input_pc817: 2, mosfet_lowside: 2}
   - id: rp2040_logger
@@ -63,7 +63,7 @@ cases:
       Termostat kartına dört köşeye M3 montaj deliği ekle; kart 60x45 mm.
       STM32, TMP102 sensör, röle, LED, UART konnektörü, 5V giriş + 3.3V LDO.
     expect:
-      blocks: [mounting_hole_m3, stm32f103c8_min|stm32g031_min|stm32g431_min|stm32l433_min, tmp102_i2c]
+      blocks: [mounting_hole_m3, stm32f103c8_min|stm32g031_min|stm32g431_min|stm32g431k_min|stm32l433_min, tmp102_i2c]
       count: {mounting_hole_m3: 4}
   - id: analog_datalogger
     request: >
@@ -71,7 +71,7 @@ cases:
       eski SCADA için RS-232 portu, motor hattı akımını (en fazla 4 A) izole ölçen Hall sensörü. STM32G4 kullan,
       kart 4 katman olsun.
     expect:
-      blocks: [stm32g431_min, current_loop_4_20ma, rtc_ds3231m, rs232_max3232, current_hall_acs722, buck_lmr36510]
+      blocks: [stm32g431_min|stm32g431k_min, current_loop_4_20ma, rtc_ds3231m, rs232_max3232, current_hall_acs722, buck_lmr36510]
       count: {current_loop_4_20ma: 2}
       board: {layers: 4}
   # ---------------------------------------------------------------- hard cases (2026-12-01)
@@ -90,7 +90,7 @@ cases:
       Maliyet için STM32G031 düşünüyoruz: 12V araç hattından beslenen bir CAN bus düğümü, SN65HVD230
       transceiver, bir NTC sıcaklık girişi ve durum LED'i. Gerekirse MCU seçimini düzelt.
     expect:
-      blocks: [can_sn65hvd230, ntc_input, status_led, stm32f103c8_min|stm32g431_min|stm32l433_min,
+      blocks: [can_sn65hvd230, ntc_input, status_led, stm32f103c8_min|stm32g431_min|stm32g431k_min|stm32l433_min,
                buck_lmr36510|buck_ap6320x]
       no_blocks: [stm32g031_min]
   - id: battery_motion_logger
@@ -142,7 +142,7 @@ cases:
       24V panodan beslenen Ethernet ↔ Modbus RTU ağ geçidi: STM32G431, W5500 Ethernet, RS-485, olay kaydı için
       SPI flash, iki durum LED'i (link ve hata), SWD/UART konnektörü.
     expect:
-      blocks: [stm32g431_min, eth_w5500, rs485_thvd1450, spi_flash_w25q128, header_uart_swd,
+      blocks: [stm32g431_min|stm32g431k_min, eth_w5500, rs485_thvd1450, spi_flash_w25q128, header_uart_swd,
                buck_lmr36510|buck_ap6320x]
       count: {status_led: 2}
   - id: ble_tag_out_of_library
