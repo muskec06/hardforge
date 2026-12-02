@@ -827,8 +827,12 @@ class Placer:
         for _ in range(2):
             self.repair(s)
             self.refine(s, rng)
+        self.relegalised = False
         self.snap(s)
-        return self.result(s, seed)
+        res = self.result(s, seed)
+        if self.relegalised:
+            res.breakdown["relegalised"] = True
+        return res
 
     SNAP = 0.05               # the board writer's position grid
 
@@ -859,8 +863,10 @@ class Placer:
             s[0][i], s[1][i] = (best[1], best[2]) if best else (x0, y0)
         if any(self._bad(i, s) > 1e-9 for i in range(self.n) if i not in self.fixed):
             # rounding broke a dense cluster with no free grid spot within 0.3 mm: search wider;
-            # the rings' 0.25 mm steps keep the snapped positions on the grid
+            # the rings' 0.25 mm steps keep the snapped positions on the grid. pick() prefers seeds
+            # that needed no such repair (bench: a repaired gateway seed routed worse, 1 → 3 open)
             self.legalise(s, radius=10.0)
+            self.relegalised = True
 
     def _rigid_move(self, s, rng, cost, T0, Tend, it, iters, span, free, edge) -> float:
         """One annealing move with clusters held rigid (first phase)."""
@@ -1172,10 +1178,10 @@ RUDY_SLACK = 0.03     # seeds within 3 % of the best cost compete on congestion
 
 
 def pick(results: list[Result]) -> Result:
-    """Best seed: legal, fewest failed rules, lowest cost; among seeds whose cost is within
+    """Best seed: legal, no post-snap repair, fewest failed rules, lowest cost; among seeds whose cost is within
     RUDY_SLACK of that, the least congested (RUDY peak) — wirelength alone ignores that a
     slightly longer layout can leave the router room."""
-    key = lambda r: (not r.legal, sum(not x["ok"] for x in r.rule_report))
+    key = lambda r: (not r.legal, bool(r.breakdown.get("relegalised")), sum(not x["ok"] for x in r.rule_report))
     best = min(results, key=lambda r: (*key(r), r.cost))
     near = [r for r in results if key(r) == key(best) and r.cost <= best.cost * (1 + RUDY_SLACK) + 1e-9]
     return min(near, key=lambda r: (r.breakdown.get("rudy_peak", 0.0), r.cost))
