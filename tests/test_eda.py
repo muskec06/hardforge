@@ -132,3 +132,30 @@ def test_header_compiles(thermo_board, tmp_path):
     subprocess.run([cc, "-Wall", "-Werror", f"-I{VHAL / 'include'}", f"-I{tmp_path}", str(tmp_path / "t.c"),
                     "-o", str(exe)], check=True)
     assert subprocess.run([str(exe)]).returncode == 0
+
+
+ESP_I2C = """
+name: esp_i2c
+board: {layers: 2}
+blocks:
+  mcu: {block: esp32c3_module, ports: {VDD: +3V3, GND: GND}}
+  a:   {block: bme280_i2c,     ports: {VDD: +3V3, GND: GND}}
+  b:   {block: bme280_i2c,     params: {pullups: false}, ports: {VDD: +3V3, GND: GND}}
+connections:
+  I2C0_SCL: [mcu.IO4, a.SCL, BSCL]
+  I2C0_SDA: [mcu.IO5, a.SDA, BSDA]
+"""
+
+
+def test_gpio_matrix_i2c_bus_is_known(tmp_path):
+    # ESP32 I2C goes through the GPIO matrix: devices are on a bus (no orphan warning), and the
+    # address check runs per set of shared lines
+    from hardforge.circuit.compiler import compile_design
+    p = tmp_path / "e.design.yaml"
+    p.write_text(ESP_I2C.replace(", BSCL", ", b.SCL").replace(", BSDA", ", b.SDA"))
+    found = codes(run_checks(compile_design(p).board))
+    assert "I2C_DEVICE_ORPHAN" not in found and "I2C_ADDR_CONFLICT" in found       # both at 0x76
+    p.write_text(ESP_I2C.replace("{pullups: false}", "{pullups: true}").replace(", BSCL", "").replace(", BSDA", "")
+                 + "  I2C1_SCL: [mcu.IO6, b.SCL]\n  I2C1_SDA: [mcu.IO7, b.SDA]\n")
+    found = codes(run_checks(compile_design(p).board))
+    assert "I2C_DEVICE_ORPHAN" not in found and "I2C_ADDR_CONFLICT" not in found   # two separate buses

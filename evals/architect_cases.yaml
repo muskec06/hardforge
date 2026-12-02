@@ -36,7 +36,7 @@ cases:
     request: >
       ESP32-S3 ile bir LoRa sensör düğümü: SX1276 LoRa radyo SPI üzerinden, USB-C'den beslensin.
     expect:
-      blocks: [esp32s3_module, usb_c_device, lora_rfm95w, ldo_ams1117|ldo_ap2112k]
+      blocks: [esp32s3_module, usb_c_device, lora_rfm95w, ldo_ams1117|ldo_ap2112k|buck_ap6320x]   # S3 + LoRa TX ≈ 0.6 A: a buck is valid
   - id: out_of_library
     request: >
       ESP32-S3 ile bir mesafe ölçer: VL53L1X lazer ToF sensörü I2C üzerinden, USB-C'den beslensin.

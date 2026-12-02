@@ -87,3 +87,12 @@ def test_boost_stage_flags_valley_limit_and_pass_through():
     r = calc.run("boost.stage", {"vin_min": 2.7, "vin_max": 5.2, "vout": 5, "iout": 1.5, "fsw": "1M", "l": "2.2u",
                             "i_valley_lim": 2.5})
     assert any("valley" in w for w in r["warnings"]) and any("passes the input" in w for w in r["warnings"])
+
+
+def test_buck_ripple_is_judged_against_the_rating_at_light_load():
+    # LMR36510 (1 A) at 0.3 A: the datasheet 22 µH is right (PFM below); 68 µH is the mistake
+    args = {"vin_min": 18, "vin_max": 30, "vout": 3.3, "iout": 0.3, "fsw": "400k", "cout": "30u", "i_rated": 1}
+    assert calc.run("buck.stage", {**args, "l": "22u"})["warnings"] == []
+    assert any("PFM" in w for w in calc.run("buck.stage", {**args, "l": "68u"})["warnings"])
+    assert calc.run("buck.inductor", {"vin_max": 30, "vout": 3.3, "iout": 0.3, "fsw": "400k", "ripple": 0.4,
+                                      "i_rated": 1})["l_std"] == pytest.approx(22e-6)

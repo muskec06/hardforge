@@ -1,6 +1,6 @@
 name: header_uart_swd
 title: "UART + SWD 6-pin debug header"
-description: "Pin order: 1 TX, 2 RX, 3 GND, 4 NRST, 5 SWDIO, 6 SWCLK (TX/RX named from the MCU side)."
+description: "Pin order: 1 TX, 2 RX, 3 GND, 4 NRST, 5 SWDIO, 6 SWCLK (TX/RX named from the MCU side: wire TX to the MCU TX pin and RX to the MCU RX pin; the USB-serial adapter crosses them)."
 ports:
   TX: {type: signal}
   RX: {type: signal}

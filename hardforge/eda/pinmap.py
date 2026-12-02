@@ -119,6 +119,7 @@ def build_pinmap(board: Board, mcu_ref: Optional[str] = None) -> PinMap:
                             bus_of_net[net.name] = a.peripheral
                         elif info.gpio_matrix and "GPIO" in info.functions(fn):
                             a.peripheral = f"{periph}(matrix)"     # routed through the GPIO matrix
+                            bus_of_net[net.name] = a.peripheral
                         elif info.alt:
                             a.valid = False
                             capable = [p for p, fs in info.alt.items()
@@ -144,10 +145,12 @@ def build_pinmap(board: Board, mcu_ref: Optional[str] = None) -> PinMap:
         if not part or part.kind != "i2c":
             continue
         bus = ""
-        for node, net in board.pins_of(comp.ref):
-            if net.name in bus_of_net:
-                bus = bus_of_net[net.name]
-                break
+        on = sorted(net.name for _, net in board.pins_of(comp.ref) if net.name in bus_of_net)
+        if on:
+            bus = bus_of_net[on[0]]
+            if bus.endswith("(matrix)"):
+                # no fixed instance: a bus is the set of lines it shares (named after its first net)
+                bus = f"{bus[:-1]}:{board.nets[on[0]].short})" if on[0] in board.nets else bus
         addr = part.address(board, comp) if part.address else None
         pm.devices.append(BusDevice(ref=comp.ref, part=part.key, bus=bus, address=addr, model=part.device_model))
     return pm

@@ -14,11 +14,11 @@ params:
   l: {default: 4.7uH, doc: "3.3 V → 4.7 µH, 5 V → 6.8 µH (datasheet table)"}
 calc:
   - fn: buck.inductor
-    args: {vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}", fsw: 1.1M, ripple: 0.4}
-    doc: "smallest L at VIN max; the chosen L must be larger"
+    args: {vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}", i_rated: 2, fsw: 1.1M, ripple: 0.3}
+    doc: "smallest L at VIN max for 30 % ripple at the 2 A rating (the datasheet table); the chosen L must be larger"
   - fn: buck.stage
     args: {vin_min: "{vin_min}", vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}",
-           fsw: 1.1M, l: "{l}", cout: 30u, esr: 0.005}
+           fsw: 1.1M, l: "{l}", cout: 30u, esr: 0.005, i_rated: 2}
     doc: "COUT 2×22 µF ceramic, ~30 µF effective under DC bias"
 ports:
   VIN: power_in

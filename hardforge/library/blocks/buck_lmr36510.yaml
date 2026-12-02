@@ -21,11 +21,11 @@ calc:
   - fn: buck.vout_check
     args: {vout: "{vout}", vref: 1.0, rfbt: "{rfbt}", rfbb: "{rfbb}", tol_pct: 2}
   - fn: buck.inductor
-    args: {vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}", fsw: "{fsw}", ripple: 0.4}
+    args: {vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}", i_rated: 1, fsw: "{fsw}", ripple: 0.4}
     doc: "smallest L for the worst case (VIN max); the chosen L must be larger"
   - fn: buck.stage
     args: {vin_min: "{vin_min}", vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}",
-           fsw: "{fsw}", l: "{l}", cout: 30u, esr: 0.005}
+           fsw: "{fsw}", l: "{l}", cout: 30u, esr: 0.005, i_rated: 1}
     doc: "COUT 2×22 µF ceramic, taken as ~30 µF effective under 3.3 V DC bias"
 ports:
   VIN: power_in

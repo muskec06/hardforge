@@ -505,4 +505,14 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   Sonra: 2 koşu 0 açık / DRC 0. Bench yerleşimi aynı (674.4/424.4/317.0) → tam bench gerekmedi.
   Test kartı (scratchpad, commit yok): bat_relay = USB-C + MCP73831 + Li-ion + AP2112K + ESP32-C3 + boost 5 V → röle +
   TPS22917 → SHT31, 73×43 mm.
+- Mimar değerlendirmesi (2 Ara, API anahtarı/OpenRouter yok): oturum içi 3 Sonnet alt ajanı `architect-tool` ile 18 vakayı
+  kör çözdü (evals/ ve tests/ okunmadı), `architect-eval --score-only` ile puanlandı: 152/153 → lora_node'da LDO yerine
+  buck_ap6320x (S3 + LoRa ≈ 0.6 A; doğru mühendislik) → beklenti genişletildi → 153/153. Ajan geri bildiriminden düzeltmeler:
+  (1) GPIO matrisli MCU'larda (ESP32, nRF52840) I2C ağı veri yolu tablosuna yazılmıyordu → her I2C cihazı I2C_DEVICE_ORPHAN
+  uyarısı veriyordu ve adres çakışması denetimi hiç çalışmıyordu; artık veri yolu = paylaşılan hat kümesi.
+  (2) buck.stage/inductor dalgalanmayı max(IOUT, i_rated)'e göre ölçer (AP6320x 2 A, LMR36510 1 A): hafif yükte datasheet
+  bobini uyarı vermez (PFM); ajanlar uyarıyı susturmak için 47–68 µH seçiyordu → artık büyük L uyarı alır. AP6320x
+  ripple 0.3 (datasheet tablosu 4.7/6.8 µH). (3) header_uart_swd TX/RX yön açıklaması netleşti.
+  Açık geri bildirim (yapılmadı): Li-ion pil konnektörü bloğu yok (conn_power_2pin vekil), yalnız-UART başlık bloğu yok
+  (ESP32), terminal pasif pinleri boş bırakılamıyor, G031 SWD portu yok, ADC işlev adları MCU'lar arası tutarsız.
 
