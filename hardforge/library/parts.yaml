@@ -366,6 +366,14 @@ AO3400A:
   description: "N-channel MOSFET 30 V, 5.7 A, logic-level gate"
   pins: ["1 G input", "2 S passive", "3 D passive"]
 
+AO3401A:
+  symbol: Transistor_FET:AO3401A
+  footprint: Package_TO_SOT_SMD:SOT-23
+  prefix: Q
+  mpn: AO3401A
+  description: "P-channel MOSFET -30 V, -4 A, Vgs ±12 V, 85 mΩ at -2.5 V (reverse-polarity / high-side switch)"
+  pins: ["1 G input", "2 S passive", "3 D passive"]
+
 PC817:
   symbol: Isolator:PC817
   footprint: Package_DIP:SMDIP-4_W7.62mm

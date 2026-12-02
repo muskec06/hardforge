@@ -173,3 +173,18 @@ cases:
         - [usb_c_device.VBUS, power_mux_tps2116.VIN1]
         - [battery_liion_jst.VBAT, power_mux_tps2116.VIN2]
         - [power_mux_tps2116.VOUT, ldo_ap2112k|buck_ap6320x.VIN]
+
+  - id: protected_liion_node
+    hard: true
+    request: >
+      ESP32-C3 sensör düğümü, 1S Li-ion pil (JST) ile çalışsın ve USB-C'den şarj edilsin. Pil ters takılırsa şarj
+      devresi ve regülatör yanmasın; koruma diyotlu değil, düşük kayıplı olsun. 3.3V LDO. Sahaya 3.3V ve GND
+      çıkaran 3'lü vidalı klemens (bir pozisyon boş kalabilir).
+    expect:
+      blocks: [esp32c3_module, usb_c_device, liion_charger_mcp73831, battery_liion_jst, reverse_protection_pmos,
+               ldo_ap2112k, terminal_3pin_lv]
+      no_blocks: [input_protection_auto]
+      same_net:
+        - [battery_liion_jst.VBAT, reverse_protection_pmos.VIN]
+        - [reverse_protection_pmos.VOUT, liion_charger_mcp73831.VBAT]
+        - [reverse_protection_pmos.VOUT, ldo_ap2112k.VIN]

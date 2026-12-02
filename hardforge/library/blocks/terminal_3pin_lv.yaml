@@ -4,9 +4,9 @@ description: >
   For low-voltage field connections: 24 V in/out, RS-485 A/B/GND, CAN H/L/GND. 3.5 mm pitch, placed at the board
   edge. Use terminal_3pin for mains and relay contacts.
 ports:
-  P1: {type: passive}
-  P2: {type: passive}
-  P3: {type: passive}
+  P1: {type: passive, optional: true, if_unbound: no_connect}
+  P2: {type: passive, optional: true, if_unbound: no_connect}
+  P3: {type: passive, optional: true, if_unbound: no_connect}
 parts:
   J: {part: Screw_Terminal_01x03_3.5}
 nets:

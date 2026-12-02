@@ -2,9 +2,9 @@ name: terminal_3pin
 title: "3-pin screw terminal (mains / relay contact, 3 mm clearance)"
 description: "For high-current/high-voltage connections such as relay COM/NO/NC outputs. Placed at the board edge."
 ports:
-  P1: {type: passive}
-  P2: {type: passive}
-  P3: {type: passive}
+  P1: {type: passive, optional: true, if_unbound: no_connect}
+  P2: {type: passive, optional: true, if_unbound: no_connect}
+  P3: {type: passive, optional: true, if_unbound: no_connect}
 parts:
   J: {part: Screw_Terminal_01x03}
 nets:

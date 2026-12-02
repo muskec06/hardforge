@@ -1,0 +1,29 @@
+name: reverse_protection_pmos
+title: "Reverse-polarity protection, P-MOSFET (AO3401A, ≤ 10 V, ≤ 3 A)"
+description: >
+  Low-loss reverse-battery protection for a 1S Li-ion pack or a 2–3 cell AA/AAA holder: the AO3401A sits in the
+  plus line (drain to the battery, source to the load) with its gate pulled to GND. With the right polarity the body
+  diode lifts the source and the channel turns fully on (≈ 0.1 Ω at 3 V, a few mV drop, unlike a Schottky's 0.3 V);
+  with the pack reversed the gate sees no drive and the load side stays at 0 V. The channel conducts both ways, so a
+  charger (liion_charger_mcp73831) on VOUT still charges the cell through it. VIN must stay ≤ 10 V (gate rating
+  ±12 V); for 12/24 V inputs use input_protection_auto.
+params:
+  i_max: {default: 1.0, doc: "largest load/charge current (A), ≤ 3"}
+ports:
+  VIN: power_in            # battery + (connector side)
+  VOUT: power_out          # protected rail: charger VBAT, LDO/boost input
+  GND: ground
+parts:
+  Q: {part: AO3401A}
+  R_G: {part: R, value: 100k}
+nets:
+  VIN: [Q.D]
+  VOUT: [Q.S]
+  GATE: [Q.G, R_G.1]
+  GND: [R_G.2]
+currents:
+  VIN: "{i_max}"
+  VOUT: "{i_max}"
+placement:
+  - {rule: edge_near, part: Q, to: connector}
+  - {rule: near, part: R_G, to: Q.G, max_mm: 4}

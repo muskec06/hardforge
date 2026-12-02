@@ -398,7 +398,7 @@ def test_new_blocks_pass_the_gate_without_warnings():
     from hardforge.agent.blockcheck import check_block
     for name in ("nrf52840_module", "lora_rfm95w", "battery_cr2032", "boost_tlv61070a", "load_switch_tps22917",
                  "battery_liion_jst", "header_uart",
-                 "imu_lsm6dso", "power_mux_tps2116"):
+                 "imu_lsm6dso", "power_mux_tps2116", "reverse_protection_pmos"):
         r = check_block((EXAMPLES.parent / "blocks" / f"{name}.yaml").read_text(), erc=False)
         assert r["ok"] and r["warnings"] == 0, (name, [c for c in r["checks"] if not c["ok"]])
 
@@ -465,6 +465,35 @@ def test_liion_connector_polarity_and_uart_header(tmp_path, plus1):
     assert (j[0], "1" if plus1 else "2") in nets["VBAT"] and (j[0], "2" if plus1 else "1") in nets["GND"]
     dbg = next(r for r, q in cd.parts.items() if q.instance == "dbg")
     assert (dbg, "1") in nets["GND"] and dbg + ".4" in cd.no_connects    # VCC unbound → no-connect
+
+
+PROTECTED = """
+name: protected
+board: {layers: 2}
+blocks:
+  usb: {block: usb_c_device,            ports: {VBUS: VBUS, GND: GND}}
+  chg: {block: liion_charger_mcp73831,  ports: {VIN: VBUS, VBAT: VBAT, GND: GND}}
+  bat: {block: battery_liion_jst,       ports: {VBAT: VBAT_RAW, GND: GND}}
+  rev: {block: reverse_protection_pmos, ports: {VIN: VBAT_RAW, VOUT: VBAT, GND: GND}}
+  ldo: {block: ldo_ap2112k,             params: {vin_max: 4.2}, ports: {VIN: VBAT, VOUT: +3V3, GND: GND}}
+  mcu: {block: esp32c3_module,          ports: {VDD: +3V3, GND: GND}}
+  out: {block: terminal_3pin_lv,        ports: {P1: +3V3, P3: GND}}
+connections:
+  USB_DP: [usb.DP, mcu.IO19]
+  USB_DN: [usb.DN, mcu.IO18]
+"""
+
+
+def test_reverse_protection_and_partly_used_terminal(tmp_path):
+    p = tmp_path / "r.design.yaml"
+    p.write_text(PROTECTED)
+    cd = compile_design(p)
+    assert cd.ok and [i.message for i in cd.issues] == [], [i.message for i in cd.issues]
+    nets = {k.split("/")[-1]: {(x.ref, x.function) for x in n.nodes} for k, n in cd.board.nets.items()}
+    q = next(r for r, x in cd.parts.items() if x.instance == "rev" and r.startswith("Q"))
+    assert (q, "D") in nets["VBAT_RAW"] and (q, "S") in nets["VBAT"]   # drain to the pack, source to the load
+    j = next(r for r, x in cd.parts.items() if x.instance == "out")
+    assert j + ".2" in cd.no_connects                                  # unused screw position → no-connect flag
 
 
 def test_when_negation():
