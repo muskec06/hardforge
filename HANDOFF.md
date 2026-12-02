@@ -458,3 +458,8 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   boş GPIO'ya, Haiku USART3→USART1), 2 katman ×2 koşu: açık G 0/0, H 0/0, S 0/0 (önce 3–7); DRC 0; EMC 7–9/9–10.
   Mimar istemine kural: ≤~20 sinyal pini → stm32g431k_min. GLM (OpenRouter) 3 ağ geçidi vakası 30/30, üçünde de
   stm32g431k_min seçti ($0.02). Bench örneği gateway.design.yaml (QFN48, 4 katman) temel için değiştirilmedi.
+- Diğer MCU'lar (2 Ara, tek/iki koşu): datalogger (bench kartı, 4 kat) QFN48 1 açık; LQFP32'ye çevrilince 0/0, EMC 8/8.
+  F103 LQFP48 (0.5 mm): mounting_holes 0 açık; thermostat 3 açık ama hepsi röle kontak ağları (HEAT_COM/NC/NO), MCU
+  değil → sorun QFN48'e özgü, LQFP48 için yeni blok gerekmiyor. Bench kartları temel bozulmasın diye değiştirilmedi.
+  Açık: L433 dual_pt100 (Haiku tasarımı, kart 50×40 sabit) yerleşim yasal değil (çakışma 0.041 mm²) → başarısız;
+  sabit boyutlu kartta büyütme yok, tasarımcı boyutu dar vermiş. Röle kontak ağlarında açık ayrıca incelenmeli.

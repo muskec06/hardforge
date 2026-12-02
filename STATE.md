@@ -15,7 +15,7 @@
   müzakereli yerel rota (wip/*), 4 katmanda daha sık ilk boyut (gateway doluluk 0.50/0.55: açık 1 → 2.5/6). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Ağ geçidi açıkları çözüldü (LQFP32). Kalan: diğer QFN/0.5 mm MCU blokları için benzer geniş aralıklı kılıf; küçük via JLC maliyet onayı ister.
+1. Açık bağlantılar QFN48'e özgü (F103 LQFP48 MCU pinleri temiz). Sıradaki aday: röle kontak ağlarında açık (thermostat HEAT_*), sabit boyutlu kartta yasal olmayan yerleşimde net uyarı.
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm
