@@ -463,3 +463,9 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   değil → sorun QFN48'e özgü, LQFP48 için yeni blok gerekmiyor. Bench kartları temel bozulmasın diye değiştirilmedi.
   Açık: L433 dual_pt100 (Haiku tasarımı, kart 50×40 sabit) yerleşim yasal değil (çakışma 0.041 mm²) → başarısız;
   sabit boyutlu kartta büyütme yok, tasarımcı boyutu dar vermiş. Röle kontak ağlarında açık ayrıca incelenmeli.
+- Röle kontak açıkları (2 Ara): termostat i_contact 5 A → HV sınıfı 2.8 mm iz + 3 mm açıklık; 5.08 mm klemenste
+  (2.6 mm pad) böyle iz pad'e hiç değemez → 3 kontak ağı da açıktı. Düzeltme (bac942c): PcbWriter.hv_width_cap —
+  HV sınıf genişliği pad'den çıkabilecek değere sınırlanır (burada 1.55 mm), rota sonrası widen hedefi 2.8 kalır,
+  uyarı yazılır. Sonuç 3 → 2 açık. Kalan: röle NC üstte / NO altta, klemens sırası COM-NO-NC → 2 katmanda 3 mm
+  açıklıkla kesişme. Aday çözüm: klemens pinleri eşdeğer → yerleşimden sonra pin değiş-tokuşu (şema yeniden üretilir)
+  veya HV ağ kesişmesini yerleşim maliyetine eklemek.
