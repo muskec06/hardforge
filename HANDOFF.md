@@ -535,3 +535,13 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   + 8 GND fanout adımı aynı girdilerle eski/yeni kodla yeniden oynatıldı: bakırın tamamı birebir aynı → değişiklik
   bench kartlarında etkisiz, fark rota varyansı. main'e alındı (yeniden oynatma betiği: girdiler route_work/work/).
 
+
+## 2 Ara (devam) — koruma blokları, LM5164, pin değişimi geri alma
+- reverse_protection_pmos (AO3401A), input_protection_ideal_diode (LM74700+DMN6140L+SMAJ33CA), efuse_tps2660
+  (TPS26600, RTN ayrı net, TI §10.2 değerleri), buck_lm5164 (COT, Type-3 dalgalanma, TI Table 7-1 ile aynı).
+- fuse.select (sigorta i_max/0.75), efuse.tps2660, buck.cot_lm5164 hesaplayıcıları; TVS_CLAMP_OVER_RATING denetimi.
+- Hatalar: LM5164 ThermalVias ayak izi halka 0.10 mm < fab 0.15 → düz HSOP-8; klemens NC pin değişimi
+  şema eşleşmesini bozuyordu (iki yerde düzeldi: swap_pins NC adı + reddedilen turda geri alma).
+- Bench (wip/swap-undo): gateway 2/2, datalogger 2/2, bm1 0/1. Gateway'de geri alma hiç tetiklenmedi (casusla
+  doğrulandı) → fark rota varyansı; merge edildi. Kör Sonnet eval yeni vakalar: 13/13, 7/7, 10/10, 12/12.
+- Model finali notu (STATE'ten taşındı): derleyici Hz/F parametresini birimsiz reddeder; param kısayolu hatası düzeldi.

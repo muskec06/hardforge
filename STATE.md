@@ -15,8 +15,8 @@
   müzakereli yerel rota (wip/*), 4 katmanda daha sık ilk boyut (gateway doluluk 0.50/0.55: açık 1 → 2.5/6). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. wip/swap-undo bench'te: reddedilen onarım turu pin değişimini geri almıyordu (şema eşleşmesi bozuluyordu). Yavaş test test_auto_sized_board_grows_until_legal oturum öncesinden kırık (kart büyümeden sığıyor).
-   Başka açık rota işi yok.
+1. Reddedilen onarım turu artık pin değişimini geri alır (main'de; bench: gateway 2/2 varyans — geri alma orada hiç çalışmadı, datalogger 2/2, bm1 0.5).
+   Yavaş test test_auto_sized_board_grows_until_legal oturum öncesinden kırık (kart büyümeden sığıyor).
 2. Blok adayı: 24 V kamyon konnektörü (obd_terminal 12 V diye anlatılıyor); RS-485/CAN hat koruması bloklarda zaten var.
    Kullanıcı kararı: tanıtım videosu.
 
