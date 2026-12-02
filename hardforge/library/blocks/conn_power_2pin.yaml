@@ -1,5 +1,9 @@
 name: conn_power_2pin
 title: "2-pin power input (JST-XH)"
+description: >
+  2.54 mm 2-pin header/JST-XH style input (pin 1 = +, pin 2 = GND) for an external DC supply or battery lead
+  inside an enclosure, ≤ 3 A. For field wiring (24 V panels, vehicles) use a screw terminal (terminal_3pin_lv)
+  and put an input protection block behind it.
 ports:
   VIN: power_out
   GND: ground

@@ -82,3 +82,21 @@ def drv_ilim(i_trip: float, k: float = 64e3, series: str = "E24") -> dict:
     if r < 15e3:
         warn.append("R_ILIM below 15 kΩ is outside the datasheet's recommended range")
     return {"r_ilim": r, "r_ilim_ideal": ideal, "i_trip_actual": i, "warnings": warn}
+
+
+FUSE_RATINGS = (0.25, 0.375, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 6.3, 7.0, 8.0, 10.0)
+
+
+def fuse_select(i_max: float, i_limit: float = 0.0, derate: float = 0.75) -> dict:
+    """Smallest standard fuse whose derated rating (75 % for continuous use) carries `i_max`. A non-zero
+    `i_limit` is the largest current the rest of the block takes (its pass FET or diode): warn above it."""
+    need = i_max / derate
+    rating = next((r for r in FUSE_RATINGS if r >= need - 1e-9), FUSE_RATINGS[-1])
+    warn = []
+    if rating < need - 1e-9:
+        warn.append(f"no standard fuse carries {fmt_value(i_max, 'A')} continuously")
+    if i_limit and i_max > i_limit:
+        warn.append(f"input current {fmt_value(i_max, 'A')} exceeds this block's {fmt_value(i_limit, 'A')} limit")
+    elif i_limit and rating > i_limit * 1.5:
+        warn.append(f"a {fmt_value(rating, 'A')} fuse no longer protects the {fmt_value(i_limit, 'A')} parts behind it")
+    return {"fuse": rating, "warnings": warn}

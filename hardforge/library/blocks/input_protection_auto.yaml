@@ -1,12 +1,18 @@
 name: input_protection_auto
 title: "Vehicle input protection (fuse + reverse polarity + TVS)"
 description: >
-  For 12 V from a battery/OBD2 input: SMD fuse, reverse-polarity protection with an SS110 Schottky, then an
+  For 12 V from a battery/OBD2 input: SMD fuse, reverse-polarity protection with an SS110 Schottky (1 A, 0.5 V drop), then an
   SMAJ24A TVS clamping load dump/overvoltage. Being after the diode, the TVS only sees positive surges. The
   output (VOUT) feeds the buck regulator.
 params:
-  fuse: {default: 500mA, doc: "Fuse current"}
+  i_max: {default: 0.35, doc: "largest continuous input current (A); picks the fuse"}
+  fuse: {default: auto, doc: "fuse rating; auto → smallest standard rating with i_max ≤ 75 %"}
   tvs: {default: SMAJ24A, choices: [SMAJ24A, SMAJ33A], doc: "12 V vehicle → SMAJ24A; 24 V industrial → SMAJ33A (with a ≥ 60 V regulator behind it)"}
+calc:
+  - fn: fuse.select
+    args: {i_max: "{i_max}", i_limit: 1.0}
+    set: {fuse: fuse}
+    doc: "fuse ≥ i_max / 0.75, warns above the block's 1.0 A limit"
 ports:
   VIN: power_in
   VOUT: power_out

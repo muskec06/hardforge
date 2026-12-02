@@ -96,3 +96,10 @@ def test_buck_ripple_is_judged_against_the_rating_at_light_load():
     assert any("PFM" in w for w in calc.run("buck.stage", {**args, "l": "68u"})["warnings"])
     assert calc.run("buck.inductor", {"vin_max": 30, "vout": 3.3, "iout": 0.3, "fsw": "400k", "ripple": 0.4,
                                       "i_rated": 1})["l_std"] == pytest.approx(22e-6)
+
+
+def test_fuse_select_derates_and_warns_above_the_block_limit():
+    assert calc.run("fuse.select", {"i_max": 0.35})["fuse"] == 0.5          # BM1 keeps its 500 mA fuse
+    r = calc.run("fuse.select", {"i_max": 1.5, "i_limit": 2})
+    assert r["fuse"] == 2.0 and r["warnings"] == []
+    assert "limit" in calc.run("fuse.select", {"i_max": 2.5, "i_limit": 2})["warnings"][0]

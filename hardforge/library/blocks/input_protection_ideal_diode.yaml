@@ -9,7 +9,13 @@ description: >
   clamps near 53 V, inside the LM74700's 65 V and the LMR36510's 65 V; it starts conducting at 36.7 V, so this
   block does not suit 24 V trucks with a 48 V jump start. Capacitors here need a 100 V rating.
 params:
-  fuse: {default: 1A, doc: "Fuse current (≥ the load current, ≤ 2 A for the DMN6140L)"}
+  i_max: {default: 0.75, doc: "largest continuous input current (A); picks the fuse"}
+  fuse: {default: auto, doc: "fuse rating; auto → smallest standard rating with i_max ≤ 75 %"}
+calc:
+  - fn: fuse.select
+    args: {i_max: "{i_max}", i_limit: 2.0}
+    set: {fuse: fuse}
+    doc: "fuse ≥ i_max / 0.75, warns above the block's 2.0 A limit"
 ports:
   VIN: power_in
   VOUT: power_out
