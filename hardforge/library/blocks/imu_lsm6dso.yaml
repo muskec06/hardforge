@@ -1,0 +1,37 @@
+name: imu_lsm6dso
+title: "LSM6DSO 6-axis IMU (accelerometer + gyroscope, I2C)"
+description: >
+  ST LSM6DSO, I2C mode (datasheet DS12140 §6.1 and Fig. 17): CS to VDDIO, VDD and VDDIO each 100 nF. SDO/SA0 via a
+  0 Ω selection resistor: GND 0x6A, VDD 0x6B. Auxiliary SPI (SDx, SCx) to GND, OCS_Aux/SDO_Aux open. INT1 has an
+  internal pull-down and selects I2C+I3C when floating at power-up: never tie it to VDDIO, and keep the MCU pin an
+  input at boot. Low-power motion wake-up, step counter, tilt.
+params:
+  addr: {default: GND, choices: [GND, VDD], doc: "SA0: GND = 0x6A, VDD = 0x6B"}
+  pullups: {default: false, type: bool}
+  r_pullup: {default: 4.7k}
+ports:
+  VDD: power_in
+  GND: ground
+  SCL: signal
+  SDA: signal
+  INT1: {type: signal, optional: true, if_unbound: no_connect}
+  INT2: {type: signal, optional: true, if_unbound: no_connect}
+parts:
+  U: {part: LSM6DSO}
+  C_VDD: {part: C, value: 100nF}
+  C_IO: {part: C, value: 100nF}
+  R_ADDR: {part: R, value: "0"}
+  R_SCL: {part: R, value: "{r_pullup}", when: "{pullups}"}
+  R_SDA: {part: R, value: "{r_pullup}", when: "{pullups}"}
+nets:
+  VDD: [U.VDD, U.VDDIO, U.CS, C_VDD.1, C_IO.1, R_SCL.1, R_SDA.1]
+  GND: [U.GND, U.SDX, U.SCX, C_VDD.2, C_IO.2]
+  SCL: [U.SCL, R_SCL.2]
+  SDA: [U.SDA, R_SDA.2]
+  INT1: [U.INT1]
+  INT2: [U.INT2]
+  SA0: [U.SDO/SA0, R_ADDR.1]
+  "{addr}": [R_ADDR.2]
+placement:
+  - {rule: near, part: C_VDD, to: U.VDD, max_mm: 2}
+  - {rule: near, part: C_IO, to: U.VDDIO, max_mm: 2}

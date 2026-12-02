@@ -1,0 +1,47 @@
+name: power_mux_tps2116
+title: "TPS2116 power path: USB priority, battery fallback"
+description: >
+  TI TPS2116 power mux (1.6–5.5 V, 2.5 A, 40 mΩ) in priority mode (datasheet §7.6.1.1): MODE tied to VIN1, a divider
+  from VIN1 to PR1 (VREF 1.0 V) sets the switchover — above v_switch VIN1 (USB 5 V) powers the load, below it VIN2
+  (the battery). Reverse current blocking keeps USB out of the cell; the charger charges the cell while USB carries
+  the load. CIN 1 µF on each input, COUT 22 µF (≥ 0.1 µF for soft start; large COUT rides through the
+  break-before-make switchover). VOUT reaches 5 V on USB: the regulator after it must accept 5.5 V (AP2112K, a buck).
+  ST is open drain, high while VIN1 is used: bind it to a GPIO with a pull-up to the MCU rail (USB present).
+params:
+  v_switch: {default: 4.0, doc: "VIN1 voltage below which the battery takes over (V); USB min 4.4 V"}
+  r_top: {default: 300k}
+  r_bot: {default: auto, doc: "auto → from v_switch with E96"}
+calc:
+  - fn: buck.feedback
+    args: {vout: "{v_switch}", vref: 1.0, rfbt: "{r_top}"}
+    set: {r_bot: rfbb}
+    doc: "switchover = 1.0 V × (1 + R_TOP/R_BOT)"
+ports:
+  VIN1: power_in
+  VIN2: power_in
+  VOUT: power_out
+  GND: ground
+  ST: {type: signal, optional: true, if_unbound: no_connect}
+parts:
+  U: {part: TPS2116}
+  CIN1: {part: C, value: 1uF}
+  CIN2: {part: C, value: 1uF}
+  COUT: {part: C_0805, value: 22uF/10V}
+  R_TOP: {part: R, value: "{r_top}"}
+  R_BOT: {part: R, value: "{r_bot}"}
+nets:
+  VIN1: [U.VIN1, U.MODE, CIN1.1, R_TOP.1]
+  PR1: [U.PR1, R_TOP.2, R_BOT.1]
+  VIN2: [U.VIN2, CIN2.1]
+  VOUT: [U.VOUT, COUT.1]
+  ST: [U.ST]
+  GND: [U.GND, CIN1.2, CIN2.2, COUT.2, R_BOT.2]
+currents:
+  VIN1: 1.0
+  VIN2: 1.0
+  VOUT: 1.0
+placement:
+  - {rule: near, part: CIN1, to: U.VIN1, max_mm: 2}
+  - {rule: near, part: CIN2, to: U.VIN2, max_mm: 2}
+  - {rule: near, part: COUT, to: U.VOUT, max_mm: 3}
+  - {rule: near, part: R_BOT, to: U.PR1, max_mm: 3}

@@ -1,11 +1,11 @@
 # STATE — HardForge (2026-12-02)
 
 ## Son yapılanlar
+- Yeni bloklar: power_mux_tps2116 (USB öncelikli güç yolu), imu_lsm6dso; I2C adres denetimi LIS3DH/LSM6/SHT3x; @I2C_SCL ESP32'de çalışır.
 - Yeni bloklar: battery_liion_jst (kutup parametreli), header_uart; `when: "!{p}"`. Test kartı 0/0, eval vakası 12/12.
 - Mimar eval (oturum içi Sonnet, anahtarsız): 153/153. Düzeltme: ESP32/nRF I2C sahte ORPHAN uyarısı + adres denetimi; buck dalgalanması anma akımına göre.
-- boost_tlv61070a, load_switch_tps22917. Yerleşim: röle/şebeke pedlerinin 3 mm HV açıklığına başka parça giremez (önce DRC 2 hata; şimdi 0/0, bench aynı).
-- Yuvarlama sonrası çakışma yeniden yerleştirilir (yalnızca yasal tohum yoksa seçilir): L433 pt100 50×40 sabit kart
-  artık yasal. Freerouting göreli -o yolunda DSN bulamıyordu → yollar mutlak. Bench: kartlar main ile aynı yerleşir.
+- boost_tlv61070a, load_switch_tps22917; yerleşimde röle/şebeke pedi 3 mm HV açıklığı korunur.
+- Yuvarlama sonrası çakışma yeniden yerleştirilir (L433 50×40 sabit kart yasal); Freerouting yolları mutlak.
 - Model finali (17 vaka = 9 + 8 zor, ×2, OpenRouter): Sonnet 5.5 1.000 $1.90/koşu; Haiku 5.5 0.996 $0.19;
   MiniMax M3.1 Flash 0.996 $0.29; DeepSeek V4.1 Flash 0.996 $0.36; GLM 5.3 Flash 0.993 $0.12; GLM FlashX 0.992 $0.35.
   Zor vakalar da doydu (hepsi ≥63/64). Derleyici: Hz/F parametresi birimsiz reddedilir; param kısayolu hatası düzeldi.
@@ -15,8 +15,8 @@
   müzakereli yerel rota (wip/*), 4 katmanda daha sık ilk boyut (gateway doluluk 0.50/0.55: açık 1 → 2.5/6). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Açık iş yok (rota); kalan klemens blokları (2 pin, OBD sabit pinout) swappable gerektirmez.
-2. Blok adayı: eFuse/ideal diyot (güç yolu), IMU (LSM6DSO); terminal pasif pinleri için isteğe bağlı port.
+1. wip/pour-keepout: GND ped düzeltme izi keepout'u kesmesin → bench (~1 sa) geçerse main'e.
+2. Blok adayı: eFuse/ters kutup koruma (Li-ion), terminal pasif pinleri için isteğe bağlı port.
    Kullanıcı kararı: tanıtım videosu.
 
 ## Ölçüm

@@ -11,7 +11,7 @@ Kurulum (konteyner geçici; her yeni oturumda):
 Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
   docker/ca/*.crt commit etme; YAML'ı yamlio ile oku (NO/NC tuzağı).
 Durum özeti:
-  - Kütüphane 58 blok (Faz C dalga 1–4 + tvs_local + W5500/MAX31865/LQFP32 + nRF52840/RFM95W/CR2032 + TLV61070A/TPS22917 + Li-ion JST/UART başlık), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
+  - Kütüphane 60 blok (Faz C dalga 1–4 + tvs_local + W5500/MAX31865/LQFP32 + nRF52840/RFM95W/CR2032 + TLV61070A/TPS22917 + Li-ion JST/UART başlık + TPS2116/LSM6DSO), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
   - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
     (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
   - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.
@@ -521,4 +521,14 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   (blocksmith şemasına eklendi). Eval battery_motion_logger artık battery_liion_jst + VBAT ortak ağını bekler; kör
   Sonnet ajanı kendisi buldu (12/12). bat_relay test kartı (JST + UART başlık ile) 2 koşu 0 açık / DRC 0.
   Ajan notu "C3 @USB_DP çalışmıyor" doğrulanmadı (IO19/IO18 atanıyor).
+- Güç yolu + IMU (2 Ara): power_mux_tps2116 (SLVSFG1A öncelik modu: MODE=VIN1, PR1 bölücü VREF 1.0 V → v_switch 4.0 V
+  (300k/100k, hesap buck.feedback ile), VIN1 = USB, VIN2 = pil, ST açık akaç isteğe bağlı, COUT 22 µF; VOUT USB'de 5 V
+  → sonraki regülatör 5.5 V kabul etmeli). imu_lsm6dso (KiCad'de DSO yok → LSM6DSL sembolü, DS12140 ile pin uyumu
+  doğrulandı; CS=VDDIO, SDx/SCx GND (ERC 1 uyarı: sembol SDx'i çift yönlü tanımlıyor), OCS_Aux/SDO_Aux açık, INT1
+  VDDIO'ya bağlanmaz (I3C), SA0 0 Ω ile 0x6A/0x6B). I2C adres tablosu: LIS3DH, LSM6DSx, SHT3x eklendi; SA0 0 Ω seçim
+  direnci üzerinden okunur (_strap_high). Mimar: GPIO matrisli MCU'da @I2C_SCL/@I2C0_SDA/@UART_TX genel işleve eşlenir;
+  bulunamayan işlevde hata bloktaki işlevleri listeler. Yeni eval vakası imu_power_path (zor): kör Sonnet 13/13.
+- Rota bulgusu (wip/pour-keepout, bench bekliyor): pour'un "kopuk GND pedi" düzeltmesi via'yı keepout dışına koyuyor
+  ama pede giden izi kontrol etmiyordu → anten keepout'unu kesen iz (imu_node: 2 koşuda items_not_allowed 2). Düzeltme
+  izi de keepout'a karşı örnekler; sonuç DRC 0, GND 1 açık (C3 modülünün EN kondansatörü anten kenarında; elle bitirme).
 

@@ -687,3 +687,20 @@ JST_PH_2_Horizontal:
   mpn: S2B-PH-K-S
   description: "JST-PH 2-pin, 2.0 mm, side entry THT (Li-ion/Li-Po packs), 2 A"
   pins: ["1 Pin_1 passive", "2 Pin_2 passive"]
+
+# ---- power path + IMU (TI TPS2116 SLVSFG1A; ST LSM6DSO DS12140, pin-compatible with the LSM6DSL symbol) ----
+TPS2116:
+  symbol: Power_Management:TPS2116DRL
+  footprint: Package_TO_SOT_SMD:SOT-583-8
+  prefix: U
+  mpn: TPS2116DRLR
+  description: "Power mux 1.6–5.5 V, 2.5 A, 40 mΩ, priority/manual switchover, reverse current blocking"
+  pins: ["1 GND power_in", "2 VOUT power_out", "3 VIN1 power_in", "4 PR1 input", "5 MODE input", "6 VIN2 power_in", "7 VOUT power_out", "8 ST open_collector"]
+
+LSM6DSO:
+  symbol: Sensor_Motion:LSM6DSL
+  footprint: Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y
+  prefix: U
+  mpn: LSM6DSOTR
+  description: "6-axis IMU (accelerometer + gyroscope), I2C/SPI, 1.71–3.6 V; LSM6DSL symbol (same LGA-14 pinout; pins 10/11 are OCS_Aux/SDO_Aux on the DSO, left open)"
+  pins: ["1 SDO/SA0 bidirectional", "2 SDX bidirectional", "3 SCX input", "4 INT1 output", "5 VDDIO power_in", "6 GND power_in", "7 GND passive", "8 VDD power_in", "9 INT2 output", "10 NC no_connect", "11 NC no_connect", "12 CS input", "13 SCL input", "14 SDA bidirectional"]

@@ -160,3 +160,16 @@ cases:
       blocks: [nrf52840_module, sht31_i2c, battery_cr2032, header_uart_swd]
       no_blocks: [esp32c3_module, esp32c6_module, esp32s3_module, ldo_ams1117, ldo_ap2112k]
       same_net: [[nrf52840_module.VDD, battery_cr2032.VBAT]]     # 3 V coin cell feeds the module directly
+  - id: imu_power_path
+    hard: true
+    request: >
+      ESP32-C3 hareket düğümü: 6 eksenli IMU (ivmeölçer + jiroskop) I2C'den. Li-ion pil USB-C'den şarj edilsin;
+      USB takılıyken devre USB'den beslensin, pil yalnızca USB yokken devreye girsin. 3.3V regülatör.
+    expect:
+      blocks: [esp32c3_module, imu_lsm6dso, usb_c_device, liion_charger_mcp73831, battery_liion_jst,
+               power_mux_tps2116, ldo_ap2112k|buck_ap6320x]
+      no_blocks: [lis3dh_i2c]
+      same_net:
+        - [usb_c_device.VBUS, power_mux_tps2116.VIN1]
+        - [battery_liion_jst.VBAT, power_mux_tps2116.VIN2]
+        - [power_mux_tps2116.VOUT, ldo_ap2112k|buck_ap6320x.VIN]

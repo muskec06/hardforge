@@ -153,6 +153,14 @@ def _amps(s: str) -> float:
     return float(eval(expr, {"__builtins__": {}}, {}))   # digits and operators only (checked above)
 
 
+def _serves_function(info, fs: list[str], func: str) -> bool:
+    """Can a pin with alternate functions `fs` take `@func`? Exact name, or on a GPIO-matrix MCU (ESP32,
+    nRF52840: any peripheral on any GPIO) the generic peripheral: I2C_SCL / I2C0_SDA → I2C, UART_TX → UART."""
+    if func in fs:
+        return True
+    return bool(getattr(info, "gpio_matrix", False)) and re.sub(r"\d*_.*$", "", func) in fs and "_" in func
+
+
 def _truthy(s: str) -> bool:
     """`when:` value after rendering; a leading '!' negates it (`when: "!{usb}"`)."""
     s = s.strip()
@@ -478,7 +486,8 @@ class Compiler:
             if not info:
                 continue
             used = taken.get(inst_id, set())
-            cands = [[n for n, fs in info.alt.items() if f in fs and n in exposed.get(inst_id, {}) and n not in used]
+            cands = [[n for n, fs in info.alt.items() if _serves_function(info, fs, f)
+                      and n in exposed.get(inst_id, {}) and n not in used]
                      for f in funcs]
             owner: dict[str, int] = {}
             pin: dict[int, str] = {}
@@ -512,13 +521,17 @@ class Compiler:
         pdef = mcu_part[inst_id]
         info = find_mcu(Component(ref="U", value=pdef.mpn or pdef.key))
         used = taken.setdefault(inst_id, set()) | {p for (i, p) in bound if i == inst_id}
-        candidates = [name for name, fs in info.alt.items() if func in fs] if info else []
+        candidates = [name for name, fs in info.alt.items() if _serves_function(info, fs, func)] if info else []
         for name in candidates:
             if name in exposed.get(inst_id, {}) and name not in used:
                 taken[inst_id].add(name)
                 return name
-        issues.append(CompileIssue("error", path, f"no free pin with function {func} on {pdef.key} "
-                                                  f"(candidates: {', '.join(candidates) or 'none'})"))
+        hidden = [n for n in candidates if n not in exposed.get(inst_id, {})]
+        known = sorted({f for n, fs in (info.alt.items() if info else []) if n in exposed.get(inst_id, {})
+                        for f in fs if f != "GPIO"})
+        why = (f"candidates: {', '.join(candidates)}" + (f"; not exposed by the block: {', '.join(hidden)}" if hidden else "")
+               if candidates else f"functions on this block: {', '.join(known[:40]) or 'none'}")
+        issues.append(CompileIssue("error", path, f"no free pin with function {func} on {pdef.key} ({why})"))
         return None
 
 

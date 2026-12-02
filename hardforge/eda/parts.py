@@ -51,11 +51,32 @@ def _at24_addr(board: Board, comp: Component) -> int:
     return addr
 
 
+def _strap_high(board: Board, comp: Component, pin: str) -> bool:
+    """Address strap tied high: directly to a supply, or through a 0 Ω selection resistor."""
+    net = board.net_of(comp.ref, pin)
+    if net is None or net.is_ground:
+        return False
+    if net.is_power:
+        return True
+    for ref in net.refs() - {comp.ref}:
+        r = board.components.get(ref)
+        if r and r.prefix == "R" and r.value.strip().upper() in ("0", "0R", "0Ω", "0OHM"):
+            if any(other.name != net.name and other.is_power for _, other in board.pins_of(ref)):
+                return True
+    return False
+
+
 PARTS: list[PartInfo] = [
     PartInfo("tmp102", ("TMP102",), "i2c", "TMP102", (1.4, 3.6), _tmp102_addr,
              "https://www.ti.com/lit/ds/symlink/tmp102.pdf"),
     PartInfo("bme280", ("BME280",), "i2c", "", (1.71, 3.6), _bme280_addr),
     PartInfo("at24c02", ("AT24C02", "24LC02", "AT24C"), "i2c", "AT24C02", (1.7, 5.5), _at24_addr),
+    # SA0/ADDR straps (ST LIS3DH §6.1.1, ST LSM6DSO §6.1.1, Sensirion SHT3x-DIS Table 8)
+    PartInfo("lis3dh", ("LIS3DH",), "i2c", "LIS3DH", (1.71, 3.6), lambda b, c: 0x19 if _strap_high(b, c, "SDO") else 0x18),
+    PartInfo("lsm6dso", ("LSM6DS",), "i2c", "LSM6DSO", (1.71, 3.6),
+             lambda b, c: 0x6B if _strap_high(b, c, "SDO/SA0") else 0x6A),
+    PartInfo("sht31", ("SHT31", "SHT30", "SHT35"), "i2c", "SHT31", (2.15, 5.5),
+             lambda b, c: 0x45 if _strap_high(b, c, "ADDR") else 0x44),
     PartInfo("relay", ("RELAY", "G5V", "SRD-", "HF46F"), "relay", "Relay"),
     PartInfo("led", ("LED",), "led", "Led"),
 ]

@@ -397,7 +397,8 @@ def test_round_bodies_and_footprint_keepouts():
 def test_new_blocks_pass_the_gate_without_warnings():
     from hardforge.agent.blockcheck import check_block
     for name in ("nrf52840_module", "lora_rfm95w", "battery_cr2032", "boost_tlv61070a", "load_switch_tps22917",
-                 "battery_liion_jst", "header_uart"):
+                 "battery_liion_jst", "header_uart",
+                 "imu_lsm6dso", "power_mux_tps2116"):
         r = check_block((EXAMPLES.parent / "blocks" / f"{name}.yaml").read_text(), erc=False)
         assert r["ok"] and r["warnings"] == 0, (name, [c for c in r["checks"] if not c["ok"]])
 
@@ -469,3 +470,48 @@ def test_liion_connector_polarity_and_uart_header(tmp_path, plus1):
 def test_when_negation():
     from hardforge.circuit.compiler import _truthy
     assert _truthy("!false") and not _truthy("!true") and _truthy("!!1") and _truthy("!")   # "!" + empty param
+
+
+POWER_PATH = """
+name: pp
+board: {layers: 2}
+blocks:
+  usb: {block: usb_c_device,          ports: {VBUS: VBUS, GND: GND}}
+  chg: {block: liion_charger_mcp73831, ports: {VIN: VBUS, VBAT: VBAT, GND: GND}}
+  bat: {block: battery_liion_jst,      ports: {VBAT: VBAT, GND: GND}}
+  pwr: {block: power_mux_tps2116,      ports: {VIN1: VBUS, VIN2: VBAT, VOUT: VSYS, GND: GND}}
+  ldo: {block: ldo_ap2112k,            params: {vin_max: 5.25}, ports: {VIN: VSYS, VOUT: +3V3, GND: GND}}
+  mcu: {block: esp32c3_module,         ports: {VDD: +3V3, GND: GND}}
+  imu: {block: imu_lsm6dso,            params: {pullups: true, addr: ADDR}, ports: {VDD: +3V3, GND: GND}}
+  imu2: {block: imu_lsm6dso,           ports: {VDD: +3V3, GND: GND}}
+connections:
+  USB_DP:  [usb.DP, mcu.@USB_DP]
+  USB_DN:  [usb.DN, mcu.@USB_DN]
+  I2C_SCL: [mcu.IO4, imu.SCL, imu2.SCL]
+  I2C_SDA: [mcu.IO5, imu.SDA, imu2.SDA]
+"""
+
+
+@pytest.mark.parametrize("addr,conflict", [("GND", True), ("VDD", False)])
+def test_power_mux_threshold_and_imu_address_strap(tmp_path, addr, conflict):
+    from hardforge.eda.checks import run_checks
+    p = tmp_path / "pp.design.yaml"
+    p.write_text(POWER_PATH.replace("ADDR", addr))
+    cd = compile_design(p)
+    assert cd.ok
+    assert "100k" in {q.value for q in cd.parts.values() if q.instance == "pwr"}   # 1.0 V × (1 + 300k/100k) = 4 V
+    nets = {k.split("/")[-1]: {(x.ref, x.function) for x in n.nodes} for k, n in cd.board.nets.items()}
+    u = next(r for r, q in cd.parts.items() if q.instance == "pwr" and r.startswith("U"))
+    assert {(u, "VIN1"), (u, "MODE")} <= nets["VBUS"] and (u, "VIN2") in nets["VBAT"]   # priority mode on USB
+    codes = {f.code for f in run_checks(cd.board)}
+    assert ("I2C_ADDR_CONFLICT" in codes) == conflict          # SA0 read through the 0 Ω selection resistor
+
+
+def test_generic_peripheral_functions_on_gpio_matrix_mcus(tmp_path):
+    p = tmp_path / "m.design.yaml"
+    p.write_text(POWER_PATH.replace("ADDR", "VDD").replace("mcu.IO4", "mcu.@I2C_SCL").replace("mcu.IO5", "mcu.@I2C0_SDA"))
+    cd = compile_design(p)
+    assert cd.ok, [i.message for i in cd.issues]
+    p.write_text(POWER_PATH.replace("ADDR", "VDD").replace("mcu.IO4", "mcu.@ADC1_CH9"))
+    msg = " ".join(i.message for i in compile_design(p).issues)
+    assert "functions on this block:" in msg and "I2C" in msg          # tells the architect what exists
