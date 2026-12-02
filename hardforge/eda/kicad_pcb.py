@@ -103,6 +103,7 @@ class PcbResult:
     moved: Optional[list] = None                         # eco: parts that were free to move
     currents: dict = field(default_factory=dict)        # board net -> {amps, need_mm, width_mm, class}
     hv: dict = field(default_factory=dict)              # board net -> clearance mm (high_voltage pins)
+    swaps: list = field(default_factory=list)           # [(ref, pin_a, pin_b)] interchangeable pins exchanged
 
 
 # ---------------------------------------------------------------- geometry helpers
@@ -178,7 +179,7 @@ class PcbWriter:
         self.warnings: list[str] = []
         # board net names must be the ones KiCad derives from the schematic (kicad_cli.pin_nets);
         # without kicad-cli the compiler's names are used (valid board, parity reports renames)
-        self.pin_net = pin_nets or {(pr.ref, pr.pin): name
+        self.pin_net = dict(pin_nets) if pin_nets else {(pr.ref, pr.pin): name
                                     for name, net in self.board.nets.items() for pr in net.nodes}
         self.net_ids = {n: i for i, n in enumerate(sorted(set(self.pin_net.values())), start=1)}
         self.adaptations: list[str] = []
@@ -643,6 +644,71 @@ class PcbWriter:
                     out[net] = max(out.get(net, 0.0), clr)
         return out
 
+    def _pad_board_xy(self, ref: str, pin: str) -> Optional[tuple[float, float]]:
+        from hardforge.eda.pcb_preview import _rot
+        p = self.placed.get(ref)
+        fp = load_footprint(p.lib_id) if p else None
+        pad = next((q for q in fp.pads if q.number == pin), None) if fp else None
+        if pad is None:
+            return None
+        dx, dy = _rot(pad.at[0], pad.at[1], p.rot)
+        return p.x + dx, p.y + dy
+
+    def swap_pins(self) -> list[tuple[str, str, str]]:
+        """Interchangeable pins (block hint `swappable`: the positions of a screw terminal) get the nets in the
+        order the placed board needs: each permutation is scored by the summed distance from the pin to the
+        nearest other pad of its net, and the shortest wins (a minimum matching has no crossings, so relay
+        contacts no longer have to cross each other on the way to the terminal). Only a gain of more than 1 mm
+        changes anything. Updates pin_net; returns the swaps as (ref, pin_a, pin_b) pairs applied in order."""
+        from itertools import permutations
+        from hardforge.circuit.library import default_library
+        lib = default_library()
+        done: list[tuple[str, str, str]] = []
+        for h in getattr(self.cd, "hints", []):
+            if h.rule != "swappable":
+                continue
+            pins: list[tuple[str, str]] = []
+            for item in h.data.get("parts", []):
+                ref, _, name = str(item).partition(".")
+                if ref in self.cd.parts and name:
+                    pd = lib.part(self.cd.parts[ref].part).pin(name)
+                    pins.append((ref, pd.number if pd else name))
+            if len({r for r, _ in pins}) != 1 or len(pins) < 2 or len(pins) > 6:
+                continue
+            ref = pins[0][0]
+            nets = [self.pin_net.get(k) for k in pins]
+            xy = [self._pad_board_xy(*k) for k in pins]
+            if None in xy:
+                continue
+            far = {}
+            for n in set(nets):
+                far[n] = [q for (r, pn), nn in self.pin_net.items() if nn == n and n and r != ref
+                          for q in [self._pad_board_xy(r, pn)] if q]
+
+            def cost(order):
+                return sum(min((math.dist(xy[i], q) for q in far.get(n) or []), default=0.0)
+                           for i, n in enumerate(order) if n)
+            base = cost(nets)
+            best = min(set(permutations(nets)), key=lambda o: (round(cost(o), 3), o != tuple(nets)))
+            if base - cost(best) <= 1.0:
+                continue
+            cur = list(nets)
+            for i, want in enumerate(best):         # selection by swaps, recorded for the schematic
+                if cur[i] == want:
+                    continue
+                j = next(k for k in range(i + 1, len(cur)) if cur[k] == want)
+                cur[i], cur[j] = cur[j], cur[i]
+                done.append((ref, pins[i][1], pins[j][1]))
+            for k, n in zip(pins, cur):
+                if n is None:
+                    self.pin_net.pop(k, None)
+                else:
+                    self.pin_net[k] = n
+        if done:
+            self.warnings.append("interchangeable pins reassigned to avoid crossings: "
+                                 + ", ".join(f"{r}.{a}↔{b}" for r, a, b in done))
+        return done
+
     def hv_width_cap(self, net: str, clr: float) -> Optional[float]:
         """Widest track (0.05 mm steps) whose round end, centred on a pad of `net`, keeps `clr` from every
         other pad of the same footprint. A 5.08 mm screw terminal with 2.6 mm pads and 3 mm clearance allows
@@ -754,6 +820,9 @@ class PcbWriter:
         return "Default"
 
     def write(self, path: Path) -> PcbResult:
+        if not self.placed:
+            self.place()
+        swaps = self.swap_pins()
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         tree = self.build()
@@ -764,7 +833,7 @@ class PcbWriter:
         w, h = self.size
         return PcbResult(path, pro, self.size, len(self.placed), len(self.net_ids), self.fits,
                          self.courtyard_area / (w * h), self.warnings, self.adaptations, self._placement_report(),
-                         currents=self.current_classes(), hv=self.hv_nets())
+                         currents=self.current_classes(), hv=self.hv_nets(), swaps=swaps)
 
 
 def _clip_segment(a, b, box):

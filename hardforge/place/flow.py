@@ -100,11 +100,17 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
         changed = sorted(explicit | kept_refs | (set(cd.parts) - set(prev_pos)))
         placer = "eco"
 
+    swapped: list = []
+
     def attempt():
         r = write_pcb(cd, pcb, size=size, fab=fab, pin_nets=pin_nets, placer=placer,
                       seeds=tuple(range(1, (4 if placer == "eco" else seeds) + 1)), iters=iters, spec=sp,
                       inflate=dict(inflate),
                       prev=prev_pos, changed=changed or ())
+        if r.swaps:                             # interchangeable pins moved: the schematic follows the board
+            apply_swaps(cd, pin_nets, r.swaps)
+            swapped.extend(r.swaps)
+            write_schematic(cd, sch)
         rv = review(pcb, cd, fab_rules, spec=sp)
         route, ko = None, []
         if route_check and r.fits:
@@ -211,7 +217,9 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
     prev = preview_svg(pcb, out_dir / f"{design.name}.placement.svg", marks=marks,
                        title=f"review {rv['passed']}/{rv['total']}")
     report = {"pcb": str(pcb), "size_mm": r.size, "footprints": r.footprints, "nets": r.nets, "fits": r.fits,
-              "courtyard_utilisation": round(r.utilisation, 3), "warnings": r.warnings,
+              "courtyard_utilisation": round(r.utilisation, 3), "warnings": r.warnings + ([
+                  "interchangeable pins reassigned to avoid crossings: "
+                  + ", ".join(f"{a}.{b}↔{c}" for a, b, c in swapped)] if swapped and not r.swaps else []),
               "fab_adaptations": r.adaptations, "preview": str(prev), "placement": r.placement, "review": rv,
               "route_check": None if route is None else {
                   "routed": route.routed, "connections": route.connections, "failed": route.failed,
@@ -276,6 +284,35 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
     dropped = [f for f in findings if f.rule and f.rule.startswith(("llm", "user")) and f.rule not in kept]
     report.update(_status(report, dropped, drc_errors, parity))
     return report
+
+
+def apply_swaps(cd, pin_nets: Optional[dict], swaps) -> None:
+    """Exchange the nets of interchangeable pins (PcbResult.swaps) in the compiled design and in KiCad's
+    pin→net map, so the schematic written next and the parity check match the board."""
+    for ref, a, b in swaps:
+        na = nb = None
+        for net in cd.board.nets.values():
+            for node in net.nodes:
+                if node.ref == ref and node.pin in (a, b):
+                    if node.pin == a:
+                        na = node
+                    else:
+                        nb = node
+        if na is not None and nb is not None:
+            na.pin, nb.pin, na.function, nb.function = nb.pin, na.pin, nb.function, na.function
+        elif na is not None or nb is not None:          # one pin unconnected: the net moves to the other pin
+            from hardforge.circuit.library import default_library
+            names = {x.number: x.name for x in default_library().part(cd.parts[ref].part).pins}
+            node = na or nb
+            node.pin = b if node is na else a
+            node.function = names.get(node.pin, node.function)
+        if pin_nets is not None:
+            ka, kb = (ref, a), (ref, b)
+            va, vb = pin_nets.pop(ka, None), pin_nets.pop(kb, None)
+            if vb is not None:
+                pin_nets[ka] = vb
+            if va is not None:
+                pin_nets[kb] = va
 
 
 def _pin_edges(sp: dict, cd, prev_pos: dict, named: set) -> None:

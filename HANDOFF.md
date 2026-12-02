@@ -469,3 +469,9 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   uyarı yazılır. Sonuç 3 → 2 açık. Kalan: röle NC üstte / NO altta, klemens sırası COM-NO-NC → 2 katmanda 3 mm
   açıklıkla kesişme. Aday çözüm: klemens pinleri eşdeğer → yerleşimden sonra pin değiş-tokuşu (şema yeniden üretilir)
   veya HV ağ kesişmesini yerleşim maliyetine eklemek.
+- Klemens pin değiş-tokuşu (2 Ara): terminal_3pin'e `swappable` ipucu; PcbWriter.swap_pins yerleşimden sonra klemens
+  pinlerine ağları en kısa eşleşmeyle dağıtır (kesişmesiz; >1 mm kazanç şartı), flow.apply_swaps derlenmiş tasarımı ve
+  pin_nets'i günceller, şema yeniden yazılır (parite temiz). Hata bulundu: PcbWriter pin_nets sözlüğünü kopyalamıyordu
+  (çift değişim → parite hatası) → kopya. Termostat 5 A: 2 açık → 0/0 (2 koşu), DRC 0. Termostat örneği (1 A):
+  değişim tetiklenmedi; 3 koşuda 1/0/0 (GND, gürültü; eski kod 0). Bench kartlarında terminal_3pin yok → bench gerekmedi.
+  Not: tasarımdaki P1/P2/P3 sırası korunmaz; rapor uyarısı "interchangeable pins reassigned" yazar.

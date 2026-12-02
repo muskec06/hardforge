@@ -195,6 +195,45 @@ def test_high_voltage_width_fits_terminal_pitch(tmp_path):
     assert any("narrowed to 1.55 mm" in w for w in r.warnings)
     assert all(c["width_mm"] == 2.8 for n, c in r.currents.items() if "HEATER" in n)   # widen target kept
 
+
+def test_terminal_pins_swapped_to_untangle_relay_contacts():
+    """terminal_3pin positions are interchangeable: after placement each contact net takes the terminal pin
+    nearest its relay pad (shortest matching, no crossing), and the compiled design follows the board."""
+    import math
+    from itertools import permutations
+    from hardforge.circuit.compiler import Compiler, Design
+    from hardforge.eda.kicad_pcb import PcbWriter
+    from hardforge.place.flow import apply_swaps
+    cd = Compiler().compile(Design.load("examples/thermostat/design/thermostat.design.yaml"))
+    w = PcbWriter(cd)
+    w.place()
+    j = next(r for r, p in cd.parts.items() if p.part == "Screw_Terminal_01x03")
+    pins = [(j, n) for n in ("1", "2", "3")]
+    xy = [w._pad_board_xy(*k) for k in pins]
+    far = {n: [w._pad_board_xy(r, p) for (r, p), nn in w.pin_net.items() if nn == n and r != j]
+           for n in {w.pin_net[k] for k in pins}}
+
+    def cost(order):
+        return sum(min(math.dist(xy[i], q) for q in far[n]) for i, n in enumerate(order))
+    worst = max(permutations([w.pin_net[k] for k in pins]), key=cost)
+    for k, n in zip(pins, worst):
+        w.pin_net[k] = n
+    before = {k: w.pin_net[k] for k in pins}
+    swaps = w.swap_pins()
+    after = [w.pin_net[k] for k in pins]
+    assert swaps and cost(after) == min(cost(o) for o in permutations(after)) < cost(worst)
+    # the compiled design (schematic source) gets the same exchange
+    for net in cd.board.nets.values():
+        for node in net.nodes:
+            if node.ref == j:
+                node.pin = next(p for (r, p), n in before.items() if n == net.name)
+                node.function = f"Pin_{node.pin}"
+    apply_swaps(cd, None, swaps)
+    got = {(nd.ref, nd.pin): net.name for net in cd.board.nets.values() for nd in net.nodes if nd.ref == j}
+    assert got == {k: w.pin_net[k] for k in pins} and all(nd.function == f"Pin_{nd.pin}"
+                                                          for net in cd.board.nets.values() for nd in net.nodes
+                                                          if nd.ref == j)
+
 def test_crystal_check(tmp_path):
     import yaml
     from hardforge.circuit.compiler import Design, compile_design

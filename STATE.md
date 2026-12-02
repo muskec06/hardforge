@@ -1,6 +1,7 @@
 # STATE — HardForge (2026-12-01)
 
 ## Son yapılanlar
+- terminal_3pin pinleri yerleşime göre değiş-tokuş edilir (röle kontak kesişmesi): termostat 5 A 2 açık → 0/0.
 - HV iz genişliği pad aralığına sınırlanır (5 A röle + 5.08 mm klemens: 3 açık → 2); MCU açıkları QFN48'e özgüydü.
 - stm32g431k_min (LQFP32 0.8 mm): ağ geçidi açıkları 3–7 → 0 (3 tasarım ×2 koşu); mimar ≤~20 pin için bunu seçer.
 - Model finali (17 vaka = 9 + 8 zor, ×2, OpenRouter): Sonnet 5.5 1.000 $1.90/koşu; Haiku 5.5 0.996 $0.19;
@@ -8,14 +9,13 @@
   Zor vakalar da doydu (hepsi ≥63/64). Derleyici: Hz/F parametresi birimsiz reddedilir; param kısayolu hatası düzeldi.
 - Sierra el kitaplarından (DFM/Clearance/DFA/Via): sierra profilleri kaynaklı; inceleme PART_TO_EDGE (SMD 0.635, THT 0.254 mm).
 - Model sağlayıcı katmanı: claude-*, kimi-k3, vendor/model → OpenRouter; eval raporunda $ maliyet (faturalı).
-- 3B modeli KiCad kütüphanesinde olmayan footprint'e gövde+yükseklikten STEP kutu (RJ45, USB-C); STEP'te eksik gövde kalmadı.
 
 ## Denenip alınmayanlar (ayrıntı HANDOFF.md)
 - Freerouting geçiş 8/12, 2. onarım turu, kart büyütme, eşli konnektör hamlesi, MCU yön denemesi, escape kuralı,
   müzakereli yerel rota (wip/*), 4 katmanda daha sık ilk boyut (gateway doluluk 0.50/0.55: açık 1 → 2.5/6). Ders: açıkların darboğazı MCU pin çıkışı; vekil ölçü (HPWL/RUDY) rotayı öngörmez.
 
 ## Sıradaki adım
-1. Röle–klemens kontak kesişmesi (termostat 5 A, 2 açık): klemens pin değiş-tokuşu veya yerleşimde HV kesişme maliyeti.
+1. Açık iş yok (rota): gerekirse swappable ipucu diğer klemens bloklarına (terminal_3pin_lv; bench gerekir).
 2. İşin sonunda (kullanıcı kararı): ANTHROPIC_API_KEY ile architect-eval, Blok Ustası (W5500, MAX31865), tanıtım videosu.
 
 ## Ölçüm

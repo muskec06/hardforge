@@ -14,3 +14,4 @@ nets:
 placement:
   - {rule: edge, part: J, prefer: any}
   - {rule: high_voltage, parts: [J.Pin_1, J.Pin_2, J.Pin_3], clearance_mm: 3}
+  - {rule: swappable, parts: [J.Pin_1, J.Pin_2, J.Pin_3]}   # screw positions are equivalent: nets follow the board
