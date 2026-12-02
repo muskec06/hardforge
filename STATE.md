@@ -1,7 +1,7 @@
 # STATE — HardForge (2026-12-02)
 
 ## Son yapılanlar
-- efuse_tps2660 (24 V PLC: 0.1–2.2 A akım sınırı, −60 V ters kutup, UV/OV kesme, RTN ayrı net); fuse.select: sigorta giriş akımından.
+- efuse_tps2660 (24 V PLC: 0.1–2.2 A akım sınırı, −60 V ters kutup, UV/OV kesme, RTN ayrı net): test kartı 2×0/0, kör eval 10/10. fuse.select: sigorta giriş akımından.
 - input_protection_ideal_diode (sigorta + SMAJ33CA + LM74700 + DMN6140L, 12/24 V, ≤ 2 A): SS110'un 0.5 V düşümü yerine ~0.1 Ω. Kör eval 7/7; BM1 bu blokla 2 koşu 0 açık/0 DRC.
 - reverse_protection_pmos (Li-ion ters kutup); klemens pinleri isteğe bağlı (boşsa NC, pin değişiminde taşınır).
 - power_mux_tps2116, imu_lsm6dso; I2C adres denetimi. Mimar eval (oturum içi Sonnet, anahtarsız): 153/153. Düzeltme: ESP32/nRF I2C sahte ORPHAN uyarısı + adres denetimi; buck dalgalanması anma akımına göre.
