@@ -104,9 +104,11 @@ cases:
       Li-ion pille çalışan hareket kaydedici: ESP32-C3, LIS3DH ivmeölçer, durum LED'i. Pil USB-C'den
       şarj edilsin; devre pilden 3.3V regülatörle beslensin.
     expect:
-      blocks: [esp32c3_module, lis3dh_i2c, usb_c_device, liion_charger_mcp73831, ldo_ap2112k|ldo_ams1117]
+      blocks: [esp32c3_module, lis3dh_i2c, usb_c_device, liion_charger_mcp73831, ldo_ap2112k|ldo_ams1117,
+               battery_liion_jst]
       same_net:
         - [usb_c_device.VBUS, liion_charger_mcp73831.VIN]
+        - [battery_liion_jst.VBAT, liion_charger_mcp73831.VBAT]
         - [liion_charger_mcp73831.VBAT, ldo_ap2112k|ldo_ams1117.VIN]
         - [ldo_ap2112k|ldo_ams1117.VOUT, esp32c3_module.VDD]
   - id: five_volt_i2c_bridge

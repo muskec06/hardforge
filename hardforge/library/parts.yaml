@@ -679,3 +679,11 @@ TPS22917:
   mpn: TPS22917DBVR
   description: "Load switch, 1–5.5 V, 2 A, 80 mΩ, adjustable slew rate (CT), quick output discharge"
   pins: ["1 VIN power_in", "2 GND power_in", "3 ON input", "4 CT output", "5 QOD open_collector", "6 VOUT power_out"]
+
+JST_PH_2_Horizontal:
+  symbol: Connector_Generic:Conn_01x02
+  footprint: Connector_JST:JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal
+  prefix: J
+  mpn: S2B-PH-K-S
+  description: "JST-PH 2-pin, 2.0 mm, side entry THT (Li-ion/Li-Po packs), 2 A"
+  pins: ["1 Pin_1 passive", "2 Pin_2 passive"]

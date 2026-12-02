@@ -34,7 +34,7 @@ instantiates by name. Block YAML fields:
   resistor formulas, limits), params {name: {default, choices?, type?, doc}},
   ports {NAME: power_in|power_out|ground|signal|passive, or {type, optional: true, if_unbound: no_connect}},
   expose: <part key> (only for microcontrollers: their free pins become ports),
-  parts {KEY: {part: <catalog key>, value?: "...", when?: "{bool_param}"}},
+  parts {KEY: {part: <catalog key>, value?: "...", when?: "{bool_param}" or "!{bool_param}"}},
   nets {NET: ["KEY.PIN_NAME_or_NUMBER", ...]} (a net named like a port is that port),
   calc [{fn, args, set?, doc}] (only calculators that exist: buck.feedback, buck.inductor, buck.stage,
   buck.vout_check, led.resistor, led.current, ldo.thermal, shunt.design, opto.input, mosfet.lowside),

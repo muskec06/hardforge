@@ -154,7 +154,11 @@ def _amps(s: str) -> float:
 
 
 def _truthy(s: str) -> bool:
-    return s.strip().lower() not in ("", "0", "false", "no", "off", "none")
+    """`when:` value after rendering; a leading '!' negates it (`when: "!{usb}"`)."""
+    s = s.strip()
+    if s.startswith("!"):
+        return not _truthy(s[1:])
+    return s.lower() not in ("", "0", "false", "no", "off", "none")
 
 
 # ------------------------------------------------------------------ compiler

@@ -396,7 +396,8 @@ def test_round_bodies_and_footprint_keepouts():
 
 def test_new_blocks_pass_the_gate_without_warnings():
     from hardforge.agent.blockcheck import check_block
-    for name in ("nrf52840_module", "lora_rfm95w", "battery_cr2032", "boost_tlv61070a", "load_switch_tps22917"):
+    for name in ("nrf52840_module", "lora_rfm95w", "battery_cr2032", "boost_tlv61070a", "load_switch_tps22917",
+                 "battery_liion_jst", "header_uart"):
         r = check_block((EXAMPLES.parent / "blocks" / f"{name}.yaml").read_text(), erc=False)
         assert r["ok"] and r["warnings"] == 0, (name, [c for c in r["checks"] if not c["ok"]])
 
@@ -431,3 +432,40 @@ def test_boost_feedback_and_load_switch_options(tmp_path, vout, rfbb):
     u = next(r for r, q in cd.parts.items() if q.instance == "boost" and r.startswith("U"))
     en = next(n for n in cd.board.nets.values() if (u, "EN") in {(x.ref, x.function) for x in n.nodes})
     assert len(en.nodes) == 2                                # unbound EN: only the 1M pull-up to VIN
+
+
+LIION = """
+name: liion
+board: {layers: 2}
+blocks:
+  usb: {block: usb_c_device,          ports: {VBUS: VBUS, GND: GND}}
+  chg: {block: liion_charger_mcp73831, ports: {VIN: VBUS, VBAT: VBAT, GND: GND}}
+  bat: {block: battery_liion_jst,      params: {plus_pin1: PLUS1}, ports: {VBAT: VBAT, GND: GND}}
+  ldo: {block: ldo_ap2112k,            params: {vin_max: 4.2}, ports: {VIN: VBAT, VOUT: +3V3, GND: GND}}
+  mcu: {block: esp32c3_module,         ports: {VDD: +3V3, GND: GND}}
+  dbg: {block: header_uart,            ports: {GND: GND}}
+connections:
+  USB_DP: [usb.DP, mcu.IO19]
+  USB_DN: [usb.DN, mcu.IO18]
+  DBG_TX: ["mcu.IO21/TXD", dbg.TX]
+  DBG_RX: ["mcu.IO20/RXD", dbg.RX]
+"""
+
+
+@pytest.mark.parametrize("plus1", [False, True])
+def test_liion_connector_polarity_and_uart_header(tmp_path, plus1):
+    p = tmp_path / "l.design.yaml"
+    p.write_text(LIION.replace("PLUS1", str(plus1).lower()))
+    cd = compile_design(p)
+    assert cd.ok and [i.message for i in cd.issues] == [], [i.message for i in cd.issues]
+    j = [r for r, q in cd.parts.items() if q.instance == "bat" and r.startswith("J")]
+    assert len(j) == 1                                       # exactly one connector, whichever polarity
+    nets = {k.split("/")[-1]: {(x.ref, x.pin) for x in n.nodes} for k, n in cd.board.nets.items()}
+    assert (j[0], "1" if plus1 else "2") in nets["VBAT"] and (j[0], "2" if plus1 else "1") in nets["GND"]
+    dbg = next(r for r, q in cd.parts.items() if q.instance == "dbg")
+    assert (dbg, "1") in nets["GND"] and dbg + ".4" in cd.no_connects    # VCC unbound → no-connect
+
+
+def test_when_negation():
+    from hardforge.circuit.compiler import _truthy
+    assert _truthy("!false") and not _truthy("!true") and _truthy("!!1") and _truthy("!")   # "!" + empty param

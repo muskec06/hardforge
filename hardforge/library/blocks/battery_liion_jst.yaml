@@ -1,0 +1,27 @@
+name: battery_liion_jst
+title: "1S Li-ion / Li-Po pack connector (JST-PH 2-pin)"
+description: >
+  Side-entry JST-PH (S2B-PH-K-S, 2 A) for a single-cell 3.7 V pack with its own protection circuit (PCM), plus a
+  10 µF bulk capacitor at the connector. VBAT spans 3.0–4.2 V: feed an LDO rated for it (AP2112K) or a boost, and
+  charge it from liion_charger_mcp73831 (its VBAT on the same net). JST-PH pack polarity has no standard: the default
+  is pin 1 = −, pin 2 = +; set plus_pin1: true for packs wired the other way, and check the pack with a meter —
+  a reversed cell destroys the charger.
+params:
+  plus_pin1: {default: false, type: bool, doc: "true → pin 1 is + (reverse-wired packs)"}
+  i_max: {default: 1.0, doc: "largest battery current (A), ≤ 2 for JST-PH"}
+ports:
+  VBAT: power_out
+  GND: ground
+parts:
+  J: {part: JST_PH_2_Horizontal, when: "!{plus_pin1}"}
+  J_REV: {part: JST_PH_2_Horizontal, when: "{plus_pin1}"}
+  C_BAT: {part: C_0805, value: 10uF}
+nets:
+  VBAT: [J.Pin_2, J_REV.Pin_1, C_BAT.1]
+  GND: [J.Pin_1, J_REV.Pin_2, C_BAT.2]
+currents:
+  VBAT: "{i_max}"
+placement:
+  - {rule: edge, part: J, prefer: any}
+  - {rule: edge, part: J_REV, prefer: any}
+  - {rule: near, part: C_BAT, to: J.Pin_2, max_mm: 5}

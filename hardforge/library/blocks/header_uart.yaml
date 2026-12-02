@@ -1,0 +1,21 @@
+name: header_uart
+title: "UART 4-pin header (USB-serial adapter, ESP32 boards)"
+description: >
+  2.54 mm 1×4 header for a USB-serial adapter: 1 GND, 2 TX, 3 RX, 4 VCC. TX/RX are named from the MCU side: wire TX
+  to the MCU TX pin and RX to the MCU RX pin (the adapter crosses them). VCC is optional: bind it to the logic rail
+  only when the adapter should power the board (then do not plug USB and the adapter at the same time); left
+  unbound it is a no-connect. For SWD MCUs use header_uart_swd.
+ports:
+  TX: signal
+  RX: signal
+  GND: ground
+  VCC: {type: power_in, optional: true, if_unbound: no_connect}
+parts:
+  J: {part: Conn_01x04}
+nets:
+  GND: [J.Pin_1]
+  TX: [J.Pin_2]
+  RX: [J.Pin_3]
+  VCC: [J.Pin_4]
+placement:
+  - {rule: edge, part: J, prefer: any}

@@ -11,7 +11,7 @@ Kurulum (konteyner geçici; her yeni oturumda):
 Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
   docker/ca/*.crt commit etme; YAML'ı yamlio ile oku (NO/NC tuzağı).
 Durum özeti:
-  - Kütüphane 56 blok (Faz C dalga 1–4 + tvs_local + W5500/MAX31865/LQFP32 + nRF52840/RFM95W/CR2032 + TLV61070A/TPS22917), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
+  - Kütüphane 58 blok (Faz C dalga 1–4 + tvs_local + W5500/MAX31865/LQFP32 + nRF52840/RFM95W/CR2032 + TLV61070A/TPS22917 + Li-ion JST/UART başlık), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
   - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
     (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
   - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.
@@ -515,4 +515,10 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   ripple 0.3 (datasheet tablosu 4.7/6.8 µH). (3) header_uart_swd TX/RX yön açıklaması netleşti.
   Açık geri bildirim (yapılmadı): Li-ion pil konnektörü bloğu yok (conn_power_2pin vekil), yalnız-UART başlık bloğu yok
   (ESP32), terminal pasif pinleri boş bırakılamıyor, G031 SWD portu yok, ADC işlev adları MCU'lar arası tutarsız.
+- Li-ion konnektörü + UART başlığı (2 Ara, ajan geri bildirimi): battery_liion_jst (JST-PH S2B-PH-K-S yan giriş, 2 A,
+  10 µF; kutup standardı yok → plus_pin1 parametresi, varsayılan pin1 = −; ölçü aletiyle kontrol uyarısı),
+  header_uart (1×4: GND, TX, RX, VCC isteğe bağlı/NC; ESP32 için). Derleyici: `when: "!{param}"` olumsuzlama
+  (blocksmith şemasına eklendi). Eval battery_motion_logger artık battery_liion_jst + VBAT ortak ağını bekler; kör
+  Sonnet ajanı kendisi buldu (12/12). bat_relay test kartı (JST + UART başlık ile) 2 koşu 0 açık / DRC 0.
+  Ajan notu "C3 @USB_DP çalışmıyor" doğrulanmadı (IO19/IO18 atanıyor).
 

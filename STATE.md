@@ -1,9 +1,9 @@
 # STATE — HardForge (2026-12-02)
 
 ## Son yapılanlar
+- Yeni bloklar: battery_liion_jst (kutup parametreli), header_uart; `when: "!{p}"`. Test kartı 0/0, eval vakası 12/12.
 - Mimar eval (oturum içi Sonnet, anahtarsız): 153/153. Düzeltme: ESP32/nRF I2C sahte ORPHAN uyarısı + adres denetimi; buck dalgalanması anma akımına göre.
-- Yeni bloklar: boost_tlv61070a (Li-ion→5 V / 2×AA→3.3 V, boost.stage hesabı), load_switch_tps22917 (yumuşak kalkış).
-  Yerleşim: röle/şebeke pedlerinin 3 mm HV açıklığına başka parça giremez (önce DRC 2 hata; şimdi 0/0, bench aynı).
+- boost_tlv61070a, load_switch_tps22917. Yerleşim: röle/şebeke pedlerinin 3 mm HV açıklığına başka parça giremez (önce DRC 2 hata; şimdi 0/0, bench aynı).
 - Yuvarlama sonrası çakışma yeniden yerleştirilir (yalnızca yasal tohum yoksa seçilir): L433 pt100 50×40 sabit kart
   artık yasal. Freerouting göreli -o yolunda DSN bulamıyordu → yollar mutlak. Bench: kartlar main ile aynı yerleşir.
 - Model finali (17 vaka = 9 + 8 zor, ×2, OpenRouter): Sonnet 5.5 1.000 $1.90/koşu; Haiku 5.5 0.996 $0.19;
@@ -16,7 +16,7 @@
 
 ## Sıradaki adım
 1. Açık iş yok (rota); kalan klemens blokları (2 pin, OBD sabit pinout) swappable gerektirmez.
-2. Blok adayı (ajan geri bildirimi): Li-ion pil konnektörü (JST-PH), yalnız-UART başlık; sonra eFuse, IMU (LSM6DSO).
+2. Blok adayı: eFuse/ideal diyot (güç yolu), IMU (LSM6DSO); terminal pasif pinleri için isteğe bağlı port.
    Kullanıcı kararı: tanıtım videosu.
 
 ## Ölçüm
