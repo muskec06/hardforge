@@ -11,7 +11,7 @@ Kurulum (konteyner geçici; her yeni oturumda):
 Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
   docker/ca/*.crt commit etme; YAML'ı yamlio ile oku (NO/NC tuzağı).
 Durum özeti:
-  - Kütüphane 61 blok (Faz C dalga 1–4 + tvs_local + W5500/MAX31865/LQFP32 + nRF52840/RFM95W/CR2032 + TLV61070A/TPS22917 + Li-ion JST/UART başlık + TPS2116/LSM6DSO + AO3401A ters kutup), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
+  - Kütüphane 62 blok (Faz C dalga 1–4 + tvs_local + W5500/MAX31865/LQFP32 + nRF52840/RFM95W/CR2032 + TLV61070A/TPS22917 + Li-ion JST/UART başlık + TPS2116/LSM6DSO + AO3401A ters kutup + LM74700 ideal diyot), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
   - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
     (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
   - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.

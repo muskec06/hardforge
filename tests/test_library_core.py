@@ -398,7 +398,8 @@ def test_new_blocks_pass_the_gate_without_warnings():
     from hardforge.agent.blockcheck import check_block
     for name in ("nrf52840_module", "lora_rfm95w", "battery_cr2032", "boost_tlv61070a", "load_switch_tps22917",
                  "battery_liion_jst", "header_uart",
-                 "imu_lsm6dso", "power_mux_tps2116", "reverse_protection_pmos"):
+                 "imu_lsm6dso", "power_mux_tps2116", "reverse_protection_pmos",
+                 "input_protection_ideal_diode"):
         r = check_block((EXAMPLES.parent / "blocks" / f"{name}.yaml").read_text(), erc=False)
         assert r["ok"] and r["warnings"] == 0, (name, [c for c in r["checks"] if not c["ok"]])
 
@@ -499,6 +500,20 @@ def test_reverse_protection_and_partly_used_terminal(tmp_path):
     apply_swaps(cd, pin_nets, [(j, "2", "3")])                         # the board moved the unused position
     assert j + ".3" in cd.no_connects and j + ".2" not in cd.no_connects
     assert pin_nets == {(j, "2"): "GND", (j, "3"): f"unconnected-({j}-Pin_3-Pad3)"}   # KiCad's per-pin NC name
+
+
+def test_ideal_diode_input_protection_drops_into_bm1(tmp_path):
+    src = (EXAMPLES / "bm1.design.yaml").read_text()
+    p = tmp_path / "bm1i.design.yaml"
+    p.write_text(src.replace("block: input_protection_auto,", "block: input_protection_ideal_diode,")
+                 .replace("board:\n  size: [50, 35]", "board:\n  size: [55, 35]"))
+    cd = compile_design(p)
+    assert cd.ok and [i.message for i in cd.issues] == [], [i.message for i in cd.issues]
+    nets = {k.split("/")[-1]: {(x.ref, x.function) for x in n.nodes} for k, n in cd.board.nets.items()}
+    q = next(r for r, x in cd.parts.items() if x.instance == "prot" and r.startswith("Q"))
+    u = next(r for r, x in cd.parts.items() if x.instance == "prot" and r.startswith("U"))
+    assert {(q, "D"), (u, "CATHODE")} <= nets["VIN_PROT"]          # FET drain and sense pin on the protected rail
+    assert {(q, "S"), (u, "ANODE"), (u, "EN")} <= nets["FUSED"]    # source on the input side, always enabled
 
 
 def test_when_negation():

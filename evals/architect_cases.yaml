@@ -24,7 +24,7 @@ cases:
       Araç içi 12V'tan beslenen ESP32-S3 CAN düğümü; USB-C'den programlanabilsin, OBD tarafına 5 pinli terminal.
       Ters polarite ve aşırı gerilim koruması olsun. 3.3V hatta en fazla 1A çekilir.
     expect:
-      blocks: [esp32s3_module, can_sn65hvd230, input_protection_auto, buck_lmr36510, usb_c_device]
+      blocks: [esp32s3_module, can_sn65hvd230, input_protection_auto|input_protection_ideal_diode, buck_lmr36510, usb_c_device]
       params: {buck_lmr36510: {iout: 1A}}
   - id: hse_crystal
     request: >
@@ -127,7 +127,7 @@ cases:
       12V DC motor sürücü kartı: DRV8871 (en fazla 2 A), motor beslemesinin akımını INA219 ile ölç,
       ESP32-C3 ile Wi-Fi kontrol. Tek 12V girişten beslenir.
     expect:
-      blocks: [motor_drv8871, ina219_monitor, esp32c3_module, conn_power_2pin|input_protection_auto,
+      blocks: [motor_drv8871, ina219_monitor, esp32c3_module, conn_power_2pin|input_protection_auto|input_protection_ideal_diode,
                buck_lmr36510|buck_ap6320x]
       params: {motor_drv8871: {i_trip: 2}}
       same_net:
@@ -183,8 +183,20 @@ cases:
     expect:
       blocks: [esp32c3_module, usb_c_device, liion_charger_mcp73831, battery_liion_jst, reverse_protection_pmos,
                ldo_ap2112k, terminal_3pin_lv]
-      no_blocks: [input_protection_auto]
+      no_blocks: [input_protection_auto, input_protection_ideal_diode]
       same_net:
         - [battery_liion_jst.VBAT, reverse_protection_pmos.VIN]
         - [reverse_protection_pmos.VOUT, liion_charger_mcp73831.VBAT]
         - [reverse_protection_pmos.VOUT, ldo_ap2112k.VIN]
+
+  - id: ideal_diode_can_node
+    hard: true
+    request: >
+      24V endüstriyel panodan beslenen STM32 tabanlı CAN düğümü, girişten 1.5A'e kadar akım çekebilir. Ters
+      bağlantı ve aşırı gerilim darbelerine karşı korunsun ama giriş koruması diyot gibi ısınmasın. 3.3V
+      anahtarlamalı regülatör.
+    expect:
+      blocks: [input_protection_ideal_diode, buck_lmr36510, can_sn65hvd230|canfd_tcan332]
+      no_blocks: [input_protection_auto]
+      same_net:
+        - [input_protection_ideal_diode.VOUT, buck_lmr36510.VIN]

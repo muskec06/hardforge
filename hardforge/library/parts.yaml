@@ -374,6 +374,30 @@ AO3401A:
   description: "P-channel MOSFET -30 V, -4 A, Vgs ±12 V, 85 mΩ at -2.5 V (reverse-polarity / high-side switch)"
   pins: ["1 G input", "2 S passive", "3 D passive"]
 
+LM74700:
+  symbol: Power_Management:LM74700
+  footprint: Package_TO_SOT_SMD:SOT-23-6
+  prefix: U
+  mpn: LM74700QDBVRQ1
+  description: "Ideal diode controller for an external N-MOSFET, 3.2–65 V, −65 V reverse, 80 µA"
+  pins: ["1 VCAP passive", "2 GND power_in", "3 EN input", "4 CATHODE input", "5 GATE output", "6 ANODE power_in"]
+
+DMN6140L:
+  symbol: Transistor_FET:DMN6140L
+  footprint: Package_TO_SOT_SMD:SOT-23
+  prefix: Q
+  mpn: DMN6140L-7
+  description: "N-channel MOSFET 60 V, 2.3 A, Vgs ±20 V, Vth ≤ 2 V (ideal-diode pass FET)"
+  pins: ["1 G input", "2 S passive", "3 D passive"]
+
+SMAJ33CA:
+  symbol: Diode:SMAJ33CA
+  footprint: "Diode_SMD:D_SMA"
+  prefix: D
+  mpn: SMAJ33CA
+  description: "33 V bidirectional TVS, 400 W (12 V vehicle / 24 V industrial input ahead of an ideal diode)"
+  pins: ["1 A1 passive", "2 A2 passive"]
+
 PC817:
   symbol: Isolator:PC817
   footprint: Package_DIP:SMDIP-4_W7.62mm

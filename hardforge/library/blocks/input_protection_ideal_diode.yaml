@@ -1,0 +1,40 @@
+name: input_protection_ideal_diode
+title: "12/24 V DC input protection with an ideal diode (fuse + bidirectional TVS + LM74700 + N-MOSFET, ≤ 2 A)"
+description: >
+  For 12 V vehicle or 24 V industrial inputs where the SS110 Schottky of input_protection_auto wastes too much (0.5 V
+  and its heat at 1–2 A): an SMD fuse, a bidirectional TVS on the input (clamps load dump and the reverse-battery
+  surge, as in the LM74700-Q1 datasheet's 12 V application), then the LM74700 driving a DMN6140L in the plus line
+  (source to the input, drain to the output). Forward drop ≈ I × 0.1 Ω; a reversed battery or a falling input
+  turns the FET off, so the bulk capacitors behind it hold up. EN is tied to the input (always on). The SMAJ33CA
+  clamps near 53 V, inside the LM74700's 65 V and the LMR36510's 65 V; it starts conducting at 36.7 V, so this
+  block does not suit 24 V trucks with a 48 V jump start. Capacitors here need a 100 V rating.
+params:
+  fuse: {default: 1A, doc: "Fuse current (≥ the load current, ≤ 2 A for the DMN6140L)"}
+ports:
+  VIN: power_in
+  VOUT: power_out
+  GND: ground
+parts:
+  F: {part: Fuse_1206, value: "{fuse}"}
+  D_TVS: {part: SMAJ33CA}
+  Q: {part: DMN6140L}
+  U: {part: LM74700}
+  C_VCAP: {part: C, value: 100nF}          # ≥ 0.1 µF and ≥ 10 × Ciss of the FET
+  CIN: {part: C, value: 100nF/100V}        # datasheet minimum 22 nF
+  COUT: {part: C, value: 1uF/100V}         # datasheet minimum 100 nF; the regulator adds its own bulk
+nets:
+  VIN: [F.1]
+  FUSED: [F.2, D_TVS.1, CIN.1, Q.S, U.ANODE, U.EN, C_VCAP.2]
+  VCAP: [U.VCAP, C_VCAP.1]
+  GATE: [U.GATE, Q.G]
+  VOUT: [Q.D, U.CATHODE, COUT.1]
+  GND: [D_TVS.2, CIN.2, COUT.2, U.GND]
+currents:
+  VIN: "{fuse}"
+  FUSED: "{fuse}"
+  VOUT: "{fuse}"
+placement:
+  - {rule: edge_near, part: F, to: connector}
+  - {rule: near, part: D_TVS, to: F.2, max_mm: 5}
+  - {rule: near, part: U, to: Q.G, max_mm: 5}
+  - {rule: near, part: C_VCAP, to: U.VCAP, max_mm: 3}

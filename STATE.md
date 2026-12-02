@@ -1,10 +1,10 @@
 # STATE — HardForge (2026-12-02)
 
 ## Son yapılanlar
+- input_protection_ideal_diode (sigorta + SMAJ33CA + LM74700 + DMN6140L, 12/24 V, ≤ 2 A): SS110'un 0.5 V düşümü yerine ~0.1 Ω. Kör eval 7/7.
 - reverse_protection_pmos (AO3401A, Li-ion ters kutup, şarj yönünde de iletir); klemens pinleri isteğe bağlı (boşsa NC; pin değişiminde NC adı da taşınır). Test kartı 0/0 ve 1 açık, eval 13/13.
 - Yeni bloklar: power_mux_tps2116 (USB öncelikli güç yolu), imu_lsm6dso; I2C adres denetimi LIS3DH/LSM6/SHT3x; @I2C_SCL ESP32'de çalışır.
 - Mimar eval (oturum içi Sonnet, anahtarsız): 153/153. Düzeltme: ESP32/nRF I2C sahte ORPHAN uyarısı + adres denetimi; buck dalgalanması anma akımına göre.
-- boost_tlv61070a, load_switch_tps22917; yerleşimde röle/şebeke pedi 3 mm HV açıklığı korunur.
 - Yuvarlama sonrası çakışma yeniden yerleştirilir (L433 50×40 sabit kart yasal); Freerouting yolları mutlak.
 - Model finali (17 vaka = 9 + 8 zor, ×2, OpenRouter): Sonnet 5.5 1.000 $1.90/koşu; Haiku 5.5 0.996 $0.19;
   MiniMax M3.1 Flash 0.996 $0.29; DeepSeek V4.1 Flash 0.996 $0.36; GLM 5.3 Flash 0.993 $0.12; GLM FlashX 0.992 $0.35.
@@ -16,7 +16,7 @@
 
 ## Sıradaki adım
 1. Açık rota işi yok. GND ped düzeltme izi artık keepout'u kesmez (bench kartlarında bakır birebir aynı).
-2. Blok adayı: eFuse (aşırı akım), 5–24 V giriş için ideal diyot denetleyici.
+2. Blok adayı: eFuse (TPS2660, 24 V endüstriyel aşırı akım/gerilim); 48 V takviyeli kamyon girişi (65 V üstü).
    Kullanıcı kararı: tanıtım videosu.
 
 ## Ölçüm
