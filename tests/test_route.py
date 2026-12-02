@@ -176,6 +176,25 @@ def test_high_voltage_class_and_check(tmp_path):
     assert len(hvc) == 3 and all("too_close" in c for c in hvc)
 
 
+
+def test_high_voltage_width_fits_terminal_pitch(tmp_path):
+    """5 A contacts want 2.8 mm tracks, but a 5.08 mm terminal (2.6 mm pads) with 3 mm clearance only lets
+    1.55 mm leave a pad: the HV class is capped there (widening after routing adds copper) and a warning says so."""
+    import json
+    import yaml
+    from hardforge.circuit.compiler import Design, compile_design
+    from hardforge.eda.kicad_pcb import write_pcb
+    d = yaml.safe_load(open("examples/thermostat/design/thermostat.design.yaml").read())
+    rly = next(b for b in d["blocks"].values() if b["block"] == "relay_lowside_npn")
+    rly.setdefault("params", {})["i_contact"] = 5
+    pcb = tmp_path / "t.kicad_pcb"
+    r = write_pcb(compile_design(Design(**d)), pcb)
+    hv = [c for c in json.loads(pcb.with_suffix(".kicad_pro").read_text())["net_settings"]["classes"]
+          if c["name"].startswith("HF_HV")]
+    assert hv and all(c["track_width"] == 1.55 and c["clearance"] == 3.0 for c in hv)
+    assert any("narrowed to 1.55 mm" in w for w in r.warnings)
+    assert all(c["width_mm"] == 2.8 for n, c in r.currents.items() if "HEATER" in n)   # widen target kept
+
 def test_crystal_check(tmp_path):
     import yaml
     from hardforge.circuit.compiler import Design, compile_design

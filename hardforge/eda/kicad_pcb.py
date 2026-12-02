@@ -643,6 +643,26 @@ class PcbWriter:
                     out[net] = max(out.get(net, 0.0), clr)
         return out
 
+    def hv_width_cap(self, net: str, clr: float) -> Optional[float]:
+        """Widest track (0.05 mm steps) whose round end, centred on a pad of `net`, keeps `clr` from every
+        other pad of the same footprint. A 5.08 mm screw terminal with 2.6 mm pads and 3 mm clearance allows
+        1.55 mm: a wider HV class could never connect to its own pads, so the router leaves the net open."""
+        cap = None
+        for (ref, pin), n in self.pin_net.items():
+            if n != net or ref not in self.cd.parts:
+                continue
+            fp = load_footprint(self.cd.parts[ref].footprint)
+            if fp is None:
+                continue
+            for p in (q for q in fp.pads if q.number == pin):
+                for o in fp.pads:
+                    if o.number == pin or self.pin_net.get((ref, o.number)) == net or o.kind == "connect":
+                        continue
+                    d = math.hypot(o.at[0] - p.at[0], o.at[1] - p.at[1]) - max(o.size) / 2
+                    w = math.floor(2 * (d - clr) / 0.05 + 1e-9) * 0.05
+                    cap = w if cap is None else min(cap, w)
+        return None if cap is None else round(cap, 2)
+
     def project(self) -> dict:
         r = self.fab["rules"]
         classes = []
@@ -651,6 +671,14 @@ class PcbWriter:
         hv = self.hv_nets()
         for net, clr in hv.items():                 # an HV net's class carries its current width too
             w = max(cur[net]["width_mm"] if net in cur else 0.0, base["Default"]["track_width"])
+            cap = self.hv_width_cap(net, clr)
+            if cap is not None and w > cap + 1e-9:
+                w = max(cap, base["Default"]["track_width"])
+                note = (f"{net}: track narrowed to {w:.2f} mm so it can leave its pads with {clr:g} mm high-voltage "
+                        f"clearance (current needs {cur[net]['need_mm'] if net in cur else 0:.2f} mm); for the full "
+                        "current use a wider-pitch terminal (7.5 mm) or add copper by hand")
+                if note not in self.warnings:
+                    self.warnings.append(note)
             cur[net] = {**cur.get(net, {}), "class": f"HF_HV{clr:.2f}_W{w:.2f}", "width_mm": w}
         for cname in sorted({e["class"] for e in cur.values() if e["class"].startswith("HF_HV")}):
             clr, w = (float(x) for x in cname[5:].split("_W"))
