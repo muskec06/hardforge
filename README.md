@@ -60,6 +60,16 @@ To check your own board, export its netlist from KiCad:
 kicad-cli sch export netlist --format kicadxml -o hardware/board.net board.kicad_sch
 ```
 
+## Use it from Claude Code / Claude Desktop (MCP)
+
+```bash
+claude mcp add hardforge -- hardforge mcp
+```
+
+Then ask in plain words ("a 24 V CAN node with an STM32 and an eFuse"). The server gives your model the
+Architect's tools (block library, design check with datasheet calculations, submit) and the placement tools;
+the design is written as `<name>.design.yaml`, and `hardforge pcb <file> --route` builds the board.
+
 ## Layout
 
 | Path | Contents | Status |

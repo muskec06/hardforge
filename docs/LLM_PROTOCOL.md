@@ -96,3 +96,6 @@ Her tur raporun `auto_repairs` alanına yazılır.
 hardforge mcp        # stdio; istemcide: command "hardforge", args ["mcp"]
 ```
 Araç şemaları: `hardforge/agent/place_tools.json` (function-calling biçiminde).
+Mimar araçları da MCP'de (3 Ara): `hf_list_blocks / hf_block_info / hf_check_design / hf_submit_design /
+hf_propose_block` (submit/propose'a isteğe bağlı `out` dosya yolu). `instructions` = Mimar sistem talimatı +
+yerleşim talimatı. Claude Code: `claude mcp add hardforge -- hardforge mcp`.

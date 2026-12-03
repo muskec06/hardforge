@@ -35,7 +35,22 @@ def test_mcp_initialize_list_call():
     rs = [json.loads(x) for x in out.getvalue().splitlines()]
     assert [r["id"] for r in rs] == [1, 2, 3, 4]               # the notification gets no reply
     assert "Never produce coordinates" in rs[0]["result"]["instructions"]
-    assert [t["name"] for t in rs[1]["result"]["tools"]] == ["hf_infer_constraints", "hf_validate", "hf_place", "hf_modify"]
+    assert [t["name"] for t in rs[1]["result"]["tools"]] == ["hf_list_blocks", "hf_block_info", "hf_check_design",
+                                                             "hf_submit_design", "hf_propose_block",
+                                                             "hf_infer_constraints", "hf_validate", "hf_place", "hf_modify"]
+    assert "You design electronics boards" in rs[0]["result"]["instructions"]
     body = json.loads(rs[2]["result"]["content"][0]["text"])
     assert body["rejected"][0]["code"] == "RULE_TYPE" and rs[3]["error"]["code"] == -32601
     assert json.loads(open("hardforge/agent/place_tools.json").read()) == T.TOOLS
+
+
+def test_mcp_architect_tools_check_and_submit(tmp_path):
+    """The architect's tools over MCP: check returns calcs, submit writes the design where the client asks."""
+    y = open("hardforge/library/examples/thermostat.design.yaml").read()
+    r = mcp_server.handle({"id": 1, "method": "tools/call",
+                           "params": {"name": "hf_check_design", "arguments": {"yaml": y}}})["result"]
+    assert not r["isError"] and json.loads(r["content"][0]["text"])["ok"]
+    out = tmp_path / "t.design.yaml"
+    r = mcp_server.handle({"id": 2, "method": "tools/call",
+                           "params": {"name": "hf_submit_design", "arguments": {"yaml": y, "out": str(out)}}})["result"]
+    assert not r["isError"] and out.read_text().strip() == y.strip()
