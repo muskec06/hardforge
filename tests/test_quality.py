@@ -43,3 +43,18 @@ def test_pair_coupling(tmp_path):
     assert quality.coupling(p, "USB_DN", "USB_DP", gap=1.0) == 0.67   # the 5 mm leg runs alone
     assert quality.coupling(p, "CANH", "CANL") == 0.3                  # crossing: only near the crossing
     assert quality.diff_pairs(p, [{"type": "diff_pair", "nets": ["USB_DP", "USB_DN"]}])[0]["coupled"] == 0.0
+
+
+def test_kicad10_inline_net_names(tmp_path):
+    # KiCad 10 boards drop the net table and name nets inline on tracks, vias and pads
+    p = tmp_path / "b.kicad_pcb"
+    p.write_text('(kicad_pcb (version 20260206)\n'
+                 ' (footprint "L" (at 0 0) (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net "/SW"))\n'
+                 '  (pad "2" smd rect (at 2 0) (size 1 1) (layers "F.Cu") (net "/SW")))\n'
+                 ' (segment (start 0 0) (end 3 4) (width 0.2) (layer "F.Cu") (net "/SW") (uuid "a"))\n'
+                 ' (via (at 3 4) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net "/SW") (uuid "b")))\n')
+    s = quality.net_stats(p)
+    assert s["SW"] == {"length_mm": 5.0, "vias": 1, "segments": 1}
+    assert quality.net_points(p, ["SW"]) == [(0.0, 0.0), (3.0, 4.0)]
+    from hardforge.eda import sexpr as S
+    assert quality._pads_per_net(S.parse(p.read_text())) == {"SW": 2}

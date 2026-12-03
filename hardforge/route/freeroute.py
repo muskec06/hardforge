@@ -141,7 +141,7 @@ def _net_of(item: dict) -> str:
 SHAVE_MAX_MM = 0.01      # clearance deficits up to this are Freerouting rounding (45° segments: 0.1975 of 0.2)
 SHAVE_EXTRA_MM = 0.002   # per side, on top of the deficit
 _SEG = re.compile(r'\(segment\s+\(start ([-\d.]+) ([-\d.]+)\)\s+\(end ([-\d.]+) ([-\d.]+)\)\s+\(width ([\d.]+)\)'
-                  r'\s+\(layer "([^"]+)"\)\s+\(net (\d+)\)\s+\(uuid "([^"]+)"\)')
+                  r'\s+\(layer "([^"]+)"\)\s+\(net (\d+|"[^"]*")\)\s+\(uuid "([^"]+)"\)')
 
 
 def _seg_dist(px, py, x0, y0, x1, y1) -> float:

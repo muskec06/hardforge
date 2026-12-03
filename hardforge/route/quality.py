@@ -12,6 +12,22 @@ from pathlib import Path
 
 from hardforge.eda import sexpr as S
 
+
+def net_names(tree) -> dict[str, str]:
+    """Net code → name from the board's net table (KiCad ≤9); empty on KiCad 10 boards, which name nets inline."""
+    return {str(n[1]): str(n[2]) for n in S.children(tree, "net") if len(n) > 2}
+
+
+def net_of(e, names: dict[str, str]) -> str:
+    """Net name of a segment/via/pad: `(net 3)` + table (KiCad ≤9), `(net 3 "x")` (≤9 pads) or `(net "x")` (10)."""
+    n = S.child(e, "net")
+    if n is None or len(n) < 2:
+        return ""
+    if len(n) > 2:
+        return str(n[2])
+    v = str(n[1])
+    return names.get(v, v) if names else v
+
 # default intra-pair length tolerance (mm) by pair name; others are reported without a limit.
 # USB full/low speed (12 / 1.5 Mb/s, CP2104-class bridges): 20 mm ≈ 120 ps, <0.2 % of a bit.
 # USB 2.0 high speed needs ~150 mil (3.8 mm): give the rule max_skew_mm: 3.8.
@@ -27,17 +43,17 @@ def board_net(name: str) -> str:
 def net_stats(pcb: Path) -> dict[str, dict]:
     """{net name (no leading '/'): {length_mm, vias, segments}} of a routed board."""
     tree = S.parse(Path(pcb).read_text())
-    names = {str(n[1]): str(n[2]) for n in S.children(tree, "net") if len(n) > 2}
+    names = net_names(tree)
     out: dict[str, dict] = defaultdict(lambda: {"length_mm": 0.0, "vias": 0, "segments": 0})
     for seg in S.children(tree, "segment") + S.children(tree, "arc"):
-        n = names.get(S.value(seg, "net"), "")
+        n = net_of(seg, names)
         s, e = S.child(seg, "start"), S.child(seg, "end")
         if not n or s is None or e is None:
             continue
         out[n.lstrip("/")]["length_mm"] += math.hypot(float(e[1]) - float(s[1]), float(e[2]) - float(s[2]))
         out[n.lstrip("/")]["segments"] += 1
     for v in S.children(tree, "via"):
-        n = names.get(S.value(v, "net"), "")
+        n = net_of(v, names)
         if n:
             out[n.lstrip("/")]["vias"] += 1
     return {k: {**v, "length_mm": round(v["length_mm"], 2)} for k, v in out.items()}
@@ -47,10 +63,10 @@ def net_points(pcb: Path, nets: list[str]) -> list[tuple[float, float]]:
     """Track end points of these nets (a corridor to clear before re-routing them)."""
     tree = S.parse(Path(pcb).read_text())
     want = {n.lstrip("/") for n in nets}
-    codes = {str(n[1]) for n in S.children(tree, "net") if len(n) > 2 and str(n[2]).lstrip("/") in want}
+    names = net_names(tree)
     pts = set()
     for seg in S.children(tree, "segment"):
-        if S.value(seg, "net") in codes:
+        if net_of(seg, names).lstrip("/") in want:
             for k in ("start", "end"):
                 c = S.child(seg, k)
                 pts.add((round(float(c[1]), 2), round(float(c[2]), 2)))
@@ -61,10 +77,10 @@ COUPLED_MM = 0.6      # centre-to-centre distance up to which two pair tracks co
 
 
 def _segments(tree, net: str) -> list[tuple]:
-    names = {str(n[1]): str(n[2]).lstrip("/") for n in S.children(tree, "net") if len(n) > 2}
+    names = net_names(tree)
     out = []
     for seg in S.children(tree, "segment"):
-        if names.get(S.value(seg, "net")) == net:
+        if net_of(seg, names).lstrip("/") == net:
             s, e = S.child(seg, "start"), S.child(seg, "end")
             out.append((float(s[1]), float(s[2]), float(e[1]), float(e[2]), S.value(seg, "layer")))
     return out
@@ -127,9 +143,9 @@ def _pads_per_net(tree) -> dict[str, int]:
     out: dict[str, int] = defaultdict(int)
     for fp in S.children(tree, "footprint"):
         for pad in S.children(fp, "pad"):
-            net = S.child(pad, "net")
-            if net is not None and len(net) > 2:
-                out[str(net[2]).lstrip("/")] += 1
+            net = net_of(pad, {})
+            if net:
+                out[net.lstrip("/")] += 1
     return out
 
 

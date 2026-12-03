@@ -71,7 +71,7 @@ def read_board(pcb: Path) -> dict:
             net = S.child(p, "net")
             layers = [str(x) for x in (S.child(p, "layers") or [None])[1:]]
             pads.append({"x": fx + px, "y": fy + py, "w": w, "h": h, "shape": str(p[3]),
-                         "net": str(net[2]) if net and len(net) > 2 else "", "num": str(p[1]),
+                         "net": str(net[-1]) if net and len(net) > 1 else "", "num": str(p[1]),
                          "front": any(l.startswith(("F.", "*")) for l in layers),
                          "tht": str(p[2]) == "thru_hole"})
         crt = []
