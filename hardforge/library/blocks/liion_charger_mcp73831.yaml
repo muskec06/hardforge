@@ -4,7 +4,8 @@ description: >
   Linear charging from USB 5 V, 4.20 V termination. 4.7 µF on VDD and VBAT (datasheet). PROG resistor: I_REG
   (mA) = 1000 / R_PROG (kΩ). STAT: low while charging → the red LED lights. Thermal: (VDD − VBAT) × I; at 500 mA
   the SOT-23-5 heats up (θJA 230 K/W); its built-in thermal regulation lowers the current itself, board copper
-  is recommended.
+  is recommended. A load on VBAT keeps the charge current above the C/10 termination (Microchip AN1149): fine for
+  a duty-cycled sensor node; for a steady load put power_mux_tps2116 between the cell and the load.
 params:
   i_chg: {default: 0.2, doc: "charge current (A), 15–500 mA"}
   r_prog: {default: auto, doc: "auto → from i_chg"}

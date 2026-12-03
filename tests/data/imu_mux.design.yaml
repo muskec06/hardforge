@@ -1,0 +1,17 @@
+name: imu_mux_test
+description: ESP32-C3 motion node, LSM6DSO IMU, USB-C charging, USB-priority power path with Li-ion fallback, TPS63001 3.3 V.
+blocks:
+  usb:  {block: usb_c_device, ports: {VBUS: VBUS, GND: GND}}
+  chg:  {block: liion_charger_mcp73831, params: {i_chg: 0.2}, ports: {VIN: VBUS, VBAT: VBAT, GND: GND}}
+  bat:  {block: battery_liion_jst, ports: {VBAT: VBAT, GND: GND}}
+  mux:  {block: power_mux_tps2116, ports: {VIN1: VBUS, VIN2: VBAT, VOUT: VSYS, GND: GND}}
+  reg:  {block: buckboost_tps63001, params: {vin_min: 3.0, vin_max: 5.25, iout: 0.5}, ports: {VIN: VSYS, VOUT: +3V3, GND: GND}}
+  mcu:  {block: esp32c3_module, ports: {VDD: +3V3, GND: GND}}
+  imu:  {block: imu_lsm6dso, params: {pullups: true}, ports: {VDD: +3V3, GND: GND}}
+connections:
+  USB_DP: [usb.DP, mcu.IO19]
+  USB_DN: [usb.DN, mcu.IO18]
+  I2C_SCL: [mcu.IO5, imu.SCL]
+  I2C_SDA: [mcu.IO4, imu.SDA]
+  IMU_INT1: [mcu.IO6, imu.INT1]
+  USB_PRESENT: [mcu.IO3, mux.ST]

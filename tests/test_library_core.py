@@ -666,3 +666,12 @@ def test_can_transceiver_on_mcu_without_can_is_an_error():
     d["connections"]["CAN_TX"] = d["connections"].pop("TXCAN")
     msgs = [f.message for f in run_checks(compile_design(Design(**d)).board) if f.code == "PIN_MUX"]
     assert any("no CAN peripheral" in m for m in msgs)
+
+
+def test_charger_feeding_the_load_directly_is_flagged():
+    """MCP73831 VBAT on the LDO's input (tracker example) warns about load sharing; behind a TPS2116 mux it
+    does not."""
+    from hardforge.eda.checks import run_checks
+    codes = lambda p: [f.code for f in run_checks(compile_design(p).board)]   # noqa: E731
+    assert "CHARGER_LOAD_SHARING" in codes(EXAMPLES / "esp32c3_tracker.design.yaml")
+    assert "CHARGER_LOAD_SHARING" not in codes(DATA / "imu_mux.design.yaml")

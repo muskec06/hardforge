@@ -563,3 +563,4 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - freeroute._shave: DRC'de ≤10 µm clearance açığı → o segment inceltilir (fab min altına inmez); BM1 0.1975 mm hatası 0. Bench 3 Ara: gateway 2–4 (_shave çalışmadı, varyans), datalogger 2/2, BM1 0/1 → run2 temiz (_shave 1 segment).
 - Denendi, alınmadı (3 Ara): rp2040_min FLASH facing:true → QSPI açıkları 0/4 ama her koşu 3 açık (USB_DM_I + 2 GND; önce 2,2,2 + 8 aykırı). Darboğaz USB tarafına kaydı; wip/rp2040-flash-facing silinebilir.
 - Kör eval Li-ion 3 vaka (3 Ara): 12/12, 13/13, 14/14; buckboost_tps63001 yalnız imu_power_path'te (USB+pil yolu) seçildi. hf_check_design artık 'calcs' (blok başına hesap sonuçları tek satır) döndürür.
+- CHARGER_LOAD_SHARING (uyarı): MCP73831 V_BAT rayında (pass elemanları dahil) TPS2116 dışı power_in yük → AN1149 notu; esp32c3_tracker örneği uyarır (görev döngülü düğüm, bilinçli), mux'lu tasarım uyarmaz.

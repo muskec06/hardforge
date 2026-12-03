@@ -155,6 +155,27 @@ def run_checks(board: Board, mcu_ref: Optional[str] = None, pinmap: Optional[Pin
                                      "use '@FDCAN1_TX'/'@FDCAN1_RX' on an MCU with CAN (stm32g431k_min, "
                                      "stm32l433_min, ESP32 TWAI)"))
 
+    # 9. a linear Li-ion charger's battery pin feeding the load directly: the load current keeps the charge
+    #    current above the termination threshold, so the charger never terminates and the cell floats at 4.2 V
+    #    (Microchip AN1149: load sharing). A power mux (TPS2116) between battery and load is the fix.
+    for nets in _rails(board):
+        refs = {n.ref for net in nets for n in net.nodes}
+        chg = [r for r in refs if board.components.get(r) and "MCP73831" in board.components[r].ident()]
+        if not chg:
+            continue
+        bat = {n.ref for net in nets for n in net.nodes if n.ref in chg and n.function.upper() == "V_BAT"}
+        if not bat:
+            continue
+        loads = sorted({n.ref for net in nets for n in net.nodes if n.type == PinType.POWER_IN
+                        and n.ref not in chg and "TPS2116" not in board.components[n.ref].ident()})
+        if loads:
+            F.append(Finding("warning", "CHARGER_LOAD_SHARING",
+                             f"{', '.join(sorted(bat))} charges the cell on the rail that also feeds "
+                             f"{', '.join(loads)}: with a load the charger may never terminate",
+                             [*sorted(bat), *loads],
+                             "fine for a duty-cycled load well below the charge current; otherwise put "
+                             "power_mux_tps2116 (USB priority, battery fallback) between battery and load"))
+
     # 7. a TVS's clamp voltage must stay inside the rating of the regulators/switches on the same rail — the rail
     #    continues through fuses, ferrites, shunts and series pass elements (ideal-diode FET, Schottky)
     for nets in _rails(board):
