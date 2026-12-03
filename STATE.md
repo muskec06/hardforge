@@ -2,29 +2,30 @@
 
 ## Son yapılanlar (ayrıntı HANDOFF.md "3 Ara (devam)")
 - Rakip raporu (docs/reports/2026-12-03-rakip-degerlendirme.md) önerileri 1–6 bitti:
-  MCP'de Mimar araçları (Claude Code'dan tasarım) · /library açık blok kataloğu · Stüdyo'da isteğe bağlı "2 koşu, iyisini seç" ·
+  MCP'de Mimar araçları (Claude Code'dan tasarım) · /library açık blok kataloğu · açık kalan kartta 2. rota ·
   salt okunur paylaşım bağlantısı /s/<token> · mevcut KiCad şeması denetimi (`hardforge check x.kicad_sch`, MCP hf_review_schematic) ·
   galeriye 3 örnek (kamyon CAN, motor sürücü, IMU güç yolu; hepsi 2×0 açık/0 DRC).
-- Faz D temiz rota 5/14. Kütüphane 65 blok / 94 parça; koruma/güç ailesi tamam (ideal diyot, eFuse, LM5164, TPS63001). Kör mimar eval 23 vaka 210/211.
-- Denetimler: PIN_MUX, CAN_PIN_NO_CONTROLLER, TVS_CLAMP_OVER_RATING (ray boyunca), CHARGER_LOAD_SHARING.
+- Kütüphane 65 blok / 94 parça; kör mimar eval 23 vaka 210/211; denetimler PIN_MUX, CAN, TVS rayı, şarj/yük paylaşımı.
+- SW düğümü: sınır 8 mm + düğümdeki her ek ped için 3 mm (BST kondansatörü, dalgalanma ağı) → kamyon 9.7/14 ✔.
+  TPS63001 bobini iki pinle de tutulur: L2 11–23 mm → 8.1 mm, 4/4 koşu 0/0. /library'de "bu blokla başla" (/?req=…).
+
+- 2. ölçüm (docs/reports/2026-12-03-temiz-rota-orani-2.md): 9 kart, temiz koşu 10/18, ort. açık 0.78; 7/9 kartın temiz koşusu var.
+  → Hizmet açık kalan kartı varsayılan olarak bir kez daha rota eder (tries=2). Paylaşım sayfası sürümün kartını gösterir.
 
 ## Denenip alınmayanlar (ayrıntı HANDOFF.md)
 - Freerouting geçiş 8/12, 2. onarım turu, kart büyütme, eşli konnektör, MCU yön, escape kuralı, müzakereli rota,
   sık ilk boyut, rp2040 flash facing. Ders: darboğaz MCU pin çıkışı; vekil ölçü rotayı öngörmez.
 
-- SW düğümü: sınır 8 mm + düğümdeki her ek ped için 3 mm (BST kondansatörü, dalgalanma ağı) → kamyon 9.7/14 ✔.
-  TPS63001 bobini iki pinle de tutulur: L2 11–23 mm → 8.1 mm, 4/4 koşu 0/0. /library'de "bu blokla başla" (/?req=…).
-
 ## Sıradaki adım (aday)
-1. Yoğun MCU kartlarında açık (LQFP32 bloğu fikri; temiz oran 5/14 → hedef ≥8/14).
-2. Paylaşım sayfasına kart önizlemesi (sürüme bağlı kart koşusu gerekir).
+1. RP2040 QSPI pin çıkışı (tek kalan yoğun MCU; gateway sınıfı LQFP32 ile çözülü).
+2. Kalan tek açıklar: ACC_INT/NRST/GND — GND kurtarma (via) adımının başarısızlık nedenleri.
 
 ## Ölçüm
 - Değişiklik kabulü: `hardforge bench -o <abs>` (~1 sa); ön eleme `--placement-only`. Temel: gateway 1 (konteynerde 2–3 varyans), datalogger 3, BM1 0.5.
 - Spec değişikliğinde hızlı kanıt: tüm örneklerin build_spec çıktısı önce/sonra karşılaştırılır.
 
 ## Açık kararlar / kullanıcıdan beklenen
-- Karar (3 Ara): ≤10 µm aralık hatası iz inceltmeyle giderilir; "2 koşu" yalnız isteğe bağlı (sunucu süresi ×2).
+- Karar (3 Ara): ≤10 µm aralık hatası iz inceltmeyle giderilir; açık kalan kart 2. kez rota edilir (varsayılan, ek süre yalnız o kartta).
 - Karar (1 Ara): Studio modeli Haiku 5.5, yedek GLM 5.3 Flash (OpenRouter). Karar (2 Ara): kalan 0–3 açığı kullanıcı KiCad'de bitirir.
 - Kullanıcıdan: GitHub billing (CI), LCSC numaraları, barındırma/fiyat, tanıtım videosu.
 - Silinebilir uzak branch: wip/rp2040-flash-facing, wip/shave, wip/catalog-list, wip/swap-undo, wip/pour-keepout.
