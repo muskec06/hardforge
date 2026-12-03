@@ -30,6 +30,7 @@ KICAD_PCB_VERSION = 20241229
 FAB_DIR = Path(__file__).resolve().parent.parent / "library" / "fab"
 _NS = _uuid.UUID("0c3f5a8e-4b7d-4e21-9d6a-2b8f1e7c5a90")
 ORIGIN = (100.0, 100.0)          # board top-left in KiCad page coordinates
+START_UTILISATION = 0.45         # courtyard share of an auto-sized board's first estimate (a sane start)
 _UUID_ITEMS = {"property", "fp_text", "fp_line", "fp_rect", "fp_circle", "fp_arc", "fp_poly",
                "fp_curve", "pad", "zone", "group", "fp_text_box", "dimension"}
 _LAYERS = [(0, "F.Cu", "signal"), (2, "B.Cu", "signal"), (9, "F.Adhes", "user", "F.Adhesive"),
@@ -243,7 +244,7 @@ class PcbWriter:
             b = load_footprint(pi.footprint).body
             total += (b[2] - b[0] + 1) * (b[3] - b[1] + 1)
         if self.size is None:
-            side = math.sqrt(total / 0.45)              # ~45 % utilisation is a sane start
+            side = math.sqrt(total / START_UTILISATION)
             self.size = (round(side * 1.3), round(side / 1.3))
         bw, bh = self.size
         margin = 1.0

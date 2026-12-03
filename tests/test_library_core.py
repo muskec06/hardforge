@@ -324,10 +324,12 @@ def test_max31865_rtd_block_shares_spi(tmp_path):
 
 
 @pytest.mark.slow
-def test_auto_sized_board_grows_until_legal(tmp_path):
-    """Large edge parts (RJ45, two terminal blocks) make the ~45 % area estimate too small: the
-    flow grows an auto-sized board instead of failing (measured: 63×37 → 68×40 mm)."""
+def test_auto_sized_board_grows_until_legal(tmp_path, monkeypatch):
+    """When the first area estimate is too small (large edge parts: RJ45, terminal blocks) the flow grows an
+    auto-sized board instead of failing. The estimate now fits this board at once, so it is made tight here."""
+    from hardforge.eda import kicad_pcb
     from hardforge.place.flow import run
+    monkeypatch.setattr(kicad_pcb, "START_UTILISATION", 1.0)       # measured: 42×25 → 45×27 → 49×29 mm
     p = tmp_path / "rtd.design.yaml"
     p.write_text(RTD)
     rep = run(p, tmp_path / "out", verify=False)
