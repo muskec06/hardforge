@@ -1,6 +1,7 @@
-# STATE — HardForge (2026-12-02)
+# STATE — HardForge (2026-12-03)
 
 ## Son yapılanlar
+- Tam mimar eval 210/211: tek kayıp motor i_trip (ideal diyot 2 A sınırı ajanı akımı düşürmeye itti) → ideal diyota NTMFS016N06 (≤5 A) seçeneği + uyarı ipucu; tekrar 10/10, motor kartı 2×0/0. buck.stage düşük dalgalanma uyarısı (5 V girişte yanlış alarm) VIN ≥ 2·VOUT'ta değerlendirilir.
 - buck_lm5164 (6–100 V, COT + Type-3 dalgalanma ağı, TI örneğiyle aynı değerler); input_protection_auto'ya SMAJ58A (48 V takviyeli kamyon); yeni denetim TVS_CLAMP_OVER_RATING. Kör eval 12/12; kamyon kartı 2×0/0.
 - efuse_tps2660 (24 V PLC: 0.1–2.2 A akım sınırı, −60 V ters kutup, UV/OV kesme, RTN ayrı net): test kartı 2×0/0, kör eval 10/10. fuse.select: sigorta giriş akımından.
 - input_protection_ideal_diode (sigorta + SMAJ33CA + LM74700 + DMN6140L, 12/24 V, ≤ 2 A): SS110'un 0.5 V düşümü yerine ~0.1 Ω. Kör eval 7/7; BM1 bu blokla 2 koşu 0 açık/0 DRC.
@@ -15,9 +16,8 @@
 
 ## Sıradaki adım
 1. Reddedilen onarım turu artık pin değişimini geri alır (main'de; bench: gateway 2/2 varyans — geri alma orada hiç çalışmadı, datalogger 2/2, bm1 0.5).
-   Yavaş büyüme testi onarıldı (ilk tahmin START_UTILISATION ile daraltılır).
 2. Örnek plc_node (74 parça, 2 katman): rota 0/0 ve 1 GND açık (eFuse GND pini RTN pedinin yanında). Blok adayı: kullanıcı isteğine göre; kütüphane 64 blok, koruma/güç ailesi tamam (obd_terminal 12/24 V + J1939 pinleri).
-   Kullanıcı kararı: tanıtım videosu.
+3. Ajan geri bildirimi: mcu.SWDIO port adı/hata listesi, LMR36510 vin_min varsayılanı, status_led akımı, ina219 otomatik şönt ≥2 A uyarısı, 2 pinli LV motor klemensi.
 
 ## Ölçüm
 - Değişiklik kabulü: `hardforge bench -o out/bench` (~1 sa); ön eleme `--placement-only` (~2 dk).

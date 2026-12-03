@@ -545,3 +545,9 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Bench (wip/swap-undo): gateway 2/2, datalogger 2/2, bm1 0/1. Gateway'de geri alma hiç tetiklenmedi (casusla
   doğrulandı) → fark rota varyansı; merge edildi. Kör Sonnet eval yeni vakalar: 13/13, 7/7, 10/10, 12/12.
 - Model finali notu (STATE'ten taşındı): derleyici Hz/F parametresini birimsiz reddeder; param kısayolu hatası düzeldi.
+
+## 3 Ara — tam eval ve düzeltmeler
+- Tam mimar eval (23 vaka, kör Sonnet) 210/211; kayıp: motor_with_current_sense i_trip 1.8 (fuse.select 2 A FET uyarısı).
+- input_protection_ideal_diode: `fet: DMN6140L|NTMFS016N06` (SO-8FL, ≤5 A; PASS_LIMITS power.py). Tekrar 10/10; motor kartı 2 koşu 0/0, parite 0.
+- buck.stage: i_rated verilince "çok büyük L" kontrolü max(vin_max, 2·VOUT)'ta; 5 V girişli LMR36510/AP6320 yanlış uyarısı kalktı, 68 µH testi hâlâ uyarır.
+- Yavaş büyüme testi önceden onarıldı (START_UTILISATION). Silinebilir uzak branch: wip/pour-keepout, wip/swap-undo.
