@@ -104,13 +104,13 @@ cases:
       Li-ion pille çalışan hareket kaydedici: ESP32-C3, LIS3DH ivmeölçer, durum LED'i. Pil USB-C'den
       şarj edilsin; devre pilden 3.3V regülatörle beslensin.
     expect:
-      blocks: [esp32c3_module, lis3dh_i2c, usb_c_device, liion_charger_mcp73831, ldo_ap2112k|ldo_ams1117,
+      blocks: [esp32c3_module, lis3dh_i2c, usb_c_device, liion_charger_mcp73831, ldo_ap2112k|ldo_ams1117|buckboost_tps63001,
                battery_liion_jst]
       same_net:
         - [usb_c_device.VBUS, liion_charger_mcp73831.VIN]
         - [battery_liion_jst.VBAT, liion_charger_mcp73831.VBAT]
-        - [liion_charger_mcp73831.VBAT, ldo_ap2112k|ldo_ams1117.VIN]
-        - [ldo_ap2112k|ldo_ams1117.VOUT, esp32c3_module.VDD]
+        - [liion_charger_mcp73831.VBAT, ldo_ap2112k|ldo_ams1117|buckboost_tps63001.VIN]
+        - [ldo_ap2112k|ldo_ams1117|buckboost_tps63001.VOUT, esp32c3_module.VDD]
   - id: five_volt_i2c_bridge
     hard: true
     request: >
@@ -167,12 +167,12 @@ cases:
       USB takılıyken devre USB'den beslensin, pil yalnızca USB yokken devreye girsin. 3.3V regülatör.
     expect:
       blocks: [esp32c3_module, imu_lsm6dso, usb_c_device, liion_charger_mcp73831, battery_liion_jst,
-               power_mux_tps2116, ldo_ap2112k|buck_ap6320x]
+               power_mux_tps2116, ldo_ap2112k|buck_ap6320x|buckboost_tps63001]
       no_blocks: [lis3dh_i2c]
       same_net:
         - [usb_c_device.VBUS, power_mux_tps2116.VIN1]
         - [battery_liion_jst.VBAT, power_mux_tps2116.VIN2]
-        - [power_mux_tps2116.VOUT, ldo_ap2112k|buck_ap6320x.VIN]
+        - [power_mux_tps2116.VOUT, ldo_ap2112k|buck_ap6320x|buckboost_tps63001.VIN]
 
   - id: protected_liion_node
     hard: true
@@ -182,12 +182,12 @@ cases:
       çıkaran 3'lü vidalı klemens (bir pozisyon boş kalabilir).
     expect:
       blocks: [esp32c3_module, usb_c_device, liion_charger_mcp73831, battery_liion_jst, reverse_protection_pmos,
-               ldo_ap2112k, terminal_3pin_lv]
+               ldo_ap2112k|buckboost_tps63001, terminal_3pin_lv]
       no_blocks: [input_protection_auto, input_protection_ideal_diode]
       same_net:
         - [battery_liion_jst.VBAT, reverse_protection_pmos.VIN]
         - [reverse_protection_pmos.VOUT, liion_charger_mcp73831.VBAT]
-        - [reverse_protection_pmos.VOUT, ldo_ap2112k.VIN]
+        - [reverse_protection_pmos.VOUT, ldo_ap2112k|buckboost_tps63001.VIN]
 
   - id: ideal_diode_can_node
     hard: true

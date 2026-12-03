@@ -27,6 +27,7 @@ CALCS: dict[str, Callable[..., Any]] = {
     "trace.width": trace.width,
     "ldo.thermal": power.ldo_thermal,
     "shunt.design": power.shunt,
+    "buckboost.tps6300x": power.buckboost_tps6300x,
     "opto.input": power.opto_input,
     "mosfet.lowside": power.mosfet_lowside,
     "charger.prog": power.charger_prog,
@@ -38,7 +39,7 @@ CALCS: dict[str, Callable[..., Any]] = {
 # unit per result key (for display and for writing values back into params)
 UNITS = {"rfbb": "Ω", "rfbb_ideal": "Ω", "r": "Ω", "r_ideal": "Ω", "vout_actual": "V",
          "divider_current": "A", "l_min": "H", "l_std": "H", "ripple_target_a": "A",
-         "ripple_a": "A", "i_peak": "A", "i_valley": "A", "i_in": "A", "vout_ripple": "V", "cin_rms_a": "A",
+         "ripple_a": "A", "i_peak": "A", "l_isat_min": "A", "i_valley": "A", "i_in": "A", "vout_ripple": "V", "cin_rms_a": "A",
          "i": "A", "p_r": "W", "width_mm": "mm", "width_calc_mm": "mm", "vout": "V",
          "p_ldo": "W", "iout_thermal_max": "A", "r_shunt": "Ω", "r_shunt_ideal": "Ω", "i_fullscale": "A", "v_shunt_fs": "V",
          "p_shunt": "W", "i_lsb": "A", "r_in": "Ω", "r_in_ideal": "Ω", "i_f_min": "A", "i_f_max": "A",

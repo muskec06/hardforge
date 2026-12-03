@@ -132,3 +132,21 @@ def efuse_tps2660(i_lim: float, v_uv: float, v_ov: float, r_top: float = 715e3, 
         warn.append(f"thresholds must satisfy 4.2 V ≤ UV ({v_uv} V) < OV ({v_ov} V) ≤ 60 V")
     return {"r_ilim": r_ilim, "i_lim_actual": 12e3 / r_ilim, "r_uv": r_uv, "r_ov": r_ov,
             "v_uv_actual": uv_act, "v_ov_actual": ov_act, "warnings": warn}
+
+
+def buckboost_tps6300x(vin_min: float, vin_max: float, vout: float, iout: float, l: float = 2.2e-6,
+                       fsw: float = 2.5e6, eff: float = 0.9, isw_min: float = 1.6) -> dict:
+    """TPS6300x buck-boost (TI SLVS520C §8.2.2.2): boost duty D = (VOUT − VIN)/VOUT at the lowest input,
+    I_PEAK = IOUT / (η·(1 − D)) + VIN·D / (2·f·L); inductor Isat ≥ 1.2·I_PEAK. Feature list: 1200 mA at 3.3 V in
+    step-down, up to 800 mA in boost; switch current limit 1.6 A minimum (§6.5)."""
+    d = max(0.0, (vout - vin_min) / vout)
+    ipk = iout / (eff * (1 - d)) + vin_min * d / (2 * fsw * l)
+    warn = []
+    if vin_min < 1.8 or vin_max > 5.5:
+        warn.append(f"input {vin_min:g}–{vin_max:g} V is outside the TPS6300x 1.8–5.5 V range")
+    if ipk > isw_min:
+        warn.append(f"peak switch current {ipk:.2f} A at {vin_min:g} V exceeds the 1.6 A minimum current limit:"
+                    " lower IOUT or raise the minimum input")
+    if iout > (0.8 if vin_min < vout else 1.2):
+        warn.append(f"IOUT {iout:g} A exceeds the datasheet {'800 mA boost' if vin_min < vout else '1.2 A'} rating")
+    return {"duty_boost": d, "i_peak": ipk, "l_isat_min": 1.2 * ipk, "warnings": warn}

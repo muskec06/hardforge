@@ -1,0 +1,48 @@
+name: buckboost_tps63001
+title: "TPS63001 3.3 V buck-boost (1.8–5.5 V in: Li-ion + USB, ≤ 0.8 A in boost / 1.2 A in buck)"
+description: >
+  TI TPS63001 fixed 3.3 V buck-boost (TI SLVS520C §8.2, Table 1): keeps 3.3 V from a 1S Li-ion cell discharged to
+  2.5 V up to a 5 V USB rail, where an LDO overheats (AP2112K from 5 V) and a buck drops out below ~3.6 V. Wi-Fi /
+  BLE MCUs on battery + USB (behind power_mux_tps2116 or a charger's system rail). Datasheet circuit: CIN 10 µF,
+  VINA through 100 Ω with 100 nF (filters the control supply), L 2.2 µH, COUT 2 × 10 µF (≥ 15 µF), FB straight to
+  VOUT. EN to VIN; PS/SYNC to GND enables power-save mode (~50 µA quiescent at light load).
+params:
+  vin_min: {default: 3.0, doc: "lowest input (V): a 1S Li-ion cutoff 2.5–3.0 V; ≥ 1.8"}
+  vin_max: {default: 5.25, doc: "highest input (V): USB 5.25 V; ≤ 5.5"}
+  iout: {default: 0.5, doc: "maximum load current (A): ≤ 0.8 when the input can be below 3.3 V"}
+calc:
+  - fn: buckboost.tps6300x
+    args: {vin_min: "{vin_min}", vin_max: "{vin_max}", vout: 3.3, iout: "{iout}", l: 2.2u, fsw: 2.5M}
+    doc: "peak switch current at the lowest input (boost) against the 1.6 A minimum limit; inductor Isat ≥ 1.2·I_PEAK"
+ports:
+  VIN: power_in
+  VOUT: power_out
+  GND: ground
+parts:
+  U: {part: TPS63001}
+  CIN: {part: C_0805, value: 10uF/10V}
+  RA: {part: R, value: "100"}
+  CA: {part: C, value: 100nF}
+  L: {part: L_XAL4030, value: 2.2uH}
+  COUT1: {part: C_0805, value: 10uF/10V}
+  COUT2: {part: C_0805, value: 10uF/10V}
+nets:
+  VIN: [U.VIN, U.EN, CIN.1, RA.1]
+  VINA: [U.VINA, RA.2, CA.1]
+  L1: [U.L1, L.1]
+  L2: [U.L2, L.2]
+  VOUT: [U.VOUT, U.FB, COUT1.1, COUT2.1]
+  GND: [U.GND, U.PGND, U.PS/SYNC, CIN.2, CA.2, COUT1.2, COUT2.2]
+currents:
+  VIN: "{iout}*3.3/({vin_min}*0.85)"
+  L1: "{iout}*3.3/({vin_min}*0.85)"
+  L2: "{iout}*3.3/({vin_min}*0.85)"
+  VOUT: "{iout}"
+placement:
+  - {rule: near, part: CIN, to: U.VIN, max_mm: 2}
+  - {rule: near, part: CA, to: U.VINA, max_mm: 2}
+  - {rule: near, part: L, to: U.L1, max_mm: 3}
+  - {rule: near, part: COUT1, to: U.VOUT, max_mm: 2}
+  - {rule: hot_loop, parts: [CIN, U, COUT1]}
+  - {rule: noisy, parts: [L, U], net: L1}
+  - {rule: thermal, part: U}

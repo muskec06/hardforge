@@ -382,6 +382,14 @@ LM74700:
   description: "Ideal diode controller for an external N-MOSFET, 3.2–65 V, −65 V reverse, 80 µA"
   pins: ["1 VCAP passive", "2 GND power_in", "3 EN input", "4 CATHODE input", "5 GATE output", "6 ANODE power_in"]
 
+TPS63001:
+  symbol: Regulator_Switching:TPS63001
+  footprint: Package_SON:Texas_DRC0010J
+  prefix: U
+  mpn: TPS63001DRCR
+  description: "Buck-boost converter, 1.8–5.5 V in, fixed 3.3 V out, 1.8 A switch, 2.5 MHz, VSON-10"
+  pins: ["1 VOUT power_out", "2 L2 passive", "3 PGND power_in", "4 L1 passive", "5 VIN power_in", "6 EN input", "7 PS/SYNC input", "8 VINA power_in", "9 GND power_in", "10 FB input", "11 PGND passive"]
+
 DMN6140L:
   symbol: Transistor_FET:DMN6140L
   footprint: Package_TO_SOT_SMD:SOT-23

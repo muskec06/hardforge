@@ -142,3 +142,11 @@ def test_shunt_falls_back_to_lower_pga_range():
     assert r["v_shunt_fs"] == 0.16 and r["p_shunt"] < 0.5 and not r["warnings"]
     assert power.shunt(1.0, ranges="0.16")["v_shunt_fs"] == 0.32          # no fallback when 320 mV fits
     assert power.shunt(2.3)["warnings"]                                    # no ranges: still warns
+
+
+def test_buckboost_tps6300x_peak_current():
+    from hardforge.calc import power
+    r = power.buckboost_tps6300x(3.0, 5.25, 3.3, 0.5)
+    assert 0.6 < r["i_peak"] < 0.7 and not r["warnings"]
+    assert any("800 mA boost" in w for w in power.buckboost_tps6300x(3.0, 5.25, 3.3, 1.0)["warnings"])
+    assert any("1.8–5.5 V" in w for w in power.buckboost_tps6300x(3.0, 12, 3.3, 0.5)["warnings"])
