@@ -59,7 +59,7 @@ def _vout_check(vout, vref, rfbt, rfbb, tol_pct):
 def run(fn: str, args: dict[str, Any]) -> dict:
     if fn not in CALCS:
         raise KeyError(f"unknown calculator '{fn}' (have: {', '.join(CALCS)})")
-    parsed = {k: (v if k in ("series", "layer") else parse_value(v)) for k, v in args.items()}
+    parsed = {k: (v if k in ("series", "layer", "part") else parse_value(v)) for k, v in args.items()}
     res = CALCS[fn](**parsed)
     res.setdefault("warnings", [])
     return res

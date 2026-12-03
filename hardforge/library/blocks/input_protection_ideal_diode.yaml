@@ -1,21 +1,23 @@
 name: input_protection_ideal_diode
-title: "12/24 V DC input protection with an ideal diode (fuse + bidirectional TVS + LM74700 + N-MOSFET, ≤ 2 A)"
+title: "12/24 V DC input protection with an ideal diode (fuse + bidirectional TVS + LM74700 + N-MOSFET, ≤ 2 A or ≤ 5 A)"
 description: >
   For 12 V vehicle or 24 V industrial inputs where the SS110 Schottky of input_protection_auto wastes too much (0.5 V
   and its heat at 1–2 A): an SMD fuse, a bidirectional TVS on the input (clamps load dump and the reverse-battery
-  surge, as in the LM74700-Q1 datasheet's 12 V application), then the LM74700 driving a DMN6140L in the plus line
-  (source to the input, drain to the output). Forward drop ≈ I × 0.1 Ω; a reversed battery or a falling input
+  surge, as in the LM74700-Q1 datasheet's 12 V application), then the LM74700 driving an N-MOSFET in the plus
+  line (source to the input, drain to the output): DMN6140L (SOT-23, ≤ 2 A, drop ≈ I × 0.1 Ω) or, for motors and
+  heaters, NTMFS016N06 (SO-8FL, ≤ 5 A, 16 mΩ; fully on from the LM74700's ~12 V gate drive at 12/24 V inputs). A reversed battery or a falling input
   turns the FET off, so the bulk capacitors behind it hold up. EN is tied to the input (always on). The SMAJ33CA
   clamps near 53 V, inside the LM74700's 65 V and the LMR36510's 65 V; it starts conducting at 36.7 V, so this
   block does not suit 24 V trucks with a 48 V jump start. Capacitors here need a 100 V rating.
 params:
   i_max: {default: 0.75, doc: "largest continuous input current (A); picks the fuse"}
+  fet: {default: DMN6140L, choices: [DMN6140L, NTMFS016N06], doc: "pass FET: DMN6140L ≤ 2 A, NTMFS016N06 ≤ 5 A"}
   fuse: {default: auto, doc: "fuse rating; auto → smallest standard rating with i_max ≤ 75 %"}
 calc:
   - fn: fuse.select
-    args: {i_max: "{i_max}", i_limit: 2.0}
+    args: {i_max: "{i_max}", part: "{fet}"}
     set: {fuse: fuse}
-    doc: "fuse ≥ i_max / 0.75, warns above the block's 2.0 A limit"
+    doc: "fuse ≥ i_max / 0.75, warns above the pass FET's limit (2 A / 5 A)"
 ports:
   VIN: power_in
   VOUT: power_out
@@ -23,7 +25,7 @@ ports:
 parts:
   F: {part: Fuse_1206, value: "{fuse}"}
   D_TVS: {part: SMAJ33CA}
-  Q: {part: DMN6140L}
+  Q: {part: "{fet}"}
   U: {part: LM74700}
   C_VCAP: {part: C, value: 100nF}          # ≥ 0.1 µF and ≥ 10 × Ciss of the FET
   CIN: {part: C, value: 100nF/100V}        # datasheet minimum 22 nF

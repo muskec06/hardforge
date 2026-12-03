@@ -120,3 +120,9 @@ def test_lm5164_cot_matches_the_datasheet_design():
     hot = calc.run("buck.cot_lm5164", {"vout": 3.3, "vin_min": 18, "vin_nom": 24, "vin_max": 100, "fsw": 1e6,
                                        "rfbt": 453e3, "rfbb": 261e3})
     assert any("on-time" in w for w in hot["warnings"])                  # 33 ns at 100 V: lower FSW
+
+
+def test_fuse_select_names_the_bigger_pass_fet():
+    w = calc.run("fuse.select", {"i_max": 2.3, "part": "DMN6140L"})["warnings"]
+    assert w and "NTMFS016N06" in w[0]
+    assert calc.run("fuse.select", {"i_max": 2.3, "part": "NTMFS016N06"})["warnings"] == []

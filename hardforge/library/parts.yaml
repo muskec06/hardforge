@@ -422,6 +422,14 @@ SMAJ58A:
   description: "58 V unidirectional TVS, 400 W (24 V truck input with a 48 V jump start; clamp ≈ 94 V)"
   pins: ["1 A1 passive", "2 A2 passive"]
 
+NTMFS016N06:
+  symbol: Transistor_FET:NTMFS016N06CT1G
+  footprint: Package_SO:ONSemi_SO-8FL_488AA
+  prefix: Q
+  mpn: NTMFS016N06CT1G
+  description: "N-channel power MOSFET 60 V, 33 A, 15.6 mΩ, Vgs ±20 V, SO-8FL (high-current ideal-diode pass FET)"
+  pins: ["1 S passive", "2 S passive", "3 S passive", "4 G passive", "5 D passive"]
+
 PC817:
   symbol: Isolator:PC817
   footprint: Package_DIP:SMDIP-4_W7.62mm

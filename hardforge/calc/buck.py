@@ -60,11 +60,13 @@ def stage(vin_min: float, vin_max: float, vout: float, iout: float, fsw: float, 
     res = {"ripple_a": di, "ripple_ratio": di / i_ref, "i_peak": ipk, "vout_ripple": dv,
            "cin_rms_a": icin, "duty_min": vout / vin_max, "duty_max": min(1.0, vout / vin_min)}
     warn = []
-    if not 0.15 <= res["ripple_ratio"] <= 0.6:
+    # a datasheet inductor (i_rated given) is sized for the converter's input range: judge "too large" at
+    # VIN ≥ 2·VOUT, not at a 5 V input where any inductor ripples little
+    low = (ripple(max(vin_max, 2 * vout), vout, l, fsw) / i_ref if i_rated else res["ripple_ratio"]) < 0.15
+    if low or res["ripple_ratio"] > 0.6:
         base = "IOUT" if i_ref == iout else f"the {i_ref:g} A rating"
         warn.append(f"inductor ripple {res['ripple_ratio']:.0%} of {base} (aim 20–40 %)"
-                    + (": use the datasheet inductor; light loads run in PFM" if res["ripple_ratio"] < 0.15
-                       and i_rated else ""))
+                    + (": use the datasheet inductor; light loads run in PFM" if low and i_rated else ""))
     if isat is not None and ipk > isat * 0.8:
         warn.append(f"peak current {ipk:.2f} A is above 80 % of inductor Isat {isat:.2f} A")
     if ilim is not None and ipk > ilim:
