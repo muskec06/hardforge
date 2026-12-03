@@ -1,0 +1,18 @@
+name: motor_tvs_test
+description: 12 V brushed DC motor driver (DRV8871, 2 A), INA219 high-side motor current sense, ESP32-C3 Wi-Fi control, single 12 V input.
+blocks:
+  conn: {block: conn_power_2pin, ports: {VIN: VIN_12V, GND: GND}}
+  prot: {block: input_protection_ideal_diode, params: {i_max: 2.5, fet: NTMFS016N06}, ports: {VIN: VIN_12V, VOUT: VIN_PROT, GND: GND}}
+  buck: {block: buck_lmr36510, params: {vin_min: 10, vin_max: 15, iout: 0.6}, ports: {VIN: VIN_PROT, VOUT: +3V3, GND: GND}}
+  mcu:  {block: esp32c3_module, ports: {VDD: +3V3, GND: GND}}
+  ina:  {block: ina219_monitor, params: {i_max: 2.5, pullups: true}, ports: {VS: +3V3, GND: GND, LOAD_IN: VIN_PROT, LOAD_OUT: VM}}
+  drv:  {block: motor_drv8871, params: {i_trip: 2, vm_max: 15}, ports: {VM: VM, GND: GND}}
+  tvs:  {block: tvs_local, params: {tvs: SMAJ24A}, ports: {LINE: VM, GND: GND}}
+  mot:  {block: terminal_3pin_lv, ports: {P1: MOTOR_A, P2: MOTOR_B, P3: GND}}
+connections:
+  MOTOR_A: [drv.OUT1, mot.P1]
+  MOTOR_B: [drv.OUT2, mot.P2]
+  MOT_IN1: [drv.IN1, mcu.IO4]
+  MOT_IN2: [drv.IN2, mcu.IO5]
+  I2C_SDA: [ina.SDA, mcu.IO6]
+  I2C_SCL: [ina.SCL, mcu.IO7]

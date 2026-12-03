@@ -638,3 +638,17 @@ def test_unknown_port_error_points_to_function_and_close_names():
     msgs = [i.message for i in compile_design(Design(**d)).issues if i.severity == "error"]
     assert any("'mcu.@SWDIO'" in m and "PA13" in m for m in msgs)
     assert any("did you mean SWDIO?" in m for m in msgs)
+
+
+def test_tvs_clamp_follows_rail_through_fuse_fet_and_shunt():
+    """The ideal diode's SMAJ33CA (≈53 V clamp) sits before the fuse/FET; the INA219 shunt feeds the DRV8871
+    (45 V): the rail check sees through them, and a local SMAJ24A at VM clears it."""
+    from hardforge.circuit.compiler import Design
+    from hardforge.core import yamlio
+    from hardforge.eda.checks import run_checks
+    d = yamlio.load(DATA / "motor_tvs.design.yaml")
+    ok = compile_design(Design(**d))
+    assert not [f for f in run_checks(ok.board) if f.code == "TVS_CLAMP_OVER_RATING"]
+    del d["blocks"]["tvs"]
+    bad = [f for f in run_checks(compile_design(Design(**d)).board) if f.code == "TVS_CLAMP_OVER_RATING"]
+    assert bad and "45 V" in bad[0].message

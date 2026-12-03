@@ -8,6 +8,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Optional
 
+from hardforge.calc.units import parse_value
 from hardforge.core.model import Board, PinType
 from hardforge.eda.mcu_db import find_mcu
 from hardforge.eda.parts import find_part
@@ -132,29 +133,67 @@ def run_checks(board: Board, mcu_ref: Optional[str] = None, pinmap: Optional[Pin
                                      f"{comp.ref} ({part.key}) supplied from {net.short}={v}V, rated {lo}-{hi}V",
                                      [comp.ref]))
 
-    # 7. a TVS's clamp voltage must stay inside the rating of the regulators/switches on the same rail
-    for net in board.nets.values():
-        if net.is_ground:
-            continue
-        clamps = [(c, v) for r in net.refs() for c in [board.components.get(r)] if c
+    # 7. a TVS's clamp voltage must stay inside the rating of the regulators/switches on the same rail — the rail
+    #    continues through fuses, ferrites, shunts and series pass elements (ideal-diode FET, Schottky)
+    for nets in _rails(board):
+        clamps = [(c, v) for net in nets for r in net.refs() for c in [board.components.get(r)] if c
                   for v in [_rating(c, TVS_CLAMP_V)] if v]
         if not clamps:
             continue
-        tvs, clamp = max(clamps, key=lambda x: x[1])
-        for ref in sorted({n.ref for n in net.nodes if n.type == PinType.POWER_IN}):
+        # the series elements drop little: the lowest clamp on the rail limits it everywhere (a local tvs_local
+        # behind the input TVS protects the whole rail)
+        tvs, clamp = min(clamps, key=lambda x: x[1])
+        for ref in sorted({n.ref for net in nets for n in net.nodes if n.type == PinType.POWER_IN}):
             c = board.components.get(ref)
             vmax = _rating(c, VIN_MAX_V) if c else None
             if vmax and clamp > vmax:
                 F.append(Finding("error", "TVS_CLAMP_OVER_RATING",
-                                 f"{tvs.ref} clamps {net.short} at ≈{clamp:g} V but {c.ref} is rated {vmax:g} V",
-                                 [tvs.ref, c.ref], "use a regulator rated above the clamp (buck_lm5164: 100 V) "
-                                 "or a lower TVS"))
+                                 f"{tvs.ref} clamps {next(n for n in nets if tvs.ref in n.refs()).short} at ≈{clamp:g} V but {c.ref} is rated {vmax:g} V",
+                                 [tvs.ref, c.ref], "use a part rated above the clamp (buck_lm5164: 100 V), "
+                                 "a lower TVS, or a second lower TVS (tvs_local) at that part"))
     return F
 
 
 # worst-case clamp voltage at the rated pulse current (datasheets) and the input rating of parts behind a TVS
 TVS_CLAMP_V = {"SMAJ24A": 38.9, "SMAJ33A": 53.3, "SMAJ33CA": 53.3, "SMAJ58A": 93.6}
-VIN_MAX_V = {"LMR36510": 65, "LM5164": 100, "LM74700": 65, "TPS26600": 62, "AP6320": 32, "AMS1117": 15}
+VIN_MAX_V = {"LMR36510": 65, "LM5164": 100, "LM74700": 65, "TPS26600": 62, "AP6320": 32, "AMS1117": 15,
+             "DRV8871": 45}
+# series elements a supply rail runs through: a surge clamped before them reaches the parts after them
+PASS_THROUGH = ("FUSE", "FERRITE", "DMN6140L", "NTMFS016N06", "AO3401A", "SS110")
+
+
+def _is_shunt(comp) -> bool:
+    """A sense resistor below 1 Ω (INA219 shunt): the rail runs straight through it."""
+    if not comp.ref.startswith("R"):
+        return False
+    try:
+        return parse_value(comp.value) < 1.0
+    except (ValueError, TypeError):
+        return False
+
+
+def _rails(board: Board) -> list[list]:
+    """Non-ground nets grouped into rails joined by PASS_THROUGH parts (their pins other than a FET gate)."""
+    nets = [n for n in board.nets.values() if not n.is_ground]
+    parent = {n.name: n.name for n in nets}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for comp in board.components.values():
+        ident = comp.ident()
+        if not (any(k in ident for k in PASS_THROUGH) or _is_shunt(comp)):
+            continue
+        names = [net.name for node, net in board.pins_of(comp.ref)
+                 if net.name in parent and node.function.upper() not in ("G", "GATE")]
+        for x in names[1:]:
+            parent[find(x)] = find(names[0])
+    groups: dict[str, list] = {}
+    for n in nets:
+        groups.setdefault(find(n.name), []).append(n)
+    return list(groups.values())
 
 
 def _rating(comp, table: dict[str, float]) -> Optional[float]:
