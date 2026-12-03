@@ -166,6 +166,12 @@ def build_spec(compiled, size: Optional[tuple[float, float]] = None) -> dict:
                 if cands:
                     pins = sorted(p for (r, p), n in pin_net.items() if r == cands[0] and n in mine)
                     target = {"ref": cands[0], **({"pin": pins[0]} if pins else {})}
+                else:
+                    # no connector on the line: a local TVS guarding an IC (e.g. a motor driver's VM),
+                    # so it sits by the IC pin it protects
+                    ics = sorted((r, p) for (r, p), n in pin_net.items() if n in mine and r != d.get("part")
+                                 and r.startswith("U"))
+                    target = {"ref": ics[0][0], "pin": ics[0][1]} if ics else None
             if target is None:
                 add({"type": "near", "part": d.get("part"), "target": None, "source": src,
                      "why": f"unresolved target '{to}'"})

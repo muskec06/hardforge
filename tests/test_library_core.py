@@ -46,7 +46,8 @@ def test_opto_input_splits_power():
 EXAMPLES = Path(__file__).parents[1] / "hardforge" / "library" / "examples"
 
 
-@pytest.mark.parametrize("name", ["gateway", "rp2040_logger", "esp32c3_tracker", "plc_node"])
+@pytest.mark.parametrize("name", ["gateway", "rp2040_logger", "esp32c3_tracker", "plc_node",
+                                  "truck_can_node", "motor_driver", "imu_powerpath"])
 def test_flagship_examples_compile_clean(name):
     cd = compile_design(EXAMPLES / f"{name}.design.yaml")
     assert [str(i) for i in cd.issues] == []
