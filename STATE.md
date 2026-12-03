@@ -17,7 +17,7 @@
 ## Sıradaki adım
 1. Reddedilen onarım turu artık pin değişimini geri alır (main'de; bench: gateway 2/2 varyans — geri alma orada hiç çalışmadı, datalogger 2/2, bm1 0.5).
 2. Örnek plc_node (74 parça, 2 katman): rota 0/0 ve 1 GND açık (eFuse GND pini RTN pedinin yanında). Blok adayı: kullanıcı isteğine göre; kütüphane 64 blok, koruma/güç ailesi tamam (obd_terminal 12/24 V + J1939 pinleri).
-3. Ajan geri bildirimi işlendi (bilinmeyen port → '@FUNC' önerisi + yakın adlar; buck giriş aralığı denetimi; INA219 şönt ≥0.5 W'ta düşük PGA aralığı). Kalan ajan önerileri: CAN istenip MCU'da CAN yoksa uyarı, saf SWD başlığı, CR2032 yük denetimi.
+3. Ajan geri bildirimi işlendi (bilinmeyen port → '@FUNC' önerisi + yakın adlar; buck giriş aralığı denetimi; INA219 şönt ≥0.5 W'ta düşük PGA aralığı). CAN alıcı-verici → CAN'sız MCU pini artık hata (CAN_PIN_NO_CONTROLLER; PIN_MUX 'bu MCU'da CAN yok' der); header_uart_swd TX/RX isteğe bağlı (yalnız SWD).
 
 ## Ölçüm
 - Değişiklik kabulü: `hardforge bench -o out/bench` (~1 sa); ön eleme `--placement-only` (~2 dk).

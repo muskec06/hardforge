@@ -1,9 +1,9 @@
 name: header_uart_swd
-title: "UART + SWD 6-pin debug header"
-description: "Pin order: 1 TX, 2 RX, 3 GND, 4 NRST, 5 SWDIO, 6 SWCLK (TX/RX named from the MCU side: wire TX to the MCU TX pin and RX to the MCU RX pin; the USB-serial adapter crosses them)."
+title: "UART + SWD 6-pin debug header (UART pins optional: also the SWD-only header)"
+description: "Pin order: 1 TX, 2 RX, 3 GND, 4 NRST, 5 SWDIO, 6 SWCLK (TX/RX named from the MCU side: wire TX to the MCU TX pin and RX to the MCU RX pin; the USB-serial adapter crosses them). TX/RX are optional: leave them unbound for an SWD-only header (nRF52, a board with USB serial)."
 ports:
-  TX: {type: signal}
-  RX: {type: signal}
+  TX: {type: signal, optional: true, if_unbound: no_connect}
+  RX: {type: signal, optional: true, if_unbound: no_connect}
   GND: ground
   NRST: {type: signal}
   SWDIO: {type: signal}
