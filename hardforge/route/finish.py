@@ -311,7 +311,7 @@ def _items_box(mm, items):
 def _route_one(a: dict) -> dict:
     import pcbnew
     b = pcbnew.LoadBoard(a["in"])
-    ia, ib = (b.GetItem(pcbnew.KIID(u)).Cast() for u in (a["a"], a["b"]))
+    ia, ib = (_item(b, u) for u in (a["a"], a["b"]))
     net = ia.GetNetCode()
     if net <= 0 or ib.GetNetCode() != net:
         return {"ok": False, "why": "items not on one net"}
@@ -328,6 +328,13 @@ def _route_one(a: dict) -> dict:
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     b.Save(a["out"])
     return {"ok": True, "tracks": n_tr, "vias": n_via, "length_mm": round(length, 2), "expanded": expanded}
+
+
+def _item(b, uuid: str):
+    """Board item by UUID: BOARD.GetItem up to KiCad 9, ResolveItem from 10."""
+    import pcbnew
+    get = getattr(b, "ResolveItem", None) or b.GetItem
+    return get(pcbnew.KIID(uuid)).Cast()
 
 
 def _islands(b, net):
@@ -370,7 +377,7 @@ def _negotiate(a: dict) -> dict:
     import pcbnew
     from hardforge.route.pcbops import XTAL_FP
     b = pcbnew.LoadBoard(a["in"])
-    ia, ib = (b.GetItem(pcbnew.KIID(u)).Cast() for u in (a["a"], a["b"]))
+    ia, ib = (_item(b, u) for u in (a["a"], a["b"]))
     net = ia.GetNetCode()
     if net <= 0 or ib.GetNetCode() != net:
         return {"ok": False, "why": "items not on one net"}

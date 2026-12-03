@@ -344,3 +344,13 @@ def test_shave_narrows_one_segment_of_a_rounding_clearance_error(tmp_path):
     t = pcb.read_text()
     assert n == 1 and '(width 0.191) (layer "F.Cu") (net 1) (uuid "a")' in t
     assert '(width 0.2) (layer "F.Cu") (net 1) (uuid "b")' in t and "(width 0.155)" in t
+
+
+def test_finish_resolves_board_items_by_uuid():
+    # KiCad 10 dropped BOARD.GetItem; finish must still find the two ends of an open connection
+    pcbnew = pytest.importorskip("pcbnew")
+    from hardforge.route import finish
+    b = pcbnew.BOARD()
+    t = pcbnew.PCB_TRACK(b)
+    b.Add(t)
+    assert finish._item(b, t.m_Uuid.AsString()).m_Uuid.AsString() == t.m_Uuid.AsString()
