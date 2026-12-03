@@ -16,7 +16,7 @@
   sık ilk boyut, rp2040 flaş (SCLK ve SS'ye facing). Ders: darboğaz MCU pin çıkışı; vekil ölçü rotayı öngörmez.
 
 ## Sıradaki adım (aday)
-1. RP2040: flaş yeri denendi, alınmadı (QSPI ve USB aynı kenarda, USB konnektörü karşı uçta) → aday: USB konnektörünü USB pinlerinin ucuna koyan yerleşim ipucu.
+1. RP2040: flaş yeri ve USB konnektörünü MCU'ya çekme denendi, ikisi de kötüleştirdi (4 ve 7 açık) → kapandı; 2 açık kullanıcıya.
 2. Kalan tek açıklar: ACC_INT/NRST/GND — GND kurtarma (via) adımının başarısızlık nedenleri.
 
 ## Ölçüm
