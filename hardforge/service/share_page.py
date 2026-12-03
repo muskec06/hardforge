@@ -11,7 +11,17 @@ def _e(x) -> str:
     return html.escape(str(x if x is not None else ""))
 
 
-def render(name: str, v: dict, token: str) -> str:
+def _board(token: str, b: dict | None) -> str:
+    if b is None:
+        return ""
+    left = b.get("left")
+    note = ("routed, nothing left open" if left == 0 else f"routed, {left} connection(s) left to finish in KiCad"
+            if left else "placed (not routed)")
+    return (f'<section class="card"><h2>Board</h2><p class="muted">{_e(note)}</p>'
+            f'<a href="/s/{_e(token)}/board.svg"><img src="/s/{_e(token)}/board.svg" alt="board"></a></section>')
+
+
+def render(name: str, v: dict, token: str, board: dict | None = None) -> str:
     s = v.get("summary") or {}
     calcs = "".join(f"<tr><td>{_e(c['block'])}</td><td><code>{_e(c['fn'])}</code></td><td>"
                     + _e(", ".join(f"{k} {x}" for k, x in (c.get("result") or {}).items())) + "</td><td>"
@@ -28,6 +38,7 @@ pre{{white-space:pre-wrap;font-size:12.5px;margin:0}}</style></head><body><main>
 <a href="/">HardForge</a>: blocks are datasheet reference circuits; the values below come from their calculations.
 An engineer must review a design before it is built.</p>
 <section class="card"><h2>Schematic</h2><a href="/s/{_e(token)}/schematic.svg"><img src="/s/{_e(token)}/schematic.svg" alt="schematic"></a></section>
+{_board(token, board)}
 {f'<section class="card"><h2>Calculations</h2><table><tr><th>Block</th><th>Calculation</th><th>Result</th><th>Warnings</th></tr>{calcs}</table></section>' if calcs else ''}
 {f'<section class="card"><h2>Compiler warnings</h2><ul>{warns}</ul></section>' if warns else ''}
 <section class="card"><h2>Design (YAML)</h2><pre>{_e(v['yaml'])}</pre></section>

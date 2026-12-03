@@ -556,7 +556,7 @@ function renderBoard(view, b) {
     ["Manufacturing", fab.status ? `<span class="${fab.status === "ok" ? "ok" : "warn"}">${esc(tr(fab.status))}</span>${fab.outline_mm ? ` · ${fab.outline_mm.map(x => Math.round(x)).join("×")} mm` : ""}` : "—"],
   ];
   const again = rt.unconnected > 0 && !b.deep ? `<div class="dl"><button class="primary" id="deeproute">Retry with deep routing (≈2× time)</button></div>`
-    : rt.unconnected > 0 ? `<div class="dl"><button id="tworoute">Route again, up to two runs, keep the better (≈2× time)</button></div>` : "";
+    : rt.unconnected > 0 ? `<div class="dl"><button id="tworoute">Route again with deep rip-up, keep the better of two runs</button></div>` : "";
   const opens = (rt.open_connections || []).map(o => `<li><b>${esc(o.net)}</b>: ${o.ends.map(e => esc(endName(e.item))).join(" ↔ ")}</li>`).join("");
   const openBox = opens ? `<div class="warn" style="font-size:12px;margin-top:6px">Open connections — marked in cyan on the board; download the routed board (.kicad_pcb) and finish each with a track in KiCad:<ul style="margin:4px 0 0 16px;padding:0">${opens}</ul></div>` : "";
   const sug = (sm.suggestions || []).slice(0, 4).map(x => `<div class="muted" style="font-size:12px">→ ${esc(typeof x === "string" ? x : x.message || JSON.stringify(x))}</div>`).join("");
@@ -573,7 +573,7 @@ function renderBoard(view, b) {
   if ($("deeproute")) $("deeproute").onclick = () => startBoard(true, true);
   if ($("tworoute")) $("tworoute").onclick = () => startBoard(true, true, 2);
 }
-async function startBoard(route, deep = false, tries = 1) {
+async function startBoard(route, deep = false, tries = 2) {
   if (!S.view) return;
   $("mkboard").disabled = $("mkplace").disabled = true;
   try {

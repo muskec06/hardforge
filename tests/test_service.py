@@ -264,3 +264,21 @@ def test_share_link_is_read_only_and_revocable(tmp_path):
     assert page.status_code == 200 and "shared board" in page.text and "read-only" in page.text
     assert c.request("DELETE", f"/api/designs/{did}/versions/1/share").json() == {"revoked": 1}
     assert anon.get(url).status_code == 404
+
+
+def test_share_page_shows_the_versions_board(tmp_path):
+    """Once a board of the shared version is built, the share page shows its picture and what is left open."""
+    def runner(design, out, opts):
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "x.pcb.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+        return {"status": "ok", "routing": {"unconnected": 0, "errors": 0}}
+    c = TestClient(create_app(tmp_path, runner=runner, warm=False))
+    c.post("/api/register", json={"email": "g@g.co", "password": "longenough"})
+    c.post("/api/login", json={"email": "g@g.co", "password": "longenough"})
+    did = c.post("/api/designs", json={"name": "b", "design_yaml": GOOD}).json()["id"]
+    url = c.post(f"/api/designs/{did}/versions/1/share", json={}).json()["url"]
+    assert "board.svg" not in c.get(url).text and c.get(url + "/board.svg").status_code == 404
+    _wait(c, c.post(f"/api/designs/{did}/versions/1/board", json={"route": False}).json()["job"])
+    page = c.get(url).text
+    assert "board.svg" in page and "nothing left open" in page
+    assert c.get(url + "/board.svg").headers["content-type"].startswith("image/svg")

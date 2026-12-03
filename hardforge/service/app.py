@@ -2,7 +2,7 @@
 
     hardforge serve --root /var/hardforge --port 8080
 
-POST /api/jobs                      {"design_yaml": "...", "route": true, "size": [w, h]?}
+POST /api/jobs                      {"design_yaml": "...", "route": true, "size": [w, h]?, "tries": 1-3 (default 2: route again if opens remain)}
                                     or {"request": "natural-language request"} — the AI architect writes the design first
                                     (503 when the server has no Anthropic credentials)
                                     → 201 {"id", "status": "queued"}; 400 with compiler errors
@@ -99,7 +99,7 @@ def _default_runner(design: Path, out: Path, opts: dict, client=None) -> dict:
             return {"status": "invalid", "stage": "architect", "architect": architect}
     rep = _best_of(lambda o: flow.run(design, out_dir=o, route=bool(opts.get("route", True)),
                                       deep=bool(opts.get("deep")), size=tuple(opts["size"]) if opts.get("size") else None),
-                   out, int(opts.get("tries") or 1) if opts.get("route", True) else 1)
+                   out, int(opts.get("tries") or 2) if opts.get("route", True) else 1)
     if rep.get("status") == "invalid":
         return {**rep, **({"architect": architect} if architect else {})}
     out_ = _compact(rep)
@@ -328,7 +328,10 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         route = bool(body.get("route", True))
         import yaml
         name = req.strip()[:60] if req else str((yaml.safe_load(text) or {}).get("name", ""))[:80]
-        job, bad = enqueue(u, text, {"route": route, "size": size, **({"request": req} if req else {})}, name)
+        tries = body.get("tries", 2)
+        tries = tries if isinstance(tries, int) and 1 <= tries <= 3 else 2
+        job, bad = enqueue(u, text, {"route": route, "size": size, "tries": tries, **({"request": req} if req else {})},
+                           name)
         if bad:
             return bad
         return JSONResponse({"id": job["id"], "status": job["status"],
@@ -628,13 +631,27 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         v = studio.version(hit[0], hit[1]) if hit else None
         return (hit, v) if v else (None, None)
 
+    def _shared_board(hit) -> tuple[Path | None, dict]:
+        """The newest finished board of the shared version: its routed (else placed) SVG and what is left open."""
+        for b in studio.boards(hit[0]):
+            j = store.read(b["job"]) if b["n"] == hit[1] else None
+            if not j or j.get("status") != "done":
+                continue
+            out = store.dir(b["job"]) / "out"
+            svg = next((p for pat in ("*.routed.svg", "*.pcb.svg") for p in sorted(out.glob(pat))), None)
+            if svg:
+                rep = j.get("summary") or {}
+                return svg, {"left": _route_left(rep), "fab": (rep.get("fab") or {}).get("status")}
+        return None, {}
+
     async def shared_page(request: Request):
         from starlette.responses import HTMLResponse
         from hardforge.service.share_page import render
         hit, v = _shared(request)
         if v is None:
             return HTMLResponse("<h1>Link not found</h1><p>It was revoked or never existed.</p>", status_code=404)
-        return HTMLResponse(render(hit[2], v, request.path_params["token"]),
+        svg, board = _shared_board(hit)
+        return HTMLResponse(render(hit[2], v, request.path_params["token"], board if svg else None),
                             headers={"Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex"})
 
     async def shared_svg(request: Request):
@@ -646,6 +663,13 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         except EditError as ex:
             return err(ex)
         return FileResponse(svg, media_type="image/svg+xml", headers={"Cache-Control": "private, max-age=86400"})
+
+    async def shared_board_svg(request: Request):
+        hit, v = _shared(request)
+        svg = _shared_board(hit)[0] if v is not None else None
+        if svg is None:
+            return JSONResponse({"error": "not found"}, status_code=404)
+        return FileResponse(svg, media_type="image/svg+xml", headers={"Cache-Control": "private, max-age=300"})
 
     async def version_review(request: Request):
         u, did, e = design_of(request)
@@ -699,7 +723,9 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
             return bad
         route = bool(b.get("route", True))
         deep = route and bool(b.get("deep", True))     # second wave only when the first leaves opens
-        tries = 2 if route and b.get("tries") == 2 else 1  # opt-in: route again when the first board is not clean
+        # the router varies from run to run: a board left with opens is routed once more and the better kept
+        # (3 Dec measurement: small boards left ≤ 1 open in one of two runs); "tries": 1 turns it off
+        tries = 1 if not route or b.get("tries") == 1 else 2
         job, bad = enqueue(u, v["yaml"], {"route": route, "deep": deep, "tries": tries, "size": None, "design": did,
                                           "version": n},
                            f"{did} v{n}")
@@ -769,6 +795,7 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         Route("/api/designs/{did}/versions/{n:int}/share", version_share, methods=["POST", "DELETE"]),
         Route("/s/{token}", shared_page),
         Route("/s/{token}/schematic.svg", shared_svg),
+        Route("/s/{token}/board.svg", shared_board_svg),
         Route("/api/designs/{did}/versions/{n:int}/diff", version_diff),
         Route("/api/designs/{did}/versions/{n:int}/board", board_start, methods=["POST"]),
         Route("/api/designs/{did}/boards", boards_list),
