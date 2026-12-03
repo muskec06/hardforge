@@ -11,7 +11,7 @@ Kurulum (konteyner geçici; her yeni oturumda):
 Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
   docker/ca/*.crt commit etme; YAML'ı yamlio ile oku (NO/NC tuzağı).
 Durum özeti:
-  - Kütüphane 64 blok (Faz C dalga 1–4 + tvs_local + W5500/MAX31865/LQFP32 + nRF52840/RFM95W/CR2032 + TLV61070A/TPS22917 + Li-ion JST/UART başlık + TPS2116/LSM6DSO + AO3401A ters kutup + LM74700 ideal diyot + TPS2660 eFuse + LM5164 100 V buck), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
+  - Kütüphane 65 blok (Faz C dalga 1–4 + tvs_local + W5500/MAX31865/LQFP32 + nRF52840/RFM95W/CR2032 + TLV61070A/TPS22917 + Li-ion JST/UART başlık + TPS2116/LSM6DSO + AO3401A ters kutup + LM74700 ideal diyot + TPS2660 eFuse + LM5164 100 V buck), Blok kapısı (block-check) + Blok Ustası (datasheet → taslak → insan onayı, anahtar ister).
   - Stüdyo (/studio): sohbet (Mimar, akışlı), blok grafiği + bağlantı düzenleme, sürüm farkı, ERC konumları, Kart sekmesi
     (yerleşim+rota işi, 2/4 katman seçimi, 3D GLB, indirme), kütüphane tarayıcı.
   - Akış: şema → yerleşim (SA motoru) → Freerouting (2 varyant) → GND döküm/çit → akım şeritleri → EMC → CAD/üretim paketleri.
@@ -556,3 +556,5 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - hf_list_blocks / `architect-tool list`: BlockDef.catalog_line (ad — başlık. ilk cümle | ports (? isteğe bağlı) | params). Kör eval 23 vaka 210/211 (kayıp: thermostat header_uart_swd yerine header_uart) — liste yeterli bulundu.
 - TVS_CLAMP_OVER_RATING: `_rails` sigorta/ferrit/<1 Ω şönt/DMN6140L/NTMFS016N06/AO3401A/SS110 üzerinden netleri birleştirir; raydaki EN DÜŞÜK kenetleme esas (yerel tvs_local çözer). DRV8871 45 V. Test: tests/data/motor_tvs.design.yaml.
 - Eski STATE satırı: model finali zor vakalar ≥63/64 doydu.
+- buckboost_tps63001: TPS63001 (VSON-10 DRC0010J, ısıl viasız), L XAL4030 2.2 µH, CIN 10 µF, COUT 2×10 µF, VINA 100 Ω+100 nF, PS/SYNC GND (güç tasarrufu). imu_power_path tasarımında LDO yerine: 2 rota koşusu 0/0, parite 0. 94 parça.
+- STATE'ten taşındı: reverse_protection_pmos (Li-ion ters kutup); klemens pinleri isteğe bağlı. power_mux_tps2116, imu_lsm6dso; Mimar eval 153/153 + yeni vakalar tam.
