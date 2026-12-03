@@ -13,10 +13,12 @@
 - Freerouting geçiş 8/12, 2. onarım turu, kart büyütme, eşli konnektör, MCU yön, escape kuralı, müzakereli rota,
   sık ilk boyut, rp2040 flash facing. Ders: darboğaz MCU pin çıkışı; vekil ölçü rotayı öngörmez.
 
+- SW düğümü: sınır 8 mm + düğümdeki her ek ped için 3 mm (BST kondansatörü, dalgalanma ağı) → kamyon 9.7/14 ✔.
+  TPS63001 bobini iki pinle de tutulur: L2 11–23 mm → 8.1 mm, 4/4 koşu 0/0. /library'de "bu blokla başla" (/?req=…).
+
 ## Sıradaki adım (aday)
-1. Buck/buck-boost bobin yakınlığı: kamyon SW 9.7 mm, imu reg_L2 11–23 mm (hedef ≤8 mm) → near kuralı sıkılaştırma (bench gerekli).
-2. Paylaşım sayfasına PCB önizlemesi; /library'den "bu blokla başla" bağlantısı.
-3. Yoğun MCU kartlarında açık (LQFP32 bloğu fikri).
+1. Yoğun MCU kartlarında açık (LQFP32 bloğu fikri; temiz oran 5/14 → hedef ≥8/14).
+2. Paylaşım sayfasına kart önizlemesi (sürüme bağlı kart koşusu gerekir).
 
 ## Ölçüm
 - Değişiklik kabulü: `hardforge bench -o <abs>` (~1 sa); ön eleme `--placement-only`. Temel: gateway 1 (konteynerde 2–3 varyans), datalogger 3, BM1 0.5.
