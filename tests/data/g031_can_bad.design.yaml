@@ -1,0 +1,23 @@
+name: g031_can_bad
+description: 12 V vehicle CAN node on STM32G431 (FDCAN; the G031 has no CAN), SN65HVD230, NTC input, status LED, SWD header.
+blocks:
+  conn: {block: obd_terminal_5pin, ports: {VBAT: VBAT_IN, GND: GND}}
+  prot: {block: input_protection_auto, ports: {VIN: VBAT_IN, VOUT: VIN_PROT, GND: GND}}
+  buck: {block: buck_lmr36510, params: {vin_min: 6, vin_max: 28, iout: 0.3}, ports: {VIN: VIN_PROT, VOUT: +3V3, GND: GND}}
+  mcu:  {block: stm32g031_min, ports: {VDD: +3V3, GND: GND}}
+  can:  {block: can_sn65hvd230, ports: {VCC: +3V3, GND: GND}}
+  ntc:  {block: ntc_input, ports: {VREF: +3V3, GND: GND}}
+  led:  {block: status_led, ports: {GND: GND}}
+  dbg:  {block: header_uart_swd, ports: {GND: GND}}
+connections:
+  TXCAN: [mcu.PB6, can.TXD]
+  RXCAN: [mcu.PB7, can.RXD]
+  CANH: [can.CANH, conn.CANH]
+  CANL: [can.CANL, conn.CANL]
+  NTC_AIN: [ntc.AIN, mcu.PA0]
+  LED_CTRL: [led.CTRL, mcu.PB0]
+  UART_TX: [dbg.TX, mcu.PA2]
+  UART_RX: [dbg.RX, mcu.PA3]
+  NRST: [dbg.NRST, mcu.NRST]
+  SWDIO: [dbg.SWDIO, mcu.PA13]
+  SWCLK: [dbg.SWCLK, mcu.PA14]

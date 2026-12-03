@@ -133,6 +133,28 @@ def run_checks(board: Board, mcu_ref: Optional[str] = None, pinmap: Optional[Pin
                                      f"{comp.ref} ({part.key}) supplied from {net.short}={v}V, rated {lo}-{hi}V",
                                      [comp.ref]))
 
+    # 8. a CAN transceiver's TXD/RXD must land on MCU pins with a CAN controller (STM32G031, nRF52840 have none)
+    mcu_refs = {m.ref: find_mcu(m) for m in board.mcus()}
+    for comp in board.components.values():
+        pins = next((v for k, v in CAN_LOGIC_PINS.items() if k in comp.ident()), None)
+        if not pins:
+            continue
+        for node, net in board.pins_of(comp.ref):
+            if node.function.upper() not in pins:
+                continue
+            for n in net.nodes:
+                info = mcu_refs.get(n.ref)
+                if info is None:
+                    continue
+                fs = info.alt.get(n.function, [])
+                if not any("CAN" in f or "TWAI" in f for f in fs) and not any(
+                        f.code == "PIN_MUX" and f"net {net.short} " in f.message for f in F):
+                    F.append(Finding("error", "CAN_PIN_NO_CONTROLLER",
+                                     f"{comp.ref} {node.function} goes to {n.ref} {n.function}, which has no CAN "
+                                     "controller", [comp.ref, n.ref],
+                                     "use '@FDCAN1_TX'/'@FDCAN1_RX' on an MCU with CAN (stm32g431k_min, "
+                                     "stm32l433_min, ESP32 TWAI)"))
+
     # 7. a TVS's clamp voltage must stay inside the rating of the regulators/switches on the same rail — the rail
     #    continues through fuses, ferrites, shunts and series pass elements (ideal-diode FET, Schottky)
     for nets in _rails(board):
@@ -158,6 +180,8 @@ def run_checks(board: Board, mcu_ref: Optional[str] = None, pinmap: Optional[Pin
 TVS_CLAMP_V = {"SMAJ24A": 38.9, "SMAJ33A": 53.3, "SMAJ33CA": 53.3, "SMAJ58A": 93.6}
 VIN_MAX_V = {"LMR36510": 65, "LM5164": 100, "LM74700": 65, "TPS26600": 62, "AP6320": 32, "AMS1117": 15,
              "DRV8871": 45}
+# logic-side pins of CAN transceivers (SN65HVD230: D/R)
+CAN_LOGIC_PINS = {"SN65HVD230": ("D", "R"), "TCAN332": ("TXD", "RXD")}
 # series elements a supply rail runs through: a surge clamped before them reaches the parts after them
 PASS_THROUGH = ("FUSE", "FERRITE", "DMN6140L", "NTMFS016N06", "AO3401A", "SS110")
 

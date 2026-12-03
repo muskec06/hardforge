@@ -652,3 +652,17 @@ def test_tvs_clamp_follows_rail_through_fuse_fet_and_shunt():
     del d["blocks"]["tvs"]
     bad = [f for f in run_checks(compile_design(Design(**d)).board) if f.code == "TVS_CLAMP_OVER_RATING"]
     assert bad and "45 V" in bad[0].message
+
+
+def test_can_transceiver_on_mcu_without_can_is_an_error():
+    """SN65HVD230 wired to an STM32G031 (no CAN controller) under neutral net names: the transceiver-side check
+    catches it; with CAN_TX/CAN_RX names the pin-mux check says the MCU has no CAN at all."""
+    from hardforge.circuit.compiler import Design
+    from hardforge.core import yamlio
+    from hardforge.eda.checks import run_checks
+    d = yamlio.load(DATA / "g031_can_bad.design.yaml")
+    codes = [f.code for f in run_checks(compile_design(Design(**d)).board)]
+    assert codes.count("CAN_PIN_NO_CONTROLLER") == 2
+    d["connections"]["CAN_TX"] = d["connections"].pop("TXCAN")
+    msgs = [f.message for f in run_checks(compile_design(Design(**d)).board) if f.code == "PIN_MUX"]
+    assert any("no CAN peripheral" in m for m in msgs)

@@ -126,7 +126,8 @@ def build_pinmap(board: Board, mcu_ref: Optional[str] = None) -> PinMap:
                                        if any(_serves(f, periph, suffix) for f in fs)]
                             a.problem = (f"net {net.short} needs {periph}*{suffix} but {fn} has "
                                          f"{info.functions(fn) or 'no alternate functions'}; "
-                                         f"capable pins: {', '.join(capable[:8])}")
+                                         + (f"capable pins: {', '.join(capable[:8])}" if capable
+                                            else f"this MCU has no {periph} peripheral: choose another MCU"))
                     break
             if not matched:
                 a.role = _infer_direction(board, net)
