@@ -57,6 +57,13 @@ pre{margin:0;white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace}
       <span id="msg" class="status"></span>
     </div>
   </section>
+  <section class="card" id="rev" hidden>
+    <label for="schfile"><b>Review a KiCad schematic</b> — any .kicad_sch (KiCad 6+): MCU power and pin mux, I2C
+      pull-ups, TVS clamp vs. ratings, CAN pins, charger load sharing, floating nets</label>
+    <div class="row"><input type="file" id="schfile" accept=".kicad_sch"><button id="revgo">Review</button>
+      <span id="revmsg" class="status"></span></div>
+    <ul id="revout"></ul>
+  </section>
   <section class="card" id="result" hidden>
     <div class="row"><b>Job</b><span id="jid" class="status"></span><span id="st" class="status"></span></div>
     <div id="summary"></div>
@@ -72,9 +79,9 @@ let timer = null;
 
 async function refreshMe() {
   const r = await fetch("/api/me");
-  if (r.status === 401) { $("auth").hidden = false; $("mine").hidden = $("new").hidden = true; $("who").textContent = ""; return; }
+  if (r.status === 401) { $("auth").hidden = false; $("mine").hidden = $("new").hidden = $("rev").hidden = true; $("who").textContent = ""; return; }
   const m = await r.json();
-  $("auth").hidden = true; $("new").hidden = false;
+  $("auth").hidden = true; $("new").hidden = false; $("rev").hidden = false;
   if (!m.usage) { $("mine").hidden = true; return; }               // local mode: no accounts
   $("mine").hidden = false;
   $("who").innerHTML = `${esc(m.user.email)} · ${esc(m.user.plan)} <button class="link" id="logout">sign out</button> · <button class="link" id="delacct">delete account</button>`;
@@ -156,6 +163,20 @@ function render(id, j) {
   const glb = files.find(f => f.path.endsWith(".glb"));
   $("mv").hidden = !glb; if (glb) $("mv").src = url(glb.path);
 }
+$("revgo").onclick = async () => {
+  const f = $("schfile").files[0];
+  if (!f) { $("revmsg").textContent = "choose a .kicad_sch file"; return; }
+  $("revmsg").textContent = "checking…"; $("revout").innerHTML = "";
+  const r = await fetch("/api/review-schematic", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({filename: f.name, schematic: await f.text()})});
+  const j = await r.json();
+  if (!r.ok) { $("revmsg").textContent = j.error || r.statusText; return; }
+  $("revmsg").textContent = `${j.components} parts, ${j.nets} nets${j.mcus.length ? ", MCU " + j.mcus.join(", ") : ""}: `
+    + `${j.summary.error} errors, ${j.summary.warning} warnings` + (j.note ? ` (${j.note})` : "");
+  $("revout").innerHTML = j.findings.map(x => `<li><b>${esc(x.severity)}</b> <code>${esc(x.code)}</code> ${esc(x.message)}`
+    + (x.suggestion ? `<br><span class="status">→ ${esc(x.suggestion)}</span>` : "") + "</li>").join("")
+    || "<li>No findings.</li>";
+};
 refreshMe();
 { const pre = new URLSearchParams(location.search).get("req");     // /?req=… (links from /library)
   if (pre) { $("req").value = pre.slice(0, 2000); $("req").focus(); } }

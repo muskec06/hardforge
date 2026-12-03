@@ -25,7 +25,7 @@ def _schematic(path: Path) -> Path:
     return path
 
 
-def load_design(path: Path | str) -> Board:
+def load_design(path: Path | str, timeout: float | None = None) -> Board:
     """Board from a netlist file, a .kicad_sch, a .kicad_pro or a folder holding one KiCad project."""
     path = Path(path)
     if path.suffix in NETLIST_SUFFIXES and path.is_file():
@@ -34,12 +34,12 @@ def load_design(path: Path | str) -> Board:
     sch = _schematic(path)
     if not kicad_cli.available():
         raise RuntimeError("kicad-cli not found: install KiCad 8+ or export the netlist yourself (.net)")
-    return kicad_cli.schematic_netlist(sch)
+    return kicad_cli.schematic_netlist(sch, timeout)
 
-def review(path: Path | str, mcu_ref: str | None = None) -> dict:
+def review(path: Path | str, mcu_ref: str | None = None, timeout: float | None = None) -> dict:
     """Design-check findings for an existing KiCad design, as a JSON-ready report."""
     from hardforge.eda.checks import run_checks, summarize
-    board = load_design(path)
+    board = load_design(path, timeout)
     findings = run_checks(board, mcu_ref)
     order = ("error", "warning", "info")
     return {"source": str(path), "components": len(board.components), "nets": len(board.nets),

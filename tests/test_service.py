@@ -1,6 +1,9 @@
 """Web service job API (MVP core) with a fake runner: no board work, just the contract."""
+import shutil
 import time
+from pathlib import Path
 
+import pytest
 from starlette.testclient import TestClient
 
 from hardforge.service.app import create_app
@@ -282,3 +285,23 @@ def test_share_page_shows_the_versions_board(tmp_path):
     page = c.get(url).text
     assert "board.svg" in page and "nothing left open" in page
     assert c.get(url + "/board.svg").headers["content-type"].startswith("image/svg")
+
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
+def test_uploaded_kicad_schematic_is_reviewed(tmp_path):
+    """POST /api/review-schematic: the text of a .kicad_sch goes through kicad-cli's netlist and the checks."""
+    from hardforge.circuit.compiler import Design, compile_design
+    from hardforge.core import yamlio
+    from hardforge.eda.kicad_sch import write_schematic
+    d = yamlio.load(Path(__file__).parent / "data" / "motor_tvs.design.yaml")
+    del d["blocks"]["tvs"]                                       # no local TVS: the 45 V driver sees the input clamp
+    write_schematic(compile_design(Design(**d)), tmp_path / "m.kicad_sch")
+    c = _signed_in(tmp_path / "srv")
+    body = {"filename": "m.kicad_sch", "schematic": (tmp_path / "m.kicad_sch").read_text()}
+    r = c.post("/api/review-schematic", json=body)
+    assert r.status_code == 200, r.text
+    assert "TVS_CLAMP_OVER_RATING" in [f["code"] for f in r.json()["findings"]] and r.json()["source"] == "m.kicad_sch"
+    assert c.post("/api/review-schematic", json={"schematic": "name: x"}).status_code == 400
+    anon = TestClient(c.app)
+    anon.cookies.clear()
+    assert anon.post("/api/review-schematic", json=body).status_code == 401

@@ -15,8 +15,8 @@ def available() -> bool:
     return shutil.which("kicad-cli") is not None
 
 
-def _run(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["kicad-cli", *args], capture_output=True, text=True)
+def _run(*args: str, timeout: float | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(["kicad-cli", *args], capture_output=True, text=True, timeout=timeout)
 
 
 def erc(sch: Path) -> list[dict]:
@@ -41,11 +41,13 @@ def export_svg(sch: Path, out_dir: Path) -> Path:
     return svg
 
 
-def schematic_netlist(sch: Path) -> Board:
+def schematic_netlist(sch: Path, timeout: float | None = None) -> Board:
     from hardforge.eda.kicad_netlist import _parse_sexpr
     with tempfile.TemporaryDirectory() as td:
         out = Path(td) / "rt.net"
-        _run("sch", "export", "netlist", "--format", "kicadsexpr", "-o", str(out), str(sch))
+        r = _run("sch", "export", "netlist", "--format", "kicadsexpr", "-o", str(out), str(sch), timeout=timeout)
+        if not out.is_file():
+            raise RuntimeError(f"kicad-cli could not read the schematic: {(r.stderr or r.stdout).strip()[:300]}")
         return _parse_sexpr(out.read_text())
 
 

@@ -8,6 +8,7 @@ POST /api/jobs                      {"design_yaml": "...", "route": true, "size"
                                     → 201 {"id", "status": "queued"}; 400 with compiler errors
 GET  /api/jobs/{id}                 → status (queued | running | done | failed), summary, file list
 GET  /api/jobs/{id}/files/{path}    → one output file (only inside the job's output directory)
+POST /api/review-schematic         {"filename", "schematic": <.kicad_sch text>} → design-check findings (signed in)
 POST /api/register | /api/login | /api/logout   {"email", "password"} → login sets an HttpOnly session cookie
                                     and returns {"token"} for API clients (Authorization: Bearer)
 GET  /api/me                        → user, plan usage this month, own jobs
@@ -42,6 +43,7 @@ from starlette.staticfiles import StaticFiles
 from hardforge.service.accounts import Accounts, AuthError
 
 MAX_DESIGN_BYTES = 200_000
+MAX_SCHEMATIC_BYTES = 8_000_000
 
 
 MAX_REQUEST_CHARS = 4000
@@ -671,6 +673,40 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
             return JSONResponse({"error": "not found"}, status_code=404)
         return FileResponse(svg, media_type="image/svg+xml", headers={"Cache-Control": "private, max-age=300"})
 
+    async def review_schematic(request: Request):
+        """An uploaded KiCad schematic (one .kicad_sch, JSON {"filename", "schematic"}) through the design checks."""
+        if (bad := json_only(request)) is not None:
+            return bad
+        u, e = user_of(request)
+        if e:
+            return e
+        try:
+            body = await request.json()
+        except Exception:
+            return JSONResponse({"error": "body must be JSON"}, status_code=400)
+        text = body.get("schematic") if isinstance(body, dict) else None
+        if not isinstance(text, str) or not text.lstrip().startswith("(kicad_sch"):
+            return JSONResponse({"error": "schematic must be the text of a .kicad_sch file (KiCad 6+)"}, status_code=400)
+        if len(text.encode()) > MAX_SCHEMATIC_BYTES:
+            return JSONResponse({"error": f"schematic over {MAX_SCHEMATIC_BYTES // 1_000_000} MB"}, status_code=413)
+        import tempfile
+        from hardforge.eda.sch_review import review
+
+        def run() -> dict:
+            with tempfile.TemporaryDirectory() as td:
+                sch = Path(td) / "upload.kicad_sch"
+                sch.write_text(text, encoding="utf-8")
+                rep = review(sch, (body.get("mcu_ref") or None), timeout=120)
+            rep["source"] = str(body.get("filename") or "upload.kicad_sch")[:120]
+            if "(sheet " in text:
+                rep["note"] = ("this schematic has sub-sheets: only the uploaded sheet was checked; "
+                               "run `hardforge check` on the project to review all of it")
+            return rep
+        try:
+            return JSONResponse(await run_in_threadpool(run))
+        except Exception as ex:
+            return JSONResponse({"error": f"could not read the schematic: {ex}"[:400]}, status_code=422)
+
     async def version_review(request: Request):
         u, did, e = design_of(request)
         if e:
@@ -783,6 +819,7 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         Route("/api/quality", quality_api),
         Mount("/static", app=_Static(directory=str(Path(__file__).parent / "static")), name="static"),
         Route("/api/blocks", blocks),
+        Route("/api/review-schematic", review_schematic, methods=["POST"]),
         Route("/api/examples", examples),
         Route("/api/designs", designs_list, methods=["GET", "POST"]),
         Route("/api/designs/{did}/versions/{n:int}/export/{kind}", version_export),
