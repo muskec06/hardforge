@@ -23,7 +23,7 @@
 - Bench temel: gateway 1 açık (bu konteynerde main de 2–3: rota varyansı), datalogger 3 (şimdi 2), BM1 0.5; regresyon: test_four_layer.py (slow).
 
 ## Açık kararlar / kullanıcıdan beklenen
-- Karar (3 Ara): rota sonu ≤10 µm aralık hatası (Freerouting 45° yuvarlaması) yalnız o iz parçası inceltilerek giderilir (fab min iz altına inmez); wip/shave, bench bekliyor. 'En iyi 2 koşu' hizmette şimdilik yok (sunucu süresi ×2).
+- Karar (3 Ara): rota sonu ≤10 µm aralık hatası (Freerouting 45° yuvarlaması) yalnız o iz parçası inceltilerek giderilir (fab min iz altına inmez); bench: BM1 1/2 temiz (inceltme yalnız orada çalıştı, o koşuyu temizledi), gateway 3 (inceltme hiç çalışmadı → varyans), datalogger 2. 'En iyi 2 koşu' hizmette şimdilik yok (sunucu süresi ×2).
 - Karar (1 Ara): Studio modeli Haiku 5.5, yedek GLM 5.3 Flash (OpenRouter; HARDFORGE_MODEL ile değişir).
 - Karar (2 Ara): kalan açıkları kullanıcı KiCad'de tamamlar (0–3); yoğun MCU kartında önce LQFP32 bloğu.
 - Karar (30 Kas): EMC olduğu gibi kalır; yeni EMC geliştirmesi bekleme listesinde. Odak: 0 açık bağlantı.
