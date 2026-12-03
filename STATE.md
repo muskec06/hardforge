@@ -13,10 +13,10 @@
 
 ## Denenip alınmayanlar (ayrıntı HANDOFF.md)
 - Freerouting geçiş 8/12, 2. onarım turu, kart büyütme, eşli konnektör, MCU yön, escape kuralı, müzakereli rota,
-  sık ilk boyut, rp2040 flash facing. Ders: darboğaz MCU pin çıkışı; vekil ölçü rotayı öngörmez.
+  sık ilk boyut, rp2040 flaş (SCLK ve SS'ye facing). Ders: darboğaz MCU pin çıkışı; vekil ölçü rotayı öngörmez.
 
 ## Sıradaki adım (aday)
-1. RP2040 QSPI pin çıkışı (tek kalan yoğun MCU; gateway sınıfı LQFP32 ile çözülü).
+1. RP2040: flaş yeri denendi, alınmadı (QSPI ve USB aynı kenarda, USB konnektörü karşı uçta) → aday: USB konnektörünü USB pinlerinin ucuna koyan yerleşim ipucu.
 2. Kalan tek açıklar: ACC_INT/NRST/GND — GND kurtarma (via) adımının başarısızlık nedenleri.
 
 ## Ölçüm
