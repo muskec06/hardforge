@@ -69,7 +69,7 @@ placement:
   - {rule: near, part: C_DV1, to: U.DVDD, max_mm: 2}
   - {rule: near, part: C_VOUT, to: U.VREG_VOUT, max_mm: 2}
   - {rule: near, part: C_VIN, to: U.VREG_VIN, max_mm: 2}
-  - {rule: near, part: FLASH, to: U.QSPI_SCLK, max_mm: 8}
+  - {rule: near, part: FLASH, to: U.QSPI_SCLK, max_mm: 8, facing: true}   # QSPI pins in line with the flash
   - {rule: near, part: C_FL, to: FLASH.VCC, max_mm: 2}
   - {rule: near, part: Y, to: U.XIN, max_mm: 5}
   - {rule: near, part: C_X1, to: Y.1, max_mm: 2}
