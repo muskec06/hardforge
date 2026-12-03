@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import re
+from urllib.parse import quote
 
 from hardforge.circuit.library import Library, default_library
 
@@ -63,7 +64,9 @@ def render(lib: Library | None = None) -> str:
         cards.append(
             f'<section class="card" id="{_e(b.name)}" data-text="{_e((b.name + " " + b.title + " " + b.description).lower())}">'
             f'<div class="row"><h2>{_e(b.title or b.name)}</h2><code>{_e(b.name)}</code></div>'
-            f'<p>{_e(desc)}</p>' + (f'<h3>Ports</h3><div>{ports}</div>' if ports else '')
+            f'<p>{_e(desc)}</p>'
+            f'<p><a href="/?req={_e(quote("A board using " + (b.title or b.name) + " (" + b.name + "): "))}#req">'
+            f'Start a board with this block →</a></p>' + (f'<h3>Ports</h3><div>{ports}</div>' if ports else '')
             + (f"<h3>Parameters</h3><table><tr><th>Name</th><th>Default</th><th>Meaning</th></tr>{params}</table>" if params else "")
             + (f"<h3>Calculations</h3><table>{calcs}</table>" if calcs else "")
             + f"<h3>Parts</h3><table><tr><th>Ref</th><th>Part</th><th>Value</th><th>When</th></tr>{''.join(parts)}</table>"

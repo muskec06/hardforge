@@ -157,6 +157,8 @@ function render(id, j) {
   $("mv").hidden = !glb; if (glb) $("mv").src = url(glb.path);
 }
 refreshMe();
+{ const pre = new URLSearchParams(location.search).get("req");     // /?req=… (links from /library)
+  if (pre) { $("req").value = pre.slice(0, 2000); $("req").focus(); } }
 fetch("/api/health").then(r => r.json()).then(h => {
   if (!h.architect) { $("req").disabled = true; $("reqnote").textContent = "The AI Architect is not enabled on this server yet (no API key) — submit a design YAML for now."; }
 });

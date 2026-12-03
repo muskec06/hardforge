@@ -231,6 +231,7 @@ def test_library_page_is_public(tmp_path):
     r = c.get("/library")
     assert r.status_code == 200 and "Block library" in r.text
     assert 'id="buckboost_tps63001"' in r.text and "buckboost.tps6300x" in r.text
+    assert "/?req=A%20board%20using%20" in r.text                   # each block starts a request on the home page
 
 
 def test_best_of_keeps_the_cleaner_run(tmp_path):
