@@ -16,8 +16,8 @@
 - KiCad 10'a geçildi (10.0.8): testler + bench KiCad 9 ile aynı; rota edilmiş kart 10 biçiminde (rapor kicad10-gecis).
 
 ## Sıradaki adım (aday)
-1. RP2040: flaş yeri ve USB konnektörünü MCU'ya çekme denendi, ikisi de kötüleştirdi (4 ve 7 açık) → kapandı; 2 açık kullanıcıya.
-2. SWIG → IPC API şimdilik yapılamaz: kicad-cli 10'da başsız API sunucusu, DSN dışa aktarımı ve bölge doldurma yok; IPC API GUI ister. KiCad 11'de yeniden bak.
+1. Teknik kuyruk boşaldı: RP2040 2 açık kapandı (10 deneme); SWIG→IPC API KiCad 11'i bekler (başsız API yok).
+2. Kullanıcı kararı bekleyenler ilerlemenin önünde: barındırma (imaj KiCad 10 ile yeniden), LCSC verisi, CI.
 
 ## Ölçüm
 - Değişiklik kabulü: `hardforge bench -o <abs>` (~1 sa); ön eleme `--placement-only`. Temel (3 Ara, KiCad 10): gateway 2.5, datalogger 2.5, BM1 0.5 (eşik +0.75 açık).
