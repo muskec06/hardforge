@@ -16,7 +16,7 @@
 ## Sıradaki adım
 1. Reddedilen onarım turu artık pin değişimini geri alır (main'de; bench: gateway 2/2 varyans — geri alma orada hiç çalışmadı, datalogger 2/2, bm1 0.5).
    Yavaş büyüme testi onarıldı (ilk tahmin START_UTILISATION ile daraltılır).
-2. Blok adayı: 24 V kamyon konnektörü (obd_terminal 12 V diye anlatılıyor); RS-485/CAN hat koruması bloklarda zaten var.
+2. Blok adayı: kullanıcı isteğine göre; kütüphane 64 blok, koruma/güç ailesi tamam (obd_terminal 12/24 V + J1939 pinleri).
    Kullanıcı kararı: tanıtım videosu.
 
 ## Ölçüm

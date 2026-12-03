@@ -1,8 +1,11 @@
 name: obd_terminal_5pin
-title: "5-pin vehicle connector (VBAT, GND×2, CANH, CANL)"
+title: "5-pin vehicle connector, 12 V car / 24 V truck (VBAT, GND×2, CANH, CANL)"
 description: >
-  3.5 mm screw terminal. On the OBD2 socket: pin 16 = +12 V (VBAT), pins 4/5 = chassis/signal GND, pin 6 =
-  CAN-H, pin 14 = CAN-L.
+  3.5 mm screw terminal for a vehicle harness (such terminals are typically rated well above a 24 V truck's 48 V
+  jump start): battery, ground and one CAN bus. Car OBD2 socket: pin 16 = +12 V (VBAT), pins 4/5 = chassis/signal
+  GND, pin 6 = CAN-H, pin 14 = CAN-L. Truck/bus J1939 9-pin diagnostic (Deutsch HD10): B = +24 V (VBAT), A = GND,
+  C = CAN-H, D = CAN-L. Put input_protection_auto behind VBAT (tvs: SMAJ24A for 12 V, SMAJ58A + buck_lm5164 for 24
+  V trucks).
 ports:
   VBAT: power_out
   GND: ground
