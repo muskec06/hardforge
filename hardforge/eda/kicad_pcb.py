@@ -22,7 +22,7 @@ from typing import Optional
 
 from hardforge.core import yamlio
 from hardforge.eda import sexpr as S
-from hardforge.eda.kicad_lib import footprint_dir, load_footprint
+from hardforge.eda.kicad_lib import footprint_dir, load_footprint, load_symbol
 from hardforge.eda.kicad_sch import _uid as _sch_uid
 from hardforge.eda.sexpr import Sym
 
@@ -519,8 +519,23 @@ class PcbWriter:
         props = [b for b in body if str(b[0]) == "property"]
         rest = [b for b in body if str(b[0]) != "property"]
         extra = []
-        for k in ("MPN", "LCSC", "HF_Block"):
-            v = self.board.components[p.ref].fields.get(k) if p.ref in self.board.components else None
+        # KiCad 10 parity: the footprint carries every field of its schematic symbol with the same value, as
+        # "Update PCB from Schematic" writes it: library fields (Datasheet, Description, Sim.*; not the
+        # library-only ki_* ones, which kicad_sch keeps off the instance) and our own (MPN, LCSC, HF_Block, …)
+        comp = self.board.components.get(p.ref)
+        sym = load_symbol(self.cd.parts[p.ref].symbol) if p.ref in self.cd.parts else None
+        props_all = dict(sym.properties) if sym else {}
+        while sym and sym.extends:                     # a derived symbol inherits its parent's fields (Sim.*)
+            sym = load_symbol(f"{sym.lib}:{sym.extends}")
+            props_all = {**(sym.properties if sym else {}), **props_all}
+        want = {k: v for k, v in props_all.items()
+                if k not in ("Reference", "Value", "Footprint") and not k.startswith("ki_")}
+        want.update({k: v for k, v in (comp.fields.items() if comp else ()) if v})
+        for b in props:
+            if str(b[1]) in want:
+                b[2] = want.pop(str(b[1]))
+        fields = want
+        for k, v in fields.items():
             if v:
                 extra.append([Sym("property"), k, v, [Sym("at"), 0, 0, 0], [Sym("layer"), "F.Fab"],
                               [Sym("hide"), Sym("yes")], [Sym("uuid"), _uid("fpprop", p.ref, k)],

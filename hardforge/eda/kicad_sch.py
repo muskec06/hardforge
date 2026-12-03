@@ -366,6 +366,8 @@ class SchematicWriter:
                 [Sym("in_bom"), Sym("no" if self._fp_excluded_from_bom(pi.footprint) else "yes")],
                 [Sym("on_board"), Sym("yes")], [Sym("dnp"), Sym("no")], [Sym("uuid"), sid]]
         for name, lp in g.props.items():
+            if name.startswith("ki_"):            # library-only (keywords, footprint filters): KiCad keeps them
+                continue                          # in lib_symbols; on an instance KiCad 10 wants them on the footprint
             val = values.get(name, str(lp[2]))
             at = S.child(lp, "at") or [None, 0, 0, 0]
             prop = [Sym("property"), name, val,

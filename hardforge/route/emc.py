@@ -107,7 +107,7 @@ def run(a: dict) -> dict:
 
     # ESD_DISTANCE
     fps = list(b.GetFootprints())
-    prot = [f for f in fps if PROTECTION.search(f.GetValue() + " " + (f.GetFieldText("MPN") if f.HasFieldByName("MPN") else ""))]
+    prot = [f for f in fps if PROTECTION.search(f.GetValue() + " " + (f.GetFieldText("MPN") if (getattr(f, "HasField", None) or f.HasFieldByName)("MPN") else ""))]
     prot_pads = {}
     for f in prot:
         for p in f.Pads():

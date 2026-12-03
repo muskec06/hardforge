@@ -17,7 +17,7 @@ parts:
   ESD: {part: USBLC6-2SC6}
 nets:
   VBUS: [J.A4, J.A9, J.B4, J.B9, ESD.5]
-  GND: [J.A1, J.A12, J.B1, J.B12, J.S1, RCC1.2, RCC2.2, ESD.2]
+  GND: [J.A1, J.A12, J.B1, J.B12, J.SH, RCC1.2, RCC2.2, ESD.2]
   CC1: [J.A5, RCC1.1]
   CC2: [J.B5, RCC2.1]
   DP: [J.A6, J.B6, ESD.1, ESD.6]

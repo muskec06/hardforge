@@ -233,12 +233,13 @@ def package(pcb: Path, sch: Path, out_dir: Path, name: str | None = None, render
 
     sch_pdf = dirs["docs"] / f"{name}-schematic.pdf"
     run("schematic_pdf", sch_pdf, "sch", "export", "pdf", "-o", str(sch_pdf), str(k / f"{name}.kicad_sch"))
-    tmp = root / "_pdf"                    # multipage mode takes -o as a directory and names the file itself
+    tmp = root / "_pdf"
     if run("board_pdf", tmp, "pcb", "export", "pdf", "--mode-multipage", "-l",
            ",".join(["F.Cu", *[k for k in board_layers(board) if k.startswith("In")], "B.Cu",
                      "F.Silkscreen", "B.Silkscreen", "F.Fab", "Edge.Cuts"]), "--common-layers", "Edge.Cuts",
            "-o", str(tmp), str(board)) is not None:
-        got = next(iter(sorted(tmp.glob("*.pdf"))), None)
+        # KiCad 9 takes -o as a directory and names the file; KiCad 10 writes the file at -o itself
+        got = tmp if tmp.is_file() else next(iter(sorted(tmp.glob("*.pdf"))), None)
         if got:
             pcb_pdf = dirs["docs"] / f"{name}-board.pdf"
             shutil.move(got, pcb_pdf)
@@ -246,7 +247,10 @@ def package(pcb: Path, sch: Path, out_dir: Path, name: str | None = None, render
         else:
             files.pop("board_pdf", None)
             warnings.append({"type": "EXPORT_FAILED", "what": "board_pdf", "detail": "no PDF written"})
-        shutil.rmtree(tmp, ignore_errors=True)
+        if tmp.is_dir():
+            shutil.rmtree(tmp, ignore_errors=True)
+        elif tmp.exists():
+            tmp.unlink()
 
     odb = dirs["exchange"] / f"{name}-odb.zip"
     run("odb", odb, "pcb", "export", "odb", "-o", str(odb), str(board))

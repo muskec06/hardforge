@@ -70,7 +70,7 @@ def test_esp32_antenna_courtyard_and_body():
 @needs_kicad
 def test_usb_c_shield_is_tht():
     fp = load_footprint("Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12")
-    assert fp.mount == "SMD+THT" and fp.tht_pads == {"S1"}
+    assert fp.mount == "SMD+THT" and fp.tht_pads == {"SH"}
 
 
 def test_arc_courtyard_counts():

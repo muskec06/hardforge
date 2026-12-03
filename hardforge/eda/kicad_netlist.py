@@ -9,6 +9,12 @@ from hardforge.core.model import Board, Component, Net, PinRef, PinType
 from hardforge.eda import sexpr as S
 
 
+
+def _function(fn: str | None, pin: str | None) -> str:
+    """Pin name: KiCad 10 netlists write '<name>_<number>' ('PA2_9', 'K_1'); KiCad 9 wrote the bare name."""
+    fn = fn or ""
+    return fn[: -len(pin) - 1] if pin and fn.endswith("_" + pin) and len(fn) > len(pin) + 1 else fn
+
 def load_netlist(path: Path | str) -> Board:
     path = Path(path)
     text = path.read_text(encoding="utf-8")
@@ -39,7 +45,7 @@ def _parse_xml(text: str) -> Board:
         n = Net(name=net.get("name", f"net{net.get('code')}"))
         for node in net.iterfind("node"):
             n.nodes.append(PinRef(ref=node.get("ref", ""), pin=node.get("pin", ""),
-                                  function=node.get("pinfunction", ""),
+                                  function=_function(node.get("pinfunction", ""), node.get("pin", "")),
                                   type=PinType.parse(node.get("pintype"))))
         b.nets[n.name] = n
     return b
@@ -68,7 +74,7 @@ def _parse_sexpr(text: str) -> Board:
         n = Net(name=S.value(net, "name") or f"net{S.value(net, 'code')}")
         for node in S.children(net, "node"):
             n.nodes.append(PinRef(ref=S.value(node, "ref"), pin=S.value(node, "pin"),
-                                  function=S.value(node, "pinfunction"),
+                                  function=_function(S.value(node, "pinfunction"), S.value(node, "pin")),
                                   type=PinType.parse(S.value(node, "pintype"))))
         b.nets[n.name] = n
     return b

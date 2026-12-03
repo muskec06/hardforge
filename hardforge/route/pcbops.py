@@ -29,6 +29,11 @@ import pcbnew
 MM = pcbnew.FromMM
 
 
+
+def _no_fill(z, v: bool) -> None:
+    """Keep-out of zone fills: SetDoNotAllowZoneFills in KiCad 10, SetDoNotAllowCopperPour before."""
+    (getattr(z, "SetDoNotAllowZoneFills", None) or z.SetDoNotAllowCopperPour)(v)
+
 def _cu(b) -> list:
     """Copper layers of the board, top to bottom (F.Cu, In1.Cu, ..., B.Cu)."""
     return list(b.GetEnabledLayers().CuStack())
@@ -44,7 +49,7 @@ def _keepouts(b, rects, name="antenna_keepout"):
     for (x0, y0, x1, y1) in rects:
         z = pcbnew.ZONE(b)
         z.SetIsRuleArea(True)
-        z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowCopperPour(True)
+        z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); _no_fill(z, True)
         z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
         ls = pcbnew.LSET()
         for layer in _cu(b):
@@ -302,7 +307,7 @@ def _crystal_keepouts(b, own_layer=True, stubs=()):
     for layer, x0, y0, x1, y1 in rects:
         z = pcbnew.ZONE(b)
         z.SetIsRuleArea(True)
-        z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(False); z.SetDoNotAllowCopperPour(False)
+        z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(False); _no_fill(z, False)
         z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
         z.SetLayer(layer)
         z.SetZoneName("crystal_keepout")
