@@ -99,3 +99,4 @@ Araç şemaları: `hardforge/agent/place_tools.json` (function-calling biçimind
 Mimar araçları da MCP'de (3 Ara): `hf_list_blocks / hf_block_info / hf_check_design / hf_submit_design /
 hf_propose_block` (submit/propose'a isteğe bağlı `out` dosya yolu). `instructions` = Mimar sistem talimatı +
 yerleşim talimatı. Claude Code: `claude mcp add hardforge -- hardforge mcp`.
+`hf_review_schematic {path, mcu_ref?}`: mevcut bir KiCad şemasını (kicad-cli netlist) tasarım denetimlerinden geçirir (CLI: `hardforge check <.kicad_sch>`).

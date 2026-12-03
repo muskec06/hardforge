@@ -36,7 +36,7 @@ def test_mcp_initialize_list_call():
     assert [r["id"] for r in rs] == [1, 2, 3, 4]               # the notification gets no reply
     assert "Never produce coordinates" in rs[0]["result"]["instructions"]
     assert [t["name"] for t in rs[1]["result"]["tools"]] == ["hf_list_blocks", "hf_block_info", "hf_check_design",
-                                                             "hf_submit_design", "hf_propose_block",
+                                                             "hf_submit_design", "hf_propose_block", "hf_review_schematic",
                                                              "hf_infer_constraints", "hf_validate", "hf_place", "hf_modify"]
     assert "You design electronics boards" in rs[0]["result"]["instructions"]
     body = json.loads(rs[2]["result"]["content"][0]["text"])

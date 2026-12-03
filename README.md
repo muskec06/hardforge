@@ -70,6 +70,17 @@ Then ask in plain words ("a 24 V CAN node with an STM32 and an eFuse"). The serv
 Architect's tools (block library, design check with datasheet calculations, submit) and the placement tools;
 the design is written as `<name>.design.yaml`, and `hardforge pcb <file> --route` builds the board.
 
+## Review an existing KiCad schematic
+
+```bash
+hardforge check path/to/project.kicad_sch      # or the .kicad_pro, the project folder, a .net netlist
+```
+
+Any KiCad 8+ schematic, not only HardForge's: the netlist is exported with kicad-cli and the design checks run
+on it (MCU power and decoupling, peripheral on a capable pin, I2C pull-ups, TVS clamp vs. ratings downstream,
+CAN pins without a controller, charger load sharing, floating nets). Over MCP the same review is the
+`hf_review_schematic` tool, so "review my schematic" works from Claude Code.
+
 ## Layout
 
 | Path | Contents | Status |

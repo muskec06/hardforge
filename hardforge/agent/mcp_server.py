@@ -31,6 +31,17 @@ def _arch_tools() -> list[dict]:
     return out
 
 
+REVIEW_TOOL = {
+    "name": "hf_review_schematic",
+    "description": "Review an existing KiCad design (any schematic, not only HardForge's): exports its netlist with "
+                   "kicad-cli and runs the design checks: MCU power/decoupling, pin mux (peripheral on a capable "
+                   "pin), I2C pull-ups, TVS clamp vs. downstream ratings, CAN pins without a controller, charger "
+                   "load sharing, floating nets. Returns findings with severity, parts and a suggested fix.",
+    "inputSchema": {"type": "object", "required": ["path"], "properties": {
+        "path": {"type": "string", "description": ".kicad_sch, .kicad_pro, a project folder, or a netlist (.net/.xml)"},
+        "mcu_ref": {"type": "string", "description": "reference of the main MCU when there are several (e.g. U3)"}}},
+}
+
 ARCH_NAMES = {"hf_list_blocks", "hf_block_info", "hf_check_design", "hf_submit_design", "hf_propose_block"}
 
 
@@ -65,11 +76,16 @@ def handle(msg: dict) -> dict | None:
                       "serverInfo": {"name": "hardforge", "version": "0.1"},
                       "instructions": _instructions()}
         elif method == "tools/list":
-            result = {"tools": _arch_tools() + [{"name": t["name"], "description": t["description"],
+            result = {"tools": _arch_tools() + [REVIEW_TOOL] + [{"name": t["name"], "description": t["description"],
                                                  "inputSchema": t["input_schema"]} for t in place_tools.TOOLS]}
         elif method == "tools/call" and params.get("name") in ARCH_NAMES:
             text, err = _arch_call(params["name"], dict(params.get("arguments") or {}))
             result = {"content": [{"type": "text", "text": text}], "isError": err}
+        elif method == "tools/call" and params.get("name") == REVIEW_TOOL["name"]:
+            from hardforge.eda.sch_review import review
+            a = params.get("arguments") or {}
+            out = review(Path(a["path"]).expanduser(), a.get("mcu_ref") or None)
+            result = {"content": [{"type": "text", "text": json.dumps(out, ensure_ascii=False)}], "isError": False}
         elif method == "tools/call":
             out = place_tools.call(params["name"], params.get("arguments") or {})
             result = {"content": [{"type": "text", "text": json.dumps(out, ensure_ascii=False)}],

@@ -51,13 +51,27 @@ def cmd_info(args) -> int:
     return 0
 
 
+def _is_kicad_design(p: Path) -> bool:
+    return p.is_file() or (p.is_dir() and not (p / "hardforge.yaml").exists() and any(p.glob("*.kicad_pro")))
+
+
 def cmd_check(args) -> int:
     from hardforge.eda.checks import run_checks, summarize
-    proj, log = _load(args)
-    board = _board(proj)
-    findings = run_checks(board, proj.config.mcu_ref)
+    from hardforge.eda.sch_review import load_design
+    if _is_kicad_design(Path(args.project)):     # an existing KiCad schematic/netlist, not a HardForge project
+        board = load_design(args.project)
+        findings = run_checks(board, getattr(args, "mcu", None))
+        log = None
+        if not args.json:
+            print(f"{args.project}: {len(board.components)} parts, {len(board.nets)} nets, "
+                  f"MCU {', '.join(m.ref + ' ' + m.value for m in board.mcus()) or 'none recognised'}")
+    else:
+        proj, log = _load(args)
+        board = _board(proj)
+        findings = run_checks(board, proj.config.mcu_ref)
     summ = summarize(findings)
-    log.emit("check.done", summary=summ, findings=[f.to_dict() for f in findings])
+    if log:
+        log.emit("check.done", summary=summ, findings=[f.to_dict() for f in findings])
     if args.json:
         print(json.dumps({"summary": summ, "findings": [f.to_dict() for f in findings]}, indent=2, ensure_ascii=False))
     else:
@@ -629,7 +643,9 @@ def build_parser() -> argparse.ArgumentParser:
         return p
 
     add("info", cmd_info, "project and netlist summary")
-    add("check", cmd_check, "design rule checks")
+    add("check", cmd_check, "design rule checks; also reviews an existing KiCad design "
+        "(.kicad_sch, .kicad_pro, project folder or netlist)").add_argument(
+        "--mcu", help="main MCU reference when reviewing a KiCad design with several")
     add("pinmap", cmd_pinmap, "MCU pin map + generate board_pins.h").add_argument(
         "--dry-run", action="store_true", help="do not write files")
     p = sub.add_parser("bench", help="reference boards through the whole flow, several runs, compared against a baseline")

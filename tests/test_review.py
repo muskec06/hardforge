@@ -1,3 +1,4 @@
+from pathlib import Path
 from collections import Counter
 
 import pytest
@@ -84,3 +85,28 @@ def test_part_to_edge_dfa(tmp_path):
     pcb.write_text(text[:j] + f"(at {x0 + 0.5:.3f} {r['y']:.3f}" + text[k:])
     chk = [c for c in review(pcb, cd, fab)["checks"] if c["code"] == "PART_TO_EDGE"][0]
     assert not chk["ok"] and r["ref"] in chk["refs"]
+
+
+@needs_cli
+def test_existing_kicad_schematic_is_reviewed(tmp_path):
+    """A KiCad schematic reviewed through kicad-cli's netlist gets the same findings as the design it came from:
+    CAN pins with no controller (G031) and a TVS clamping above the motor driver's rating."""
+    import json
+    from hardforge.agent.mcp_server import handle
+    from hardforge.circuit.compiler import compile_design
+    from hardforge.core import yamlio
+    from hardforge.eda.sch_review import review
+    data = Path(__file__).parent / "data"
+    for name, code in (("g031_can_bad", "CAN_PIN_NO_CONTROLLER"), ("motor_tvs", "TVS_CLAMP_OVER_RATING")):
+        d = yamlio.load(data / f"{name}.design.yaml")
+        d["blocks"].pop("tvs", None)                                  # motor: drop the local 24 V TVS
+        cd = compile_design(Design(**d))
+        write_schematic(cd, tmp_path / name / f"{name}.kicad_sch")
+        (tmp_path / name / f"{name}.kicad_pro").write_text("{}")
+        r = review(tmp_path / name)                                   # project folder
+        assert code in [f["code"] for f in r["findings"]], r["findings"]
+        assert r["components"] == len(cd.board.components)
+    msg = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+           "params": {"name": "hf_review_schematic", "arguments": {"path": str(tmp_path / "motor_tvs" / "motor_tvs.kicad_sch")}}}
+    out = json.loads(handle(msg)["result"]["content"][0]["text"])
+    assert out["summary"]["error"] >= 1

@@ -1,0 +1,47 @@
+"""Review an existing KiCad design: export its netlist with kicad-cli and run the design checks on it.
+
+Works on any schematic, not only ones HardForge generated: the checks read the netlist (parts, pins, nets),
+so a hand-drawn KiCad project gets the same pin-mux, TVS, CAN, charger and power checks."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from hardforge.core.model import Board
+from hardforge.eda.kicad_netlist import load_netlist
+
+NETLIST_SUFFIXES = (".net", ".xml")
+
+
+def _schematic(path: Path) -> Path:
+    if path.is_dir():
+        pros = sorted(path.glob("*.kicad_pro"))
+        if len(pros) != 1:
+            raise ValueError(f"{path}: expected one .kicad_pro in the folder, found {len(pros)}")
+        path = pros[0]
+    if path.suffix == ".kicad_pro":
+        path = path.with_suffix(".kicad_sch")
+    if path.suffix != ".kicad_sch" or not path.is_file():
+        raise ValueError(f"{path}: not a KiCad schematic (.kicad_sch / .kicad_pro / project folder)")
+    return path
+
+
+def load_design(path: Path | str) -> Board:
+    """Board from a netlist file, a .kicad_sch, a .kicad_pro or a folder holding one KiCad project."""
+    path = Path(path)
+    if path.suffix in NETLIST_SUFFIXES and path.is_file():
+        return load_netlist(path)
+    from hardforge.eda import kicad_cli
+    sch = _schematic(path)
+    if not kicad_cli.available():
+        raise RuntimeError("kicad-cli not found: install KiCad 8+ or export the netlist yourself (.net)")
+    return kicad_cli.schematic_netlist(sch)
+
+def review(path: Path | str, mcu_ref: str | None = None) -> dict:
+    """Design-check findings for an existing KiCad design, as a JSON-ready report."""
+    from hardforge.eda.checks import run_checks, summarize
+    board = load_design(path)
+    findings = run_checks(board, mcu_ref)
+    order = ("error", "warning", "info")
+    return {"source": str(path), "components": len(board.components), "nets": len(board.nets),
+            "mcus": [f"{m.ref} {m.value}" for m in board.mcus()], "summary": summarize(findings),
+            "findings": [f.to_dict() for f in sorted(findings, key=lambda f: order.index(f.severity))]}
