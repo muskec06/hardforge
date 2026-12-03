@@ -538,6 +538,11 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
             out.append({"name": meta.get("name", p.stem), "description": meta.get("description", ""), "yaml": text})
         return JSONResponse({"examples": out}, headers={"Cache-Control": "public, max-age=3600"})
 
+    async def library_page(request: Request):
+        from starlette.responses import HTMLResponse
+        from hardforge.service.library_page import render
+        return HTMLResponse(render(), headers={"Cache-Control": "public, max-age=3600"})
+
     async def quality_page(request: Request):
         return FileResponse(Path(__file__).parent / "static" / "quality.html")
 
@@ -677,6 +682,7 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         Route("/api/me", me_delete, methods=["DELETE"]),
         Route("/studio", studio_page),
         Route("/quality", quality_page),
+        Route("/library", library_page),
         Route("/api/quality", quality_api),
         Mount("/static", app=_Static(directory=str(Path(__file__).parent / "static")), name="static"),
         Route("/api/blocks", blocks),

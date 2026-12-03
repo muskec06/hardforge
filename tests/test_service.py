@@ -223,3 +223,11 @@ def test_quality_endpoint_and_page(tmp_path):
     q = c.get("/api/quality").json()
     assert q["jobs"] == 0 and "last" in q
     assert c.get("/quality").status_code == 200
+
+
+def test_library_page_is_public(tmp_path):
+    """The block catalogue renders on the server for anyone (no sign-in): every block, its calculations."""
+    c = TestClient(create_app(tmp_path, runner=fake_runner, warm=False))
+    r = c.get("/library")
+    assert r.status_code == 200 and "Block library" in r.text
+    assert 'id="buckboost_tps63001"' in r.text and "buckboost.tps6300x" in r.text
