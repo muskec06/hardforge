@@ -1,14 +1,13 @@
 # STATE — HardForge (2026-12-03)
 
 ## Son yapılanlar
+- Faz D ölçümü (docs/reports/2026-12-03-temiz-rota-orani.md): 6 örnek × 2 koşu, temiz 5/14, ort. açık 1.5; basit kartlar temiz, 4 katman yoğun MCU kartları ~2 açık. Rota raporunda SW düğümü (uzunluk/via): tüm buck'lar 4.9–6 mm, via 0.
 - buckboost_tps63001 (1.8–5.5 V → 3.3 V, Li-ion + USB; TI SLVS520C devresi, buckboost.tps6300x tepe akım): imu kartı 2×0/0. Eval vakaları LDO yerine bunu da kabul eder.
 - Mimar blok listesi tek satır/blok (45 KB JSON → 13 KB); kör eval 23 vaka 210/211 (aynı). TVS kenetleme denetimi rayı sigorta/FET/Schottky/şönt üzerinden izler (DRV8871 45 V: ajan bulgusu); istem: çıplak net uç değil, propose biçimi; AP2112K başlığında 5 V ısı sınırı.
 - Tam mimar eval 210/211: tek kayıp motor i_trip (ideal diyot 2 A sınırı ajanı akımı düşürmeye itti) → ideal diyota NTMFS016N06 (≤5 A) seçeneği + uyarı ipucu; tekrar 10/10, motor kartı 2×0/0. buck.stage düşük dalgalanma uyarısı (5 V girişte yanlış alarm) VIN ≥ 2·VOUT'ta değerlendirilir.
 - buck_lm5164 (6–100 V, COT + Type-3 dalgalanma ağı, TI örneğiyle aynı değerler); input_protection_auto'ya SMAJ58A (48 V takviyeli kamyon); yeni denetim TVS_CLAMP_OVER_RATING. Kör eval 12/12; kamyon kartı 2×0/0.
 - efuse_tps2660 (24 V PLC: 0.1–2.2 A akım sınırı, −60 V ters kutup, UV/OV kesme, RTN ayrı net): test kartı 2×0/0, kör eval 10/10. fuse.select: sigorta giriş akımından.
 - input_protection_ideal_diode (sigorta + SMAJ33CA + LM74700 + DMN6140L, 12/24 V, ≤ 2 A): SS110'un 0.5 V düşümü yerine ~0.1 Ω. Kör eval 7/7; BM1 bu blokla 2 koşu 0 açık/0 DRC.
-- Model finali (17 vaka = 9 + 8 zor, ×2, OpenRouter): Sonnet 5.5 1.000 $1.90/koşu; Haiku 5.5 0.996 $0.19;
-  MiniMax M3.1 Flash 0.996 $0.29; DeepSeek V4.1 Flash 0.996 $0.36; GLM 5.3 Flash 0.993 $0.12; GLM FlashX 0.992 $0.35.
 
 ## Denenip alınmayanlar (ayrıntı HANDOFF.md)
 - Freerouting geçiş 8/12, 2. onarım turu, kart büyütme, eşli konnektör hamlesi, MCU yön denemesi, escape kuralı,
