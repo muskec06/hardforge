@@ -319,3 +319,22 @@ def test_switch_node_length_and_vias(tmp_path):
     r = {x["net"]: x for x in switch_nodes(pcb, rules)}
     assert r["buck_SW"] == {"net": "buck_SW", "length_mm": 5.0, "vias": 0, "ok": True}
     assert not r["bb_L2"]["ok"] and r["bb_L2"]["vias"] == 1 and len(r) == 2
+
+
+def test_shave_narrows_one_segment_of_a_rounding_clearance_error(tmp_path):
+    """Freerouting's 45° rounding leaves 0.1975 of 0.2 mm: only that segment is narrowed (0.2 → 0.191); a real
+    clearance error (0.15 of 0.2) or a result under the fab minimum is left for the rip-up rounds."""
+    from hardforge.route.freeroute import _shave
+    seg = '(segment (start 0 0) (end 1 1) (width {w}) (layer "F.Cu") (net 1) (uuid "{u}"))'
+    pcb = tmp_path / "b.kicad_pcb"
+    pcb.write_text("(kicad_pcb " + seg.format(w=0.2, u="a") + seg.format(w=0.2, u="b") + seg.format(w=0.155, u="c") + ")")
+
+    def viol(actual, u):
+        return {"type": "clearance", "severity": "error",
+                "description": f"Clearance violation (netclass 'Default' clearance 0.2000 mm; actual {actual} mm)",
+                "items": [{"description": "Pad 1 [/X] of J1 on F.Cu", "pos": {"x": 0, "y": 0}},
+                          {"description": "Track [/Y] on F.Cu, length 1 mm", "pos": {"x": 0, "y": 0}, "uuid": u}]}
+    n = _shave(pcb, {"violations": [viol(0.1975, "a"), viol(0.15, "b"), viol(0.1975, "c")]}, 0.15)
+    t = pcb.read_text()
+    assert n == 1 and '(width 0.191) (layer "F.Cu") (net 1) (uuid "a")' in t
+    assert '(width 0.2) (layer "F.Cu") (net 1) (uuid "b")' in t and "(width 0.155)" in t

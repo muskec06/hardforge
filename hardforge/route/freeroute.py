@@ -138,6 +138,50 @@ def _net_of(item: dict) -> str:
     return m.group(1) if m else ""
 
 
+SHAVE_MAX_MM = 0.01      # clearance deficits up to this are Freerouting rounding (45° segments: 0.1975 of 0.2)
+SHAVE_EXTRA_MM = 0.002   # per side, on top of the deficit
+_SEG = re.compile(r'\(segment\s+\(start ([-\d.]+) ([-\d.]+)\)\s+\(end ([-\d.]+) ([-\d.]+)\)\s+\(width ([\d.]+)\)'
+                  r'\s+\(layer "([^"]+)"\)\s+\(net (\d+)\)\s+\(uuid "([^"]+)"\)')
+
+
+def _seg_dist(px, py, x0, y0, x1, y1) -> float:
+    dx, dy = x1 - x0, y1 - y0
+    t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((px - x0) * dx + (py - y0) * dy) / (dx * dx + dy * dy)))
+    return ((px - x0 - t * dx) ** 2 + (py - y0 - t * dy) ** 2) ** 0.5
+
+
+def _shave(pcb: Path, d: dict, min_width: float) -> int:
+    """Narrow the one track segment of a clearance error that misses by ≤ SHAVE_MAX_MM (Freerouting's rounding
+    of 45° segments) just enough to clear it, if the segment stays ≥ the fab's minimum track width. A 2.5 µm miss
+    on a 0.2 mm track gives 0.191 mm on that segment only; ripping up and re-routing the net costs far more.
+    Returns the number of segments changed."""
+    text = pcb.read_text(encoding="utf-8")
+    edits: dict[tuple[int, int], str] = {}
+    for v in d.get("violations", []):
+        if v.get("type") != "clearance" or v.get("severity") != "error":
+            continue
+        m = re.search(r"clearance ([\d.]+) mm; actual ([\d.]+) mm", v.get("description", ""))
+        items = v.get("items", [])
+        trk = [i for i in items if i.get("description", "").startswith("Track")]
+        if not m or len(trk) != 1 or len(items) != 2:
+            continue
+        deficit = float(m.group(1)) - float(m.group(2))
+        if not 0 < deficit <= SHAVE_MAX_MM:
+            continue
+        sm = next((x for x in _SEG.finditer(text) if x.group(8) == trk[0].get("uuid")), None)
+        if sm is None:
+            continue
+        w = float(sm.group(5)) - 2 * (deficit + SHAVE_EXTRA_MM)
+        if w < min_width:
+            continue
+        edits[sm.span(5)] = f"{w:.4f}".rstrip("0").rstrip(".")
+    for (a, b), w in sorted(edits.items(), reverse=True):
+        text = text[:a] + w + text[b:]
+    if edits:
+        pcb.write_text(text, encoding="utf-8")
+    return len(edits)
+
+
 def _problems(d: dict, pour_net: str) -> list[tuple[str, tuple[float, float]]]:
     """(net, position) of every open signal connection and every copper error."""
     out = []
@@ -366,6 +410,8 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
     if pro.exists():
         _copy_pro(pro, pcb_out)
     d = _drc(pcb_out)
+    if _shave(pcb_out, d, float(fab.get("rules", {}).get("min_track_width", 0.15))):
+        d = _drc(pcb_out)
     unc = _unconnected(d)
     viol = Counter(v["type"] for v in d["violations"])
     errors = [v for v in d["violations"] if v["severity"] == "error"]

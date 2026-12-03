@@ -560,3 +560,4 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - STATE'ten taşındı: reverse_protection_pmos (Li-ion ters kutup); klemens pinleri isteğe bağlı. power_mux_tps2116, imu_lsm6dso; Mimar eval 153/153 + yeni vakalar tam.
 - STATE'ten taşındı: Model finali (17 vaka = 9 + 8 zor, ×2, OpenRouter): Sonnet 5.5 1.000 $1.90/koşu; Haiku 5.5 0.996 $0.19;   MiniMax M3.1 Flash 0.996 $0.29; DeepSeek V4.1 Flash 0.996 $0.36; GLM 5.3 Flash 0.993 $0.12; GLM FlashX 0.992 $0.35. 
 - Faz D temiz rota ölçümü: docs/reports/2026-12-03-temiz-rota-orani.md; route/quality.switch_nodes rota raporunda (✔/▲ SW satırı, >8 mm veya via → öneri).
+- freeroute._shave: DRC'de ≤10 µm clearance açığı → o segment inceltilir (fab min altına inmez); BM1 0.1975 mm hatası 0. Bench bekliyor (wip/shave).
