@@ -674,7 +674,8 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         return FileResponse(svg, media_type="image/svg+xml", headers={"Cache-Control": "private, max-age=300"})
 
     async def review_schematic(request: Request):
-        """An uploaded KiCad schematic (one .kicad_sch, JSON {"filename", "schematic"}) through the design checks."""
+        """An uploaded KiCad schematic (one .kicad_sch, or a .net netlist exported by any KiCad version; JSON
+        {"filename", "schematic"}) through the design checks."""
         if (bad := json_only(request)) is not None:
             return bad
         u, e = user_of(request)
@@ -685,8 +686,11 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         except Exception:
             return JSONResponse({"error": "body must be JSON"}, status_code=400)
         text = body.get("schematic") if isinstance(body, dict) else None
-        if not isinstance(text, str) or not text.lstrip().startswith("(kicad_sch"):
-            return JSONResponse({"error": "schematic must be the text of a .kicad_sch file (KiCad 6+)"}, status_code=400)
+        head = text.lstrip()[:20] if isinstance(text, str) else ""
+        if not (head.startswith("(kicad_sch") or head.startswith("(export")):
+            return JSONResponse({"error": "schematic must be the text of a .kicad_sch file (KiCad 6+) or of a "
+                                          "KiCad S-expression netlist (.net)"}, status_code=400)
+        suffix = ".net" if head.startswith("(export") else ".kicad_sch"
         if len(text.encode()) > MAX_SCHEMATIC_BYTES:
             return JSONResponse({"error": f"schematic over {MAX_SCHEMATIC_BYTES // 1_000_000} MB"}, status_code=413)
         import tempfile
@@ -694,18 +698,18 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
 
         def run() -> dict:
             with tempfile.TemporaryDirectory() as td:
-                sch = Path(td) / "upload.kicad_sch"
+                sch = Path(td) / f"upload{suffix}"
                 sch.write_text(text, encoding="utf-8")
                 rep = review(sch, (body.get("mcu_ref") or None), timeout=120)
             rep["source"] = str(body.get("filename") or "upload.kicad_sch")[:120]
-            if "(sheet " in text:
+            if suffix == ".kicad_sch" and "(sheet " in text:
                 rep["note"] = ("this schematic has sub-sheets: only the uploaded sheet was checked; "
                                "run `hardforge check` on the project to review all of it")
             return rep
         try:
             return JSONResponse(await run_in_threadpool(run))
         except Exception as ex:
-            return JSONResponse({"error": f"could not read the schematic: {ex}"[:400]}, status_code=422)
+            return JSONResponse({"error": str(ex)[:500]}, status_code=422)
 
     async def version_review(request: Request):
         u, did, e = design_of(request)

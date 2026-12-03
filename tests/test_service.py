@@ -302,6 +302,15 @@ def test_uploaded_kicad_schematic_is_reviewed(tmp_path):
     assert r.status_code == 200, r.text
     assert "TVS_CLAMP_OVER_RATING" in [f["code"] for f in r.json()["findings"]] and r.json()["source"] == "m.kicad_sch"
     assert c.post("/api/review-schematic", json={"schematic": "name: x"}).status_code == 400
+    import subprocess                                             # a netlist exported by KiCad works the same
+    subprocess.run(["kicad-cli", "sch", "export", "netlist", "--format", "kicadsexpr", "-o", str(tmp_path / "m.net"),
+                    str(tmp_path / "m.kicad_sch")], check=True, capture_output=True)
+    r = c.post("/api/review-schematic", json={"filename": "m.net", "schematic": (tmp_path / "m.net").read_text()})
+    assert "TVS_CLAMP_OVER_RATING" in [f["code"] for f in r.json()["findings"]]
+    newer = body["schematic"].replace("(version ", "(version 2099", 1)        # e.g. a KiCad 10 file on KiCad 9
+    newer = newer.replace(newer[newer.index("(version 2099"):].split(")")[0], "(version 20990101", 1)
+    r = c.post("/api/review-schematic", json={"schematic": newer})
+    assert r.status_code == 422 and "newer KiCad" in r.json()["error"] and "Netlist" in r.json()["error"]
     anon = TestClient(c.app)
     anon.cookies.clear()
     assert anon.post("/api/review-schematic", json=body).status_code == 401

@@ -34,7 +34,25 @@ def load_design(path: Path | str, timeout: float | None = None) -> Board:
     sch = _schematic(path)
     if not kicad_cli.available():
         raise RuntimeError("kicad-cli not found: install KiCad 8+ or export the netlist yourself (.net)")
-    return kicad_cli.schematic_netlist(sch, timeout)
+    try:
+        return kicad_cli.schematic_netlist(sch, timeout)
+    except RuntimeError as e:
+        raise RuntimeError(f"{e}{_newer_hint(sch)}") from None
+
+
+def _newer_hint(sch: Path) -> str:
+    """A schematic saved by a newer KiCad than the installed kicad-cli cannot be read: say so and what to do."""
+    import re
+    import subprocess
+    m = re.search(r"\(version (\d{8})\)", sch.read_text(encoding="utf-8", errors="replace")[:400])
+    try:
+        cli = subprocess.run(["kicad-cli", "version"], capture_output=True, text=True, timeout=30).stdout.strip()
+    except Exception:
+        return ""
+    if not m or not cli[:1].isdigit() or int(m.group(1)[:4]) <= 2016 + int(cli.split(".")[0]):
+        return ""
+    return (f" — the file was saved by a newer KiCad (format {m.group(1)}) than this kicad-cli ({cli}). "
+            "In KiCad: File → Export → Netlist…, format KiCad (S-expression), and check that .net file instead")
 
 def review(path: Path | str, mcu_ref: str | None = None, timeout: float | None = None) -> dict:
     """Design-check findings for an existing KiCad design, as a JSON-ready report."""

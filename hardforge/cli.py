@@ -59,7 +59,11 @@ def cmd_check(args) -> int:
     from hardforge.eda.checks import run_checks, summarize
     from hardforge.eda.sch_review import load_design
     if _is_kicad_design(Path(args.project)):     # an existing KiCad schematic/netlist, not a HardForge project
-        board = load_design(args.project)
+        try:
+            board = load_design(args.project)
+        except (RuntimeError, ValueError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
         findings = run_checks(board, getattr(args, "mcu", None))
         log = None
         if not args.json:
