@@ -1,7 +1,7 @@
 """CAD package: everything a user takes home besides the fab files, in one zip.
 
     <name>-cad.zip
-      kicad/      <name>.kicad_pro / .kicad_sch / .kicad_pcb (routed) / .kicad_dru — opens in KiCad 9
+      kicad/      <name>.kicad_pro / .kicad_sch / .kicad_pcb (routed) / .kicad_dru — opens in KiCad 10+ (the routed board is saved by KiCad 10)
       3d/         <name>.step (mechanical CAD), <name>.glb (web viewers), top/bottom renders (PNG)
       docs/       schematic PDF, board PDF (copper + silk per layer)
       exchange/   ODB++ (.zip), IPC-2581 (.xml), netlist (KiCad, OrCAD, SPICE)

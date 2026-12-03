@@ -28,7 +28,7 @@ RUN find /usr/local/share/ca-certificates/extra -type f ! -name '*.crt' -delete 
  && apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates software-properties-common gpg-agent \
  && update-ca-certificates \
- && add-apt-repository -y ppa:kicad/kicad-9.0-releases \
+ && add-apt-repository -y ppa:kicad/kicad-10.0-releases \
  && apt-get update \
  && apt-get install -y --no-install-recommends kicad kicad-symbols kicad-footprints librsvg2-bin \
         openjdk-21-jre xvfb xauth python3 python3-pip python3-venv \
@@ -45,8 +45,8 @@ COPY --chown=hf evals ./evals
 # --system-site-packages: KiCad's pcbnew module lives in the system Python
 RUN python3 -m venv --system-site-packages /home/hf/venv \
  && /home/hf/venv/bin/pip install --no-cache-dir ".[server,ai]" \
- && mkdir -p /home/hf/.config/kicad/9.0 \
- && cp /usr/share/kicad/template/sym-lib-table /usr/share/kicad/template/fp-lib-table /home/hf/.config/kicad/9.0/ \
+ && mkdir -p /home/hf/.config/kicad/10.0 \
+ && cp /usr/share/kicad/template/sym-lib-table /usr/share/kicad/template/fp-lib-table /home/hf/.config/kicad/10.0/ \
  && /home/hf/venv/bin/hardforge route-install
 
 ENV PATH=/home/hf/venv/bin:$PATH HTTPS_PROXY= HTTP_PROXY=

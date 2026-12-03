@@ -8,7 +8,7 @@ yerleşimi zayıf (bkz. `docs/benchmarks/BM1_esp32s3_can.md`). **Farkımız yerl
 | Konu | Karar |
 |---|---|
 | İlk referans kart | BM1: ESP32-S3 CAN/OBD2 adaptörü (Vector ile aynı girdi) |
-| KiCad | 9 ve 10 desteklenir; dosyalar KiCad 9 biçiminde yazılır |
+| KiCad | 10 (3 Ara 2026); şema ve rotasız kart 9 biçiminde, rota edilmiş kart 10 biçiminde (pcbnew 10 kaydı) |
 | İlk ürün biçimi | CLI + MCP sunucusu (Claude Desktop/Code'dan sohbetle). Masaüstü arayüz M4'te |
 | Varsayılan üretim profili | 2 katman, tek yüz montaj, JLCPCB kuralları. Katman/yüz artışı = gerekçe + onay |
 | BM1 parça seçimleri (2026-11-24) | ESP32-S3-WROOM-1-N8, 3.5 mm klemens, 120 Ω için lehim köprüsü, USB-C HRO TYPE-C-31-M-12, SMAJ24A |

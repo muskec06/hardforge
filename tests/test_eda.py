@@ -159,3 +159,11 @@ def test_gpio_matrix_i2c_bus_is_known(tmp_path):
                  + "  I2C1_SCL: [mcu.IO6, b.SCL]\n  I2C1_SDA: [mcu.IO7, b.SDA]\n")
     found = codes(run_checks(compile_design(p).board))
     assert "I2C_DEVICE_ORPHAN" not in found and "I2C_ADDR_CONFLICT" not in found   # two separate buses
+
+
+def test_netlist_pin_function_of_both_kicad_versions():
+    """KiCad 10 netlists write a pin's function as '<name>_<number>' (PA2_9, K_1); KiCad 9 wrote the name."""
+    from hardforge.eda.kicad_netlist import _function
+    assert _function("PA2_9", "9") == "PA2" and _function("K_1", "1") == "K"
+    assert _function("PA2", "9") == "PA2" and _function("SW_1", "2") == "SW_1" and _function("_1", "1") == "_1"
+    assert _function(None, "1") == ""

@@ -3,9 +3,9 @@
 ## ▶ YENİ OTURUM BURADAN BAŞLAR (28 Kasım 2026 itibarıyla)
 Okuma sırası: bu bölüm → docs/ROADMAP.md (durum + "Kalan") → docs/STUDIO.md → aşağıdaki oturum notları (ayrıntı/tarihçe).
 Kurulum (konteyner geçici; her yeni oturumda):
-  add-apt-repository -y ppa:kicad/kicad-9.0-releases && apt-get install -y --no-install-recommends kicad kicad-symbols kicad-footprints librsvg2-bin
+  add-apt-repository -y ppa:kicad/kicad-10.0-releases && apt-get install -y --no-install-recommends kicad kicad-symbols kicad-footprints librsvg2-bin
   apt-get install -y --no-install-recommends kicad-packages3d openjdk-21-jre xvfb   # 3D/STEP, Freerouting
-  mkdir -p ~/.config/kicad/9.0 && cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/9.0/
+  mkdir -p ~/.config/kicad/10.0 && cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/10.0/
   pip install -e .[dev,server,ai] && hardforge route-install
   Hızlı test: python -m pytest -q -m "not slow"   (~3 dk) · Rota: tests/test_route.py (~5 dk) · Yavaş: -m slow
 Kurallar: Türkçe, kısa; her adımda commit + push (main); commit sonu Co-Authored-By + Claude-Session; e-posta/anahtar paylaşma;
@@ -583,3 +583,12 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - MPN (5c7250c): JST B2B-XH-A(LF)(SN), TL3342F160QG, Phoenix MKDS 1,5/ 3-5,08 ve PT 1,5/ n-3,5-H (tip adı). Değere bağlı parçalar (sigorta, kristal) ve pin başlıkları boş: MPN_MISSING uyarısı onlar için kalır.
 - Web şema denetimi (069e035, 8c3b530): POST /api/review-schematic {filename, schematic: .kicad_sch veya .net metni}, oturum gerekir, 8 MB, kicad-cli 120 s; ana sayfada kart (Playwright ile denendi). Alt sayfalı şemada not döner.
 - Gerçek dünya denemesi: Raspberry Pi RP2040 Minimal KiCad projesi KiCad 10 biçiminde (20260306); kicad-cli 9.0.9 okuyamıyor (sürüm başlığını düşürmek de yetmiyor). Artık açık mesaj: "daha yeni KiCad → Netlist dışa aktar, .net'i denetle". KiCad 10 netlist'inin bizim ayrıştırıcıyla okunduğu henüz doğrulanmadı.
+
+## 3 Ara (akşam) — KiCad 10'a geçiş (rapor: docs/reports/2026-12-03-kicad10-gecis.md)
+- Kurulum artık PPA kicad-10.0-releases (10.0.8) + ~/.config/kicad/10.0 kütüphane tabloları (yukarıdaki komutlar güncel).
+- Uyarlamalar: kicad_netlist._function ('<ad>_<pin>' soneki), USB_C_16P kalkan pini SH, kicad_pcb footprint'e sembol
+  alanları (türetilmiş sembolde üst sembolün alanları dahil, ki_* hariç), kicad_sch ki_* alanlarını örneğe yazmaz,
+  pcbops._no_fill / emc HasField uyumluluğu, cad.py çok sayfalı PDF yolu.
+- Ölçüm: hızlı 0 hata, yavaş 73/73, bench gateway 2/3 datalogger 2/3 bm1 0/1 (aynı gün KiCad 9: 4/2, 2/2, 1/0).
+- Bilinen bedel: rota edilmiş .kicad_pcb 20260206 biçiminde (KiCad 9 açamaz); arayüzde not. SWIG 11'de kalkacak → IPC API planı.
+- Denetim: RPi RP2040 Minimal (KiCad 10) okunuyor (34 parça, 52 ağ). KiCad 9 kurulum gerekirse: kicad=9.0.9 + USB-C SH→S1 geri.

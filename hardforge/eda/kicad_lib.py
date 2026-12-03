@@ -18,7 +18,7 @@ from hardforge.eda.checks import Finding
 
 _DEFAULT_ROOTS = [Path("/usr/share/kicad"), Path("/usr/local/share/kicad"),
                   Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport"),
-                  Path("C:/Program Files/KiCad/9.0/share/kicad")]
+                  Path("C:/Program Files/KiCad/10.0/share/kicad"), Path("C:/Program Files/KiCad/9.0/share/kicad")]
 
 
 def symbol_dir() -> Optional[Path]:

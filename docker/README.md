@@ -1,6 +1,6 @@
 # HardForge Docker imajı
 
-Tek imaj hem web hizmetini hem de işçiyi taşır: KiCad 9 (kicad-cli + pcbnew Python modülü),
+Tek imaj hem web hizmetini hem de işçiyi taşır: KiCad 10 (kicad-cli + pcbnew Python modülü),
 Freerouting 1.9 (Java 21), xvfb (3D görüntü), HardForge (`.[server,ai]`).
 
 ```bash

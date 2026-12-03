@@ -21,7 +21,7 @@ Onaylar zorunlu: hizmet "üretime hazır" ilan etmez; kullanıcı her aşamayı 
 tarayıcı ──HTTPS──> web/API (Starlette) ──> iş kuyruğu (Redis/RQ ya da Postgres SKIP LOCKED)
                         │                        │
                         │                        ▼
-                        │                 işçi konteynerleri (KiCad 9 + Freerouting + Python)
+                        │                 işçi konteynerleri (KiCad 10 + Freerouting + Python)
                         │                 her iş: izole dizin, CPU/zaman/disk sınırı, ağ kapalı
                         ▼                        │
                  Postgres (kullanıcı, proje,      ▼

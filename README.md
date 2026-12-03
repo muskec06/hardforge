@@ -49,10 +49,10 @@ python3 tools/sch_benchmark.py           # test the schematic writer on KiCad de
 pytest -m "not slow"                     # fast tests (~3 min); -m slow for the routing tests
 ```
 
-The easiest full setup (KiCad 9, full Java 21 JRE, xvfb, Freerouting) is the Docker image (docker/README.md).
-KiCad 9 on Ubuntu: `kicad`, `kicad-symbols`, `kicad-footprints`, optionally `kicad-packages3d` (and `kicad-demos`
-for the benchmark), from PPA `ppa:kicad/kicad-9.0-releases`. Headless, copy the library tables once:
-`cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/9.0/`. Freerouting: `hardforge route-install`.
+The easiest full setup (KiCad 10, full Java 21 JRE, xvfb, Freerouting) is the Docker image (docker/README.md).
+KiCad 10 on Ubuntu: `kicad`, `kicad-symbols`, `kicad-footprints`, optionally `kicad-packages3d` (and `kicad-demos`
+for the benchmark), from PPA `ppa:kicad/kicad-10.0-releases`. Headless, copy the library tables once:
+`cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/10.0/`. Freerouting: `hardforge route-install`.
 
 To check your own board, export its netlist from KiCad:
 

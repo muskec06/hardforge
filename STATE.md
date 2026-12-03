@@ -4,10 +4,8 @@
   MCP'de Mimar araçları (Claude Code'dan tasarım) · /library açık blok kataloğu · açık kalan kartta 2. rota ·
   salt okunur paylaşım bağlantısı /s/<token> · mevcut KiCad şeması denetimi (`hardforge check x.kicad_sch`, MCP hf_review_schematic) ·
   galeriye 3 örnek (kamyon CAN, motor sürücü, IMU güç yolu; hepsi 2×0 açık/0 DRC).
-- Kütüphane 65 blok / 94 parça; kör mimar eval 23 vaka 210/211; denetimler PIN_MUX, CAN, TVS rayı, şarj/yük paylaşımı.
 - SW düğümü: sınır 8 mm + düğümdeki her ek ped için 3 mm (BST kondansatörü, dalgalanma ağı) → kamyon 9.7/14 ✔.
-  TPS63001 bobini iki pinle de tutulur: L2 11–23 mm → 8.1 mm, 4/4 koşu 0/0. /library'de "bu blokla başla". Web'de şema yükleyip denetleme (.kicad_sch ≤9 / .net).
-
+  TPS63001 bobini iki pinle de tutulur: L2 11–23 mm → 8.1 mm, 4/4 koşu 0/0. /library'de "bu blokla başla". Web'de şema yükleyip denetleme (.kicad_sch / .net).
 - 2. ölçüm (docs/reports/2026-12-03-temiz-rota-orani-2.md): 9 kart, temiz koşu 10/18, ort. açık 0.78; 7/9 kartın temiz koşusu var.
   → Hizmet açık kalan kartı varsayılan olarak bir kez daha rota eder (tries=2). Paylaşım sayfası sürümün kartını gösterir.
 
@@ -15,9 +13,11 @@
 - Freerouting geçiş 8/12, 2. onarım turu, kart büyütme, eşli konnektör, MCU yön, escape kuralı, müzakereli rota,
   sık ilk boyut, rp2040 flaş (SCLK ve SS'ye facing). Ders: darboğaz MCU pin çıkışı; vekil ölçü rotayı öngörmez.
 
+- KiCad 10'a geçildi (10.0.8): testler + bench KiCad 9 ile aynı; rota edilmiş kart 10 biçiminde (rapor kicad10-gecis).
+
 ## Sıradaki adım (aday)
 1. RP2040: flaş yeri ve USB konnektörünü MCU'ya çekme denendi, ikisi de kötüleştirdi (4 ve 7 açık) → kapandı; 2 açık kullanıcıya.
-2. KiCad 10'a geçiş (yayında; RPi örnek projeleri 10 biçiminde, kicad-cli 9 okuyamıyor): Docker/PPA, pcbnew API, bench. Büyük adım.
+2. SWIG → KiCad IPC API (kicad-python) geçiş planı: KiCad 11'de SWIG kalkacak (pcbops/finish/emc ~1000 satır).
 
 ## Ölçüm
 - Değişiklik kabulü: `hardforge bench -o <abs>` (~1 sa); ön eleme `--placement-only`. Temel: gateway 1 (konteynerde 2–3 varyans), datalogger 3, BM1 0.5.
