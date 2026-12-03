@@ -598,3 +598,8 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   (30 Kas, gateway 1, HPWL 746) o günden beri kabul edilmiş yerleşim değişikliklerinden önceydi; her bench yanlış "WORSE" veriyordu.
   Yerleşim temeli (placement-only) KiCad 10'da "same".
 - KiCad 10 doğrulaması (3 Ara): kicad-demos 10 ile atlanan 5 test de geçti; libcheck 94 parça 0 hata. Docker imajı bu konteynerde denenemedi (docker daemon yok) — barındırmada ilk iş `docker build --build-arg WITH_3D=0 .`.
+- KiCad 10 ek kırılmalar (wip/k10-net-format → main): (1) pcbnew 10 kartı ağ tablosu yazmıyor, ağ adı satır içi
+  `(net "ad")` → quality.net_of/net_names, pcb_preview, freeroute._SEG iki biçimi okur (SW/CAN çifti 0 mm görünüyordu).
+  (2) SWIG BOARD.GetItem yok → finish._item (ResolveItem); bitirme adımı alt süreçte hata verip hiçbir açığı bağlamıyordu
+  (kamyon/motor +3V3 açıkları buydu; motor 1→0). SWIG çağrı taraması: başka eksik yok. Bench: gateway 2.5, datalogger 1.5,
+  bm1 0.5 → yeni temel.

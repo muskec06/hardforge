@@ -1,6 +1,6 @@
 {
- "git": "a33b282",
- "date": "2026-12-03 18:44",
+ "git": "c4a3997",
+ "date": "2026-12-03 21:52",
  "placement_only": false,
  "summary": {
   "gateway": {
@@ -16,28 +16,28 @@
     "max": 0
    },
    "seconds": {
-    "mean": 697.25,
-    "min": 639.8,
-    "max": 754.7
+    "mean": 739.75,
+    "min": 650.5,
+    "max": 829.0
    },
    "cost": {
-    "mean": 1033.9,
-    "min": 991.4,
-    "max": 1076.4
+    "mean": 1050.85,
+    "min": 1046.6,
+    "max": 1055.1
    },
    "hpwl": {
-    "mean": 811.85,
-    "min": 780.5,
-    "max": 843.2
+    "mean": 783.75,
+    "min": 778.3,
+    "max": 789.2
    },
    "rudy": {
-    "mean": 1.56,
-    "min": 1.434,
-    "max": 1.688
+    "mean": 1.6,
+    "min": 1.571,
+    "max": 1.63
    },
    "emc_passed": {
-    "mean": 11,
-    "min": 11,
+    "mean": 10.5,
+    "min": 10,
     "max": 11
    },
    "clean": 0
@@ -45,9 +45,9 @@
   "datalogger": {
    "runs": 2,
    "open": {
-    "mean": 2.5,
-    "min": 2,
-    "max": 3
+    "mean": 1.5,
+    "min": 1,
+    "max": 2
    },
    "errors": {
     "mean": 0,
@@ -55,28 +55,28 @@
     "max": 0
    },
    "seconds": {
-    "mean": 439.4,
-    "min": 427.2,
+    "mean": 443.45,
+    "min": 435.3,
     "max": 451.6
    },
    "cost": {
-    "mean": 534.0,
-    "min": 534.0,
-    "max": 534.0
+    "mean": 547.3,
+    "min": 520.2,
+    "max": 574.4
    },
    "hpwl": {
-    "mean": 424.4,
-    "min": 424.4,
-    "max": 424.4
+    "mean": 441.5,
+    "min": 408.1,
+    "max": 474.9
    },
    "rudy": {
-    "mean": 1.23,
-    "min": 1.228,
-    "max": 1.228
+    "mean": 1.28,
+    "min": 1.261,
+    "max": 1.291
    },
    "emc_passed": {
-    "mean": 8,
-    "min": 8,
+    "mean": 7.5,
+    "min": 7,
     "max": 8
    },
    "clean": 0
@@ -94,9 +94,9 @@
     "max": 0
    },
    "seconds": {
-    "mean": 175.45,
-    "min": 172.0,
-    "max": 178.9
+    "mean": 191.4,
+    "min": 187.5,
+    "max": 195.3
    },
    "cost": {
     "mean": 608.9,
@@ -114,9 +114,9 @@
     "max": 1.511
    },
    "emc_passed": {
-    "mean": 11.5,
-    "min": 11,
-    "max": 12
+    "mean": 13,
+    "min": 12,
+    "max": 14
    },
    "clean": 1
   }
@@ -124,42 +124,10 @@
  "runs": {
   "gateway": [
    {
-    "seconds": 639.8,
-    "cost": 991.4,
-    "hpwl": 780.5,
-    "rudy": 1.434,
-    "review": [
-     51,
-     51
-    ],
-    "open": 2,
-    "errors": 0,
-    "open_nets": [
-     "/CANL",
-     "/mcu_BOOT0"
-    ],
-    "emc": [
-     11,
-     11
-    ],
-    "finish": {
-     "open_before": 2,
-     "open_after": 2,
-     "kept": 0
-    },
-    "repairs": [
-     {
-      "before": 8,
-      "after": 2,
-      "kept": true
-     }
-    ]
-   },
-   {
-    "seconds": 754.7,
-    "cost": 1076.4,
-    "hpwl": 843.2,
-    "rudy": 1.688,
+    "seconds": 829.0,
+    "cost": 1046.6,
+    "hpwl": 789.2,
+    "rudy": 1.63,
     "review": [
      51,
      51
@@ -167,12 +135,12 @@
     "open": 3,
     "errors": 0,
     "open_nets": [
-     "/DI1",
      "/FDCAN_RX",
-     "/RS485_DIR"
+     "/NRST",
+     "/RS485_TX"
     ],
     "emc": [
-     11,
+     10,
      11
     ],
     "finish": {
@@ -187,14 +155,77 @@
       "kept": true
      }
     ]
+   },
+   {
+    "seconds": 650.5,
+    "cost": 1055.1,
+    "hpwl": 778.3,
+    "rudy": 1.571,
+    "review": [
+     51,
+     51
+    ],
+    "open": 2,
+    "errors": 0,
+    "open_nets": [
+     "/RS485_DIR",
+     "/mcu_BOOT0"
+    ],
+    "emc": [
+     11,
+     11
+    ],
+    "finish": {
+     "open_before": 2,
+     "open_after": 2,
+     "kept": 0
+    },
+    "repairs": [
+     {
+      "before": 7,
+      "after": 2,
+      "kept": true
+     }
+    ]
    }
   ],
   "datalogger": [
    {
-    "seconds": 427.2,
-    "cost": 534.0,
-    "hpwl": 424.4,
-    "rudy": 1.228,
+    "seconds": 435.3,
+    "cost": 574.4,
+    "hpwl": 474.9,
+    "rudy": 1.291,
+    "review": [
+     41,
+     41
+    ],
+    "open": 1,
+    "errors": 0,
+    "open_nets": [
+     "/NRST"
+    ],
+    "emc": [
+     7,
+     8
+    ],
+    "finish": {
+     "open_before": 1,
+     "open_after": 1,
+     "kept": 0
+    },
+    "repairs": [
+     {
+      "before": 6,
+      "after": 1,
+      "kept": true
+     }
+    ]
+   },
+   {
+    "seconds": 451.6,
+    "cost": 520.2,
+    "hpwl": 408.1,
+    "rudy": 1.261,
     "review": [
      41,
      41
@@ -202,8 +233,8 @@
     "open": 2,
     "errors": 0,
     "open_nets": [
-     "/AI2",
-     "/NRST"
+     "/mcu_BOOT0",
+     "GND"
     ],
     "emc": [
      8,
@@ -216,49 +247,16 @@
     },
     "repairs": [
      {
-      "before": 2,
-      "after": 3,
-      "kept": false
-     }
-    ]
-   },
-   {
-    "seconds": 451.6,
-    "cost": 534.0,
-    "hpwl": 424.4,
-    "rudy": 1.228,
-    "review": [
-     41,
-     41
-    ],
-    "open": 3,
-    "errors": 0,
-    "open_nets": [
-     "/AI2",
-     "/DBG_RX",
-     "/NRST"
-    ],
-    "emc": [
-     8,
-     8
-    ],
-    "finish": {
-     "open_before": 3,
-     "open_after": 3,
-     "kept": 0
-    },
-    "repairs": [
-     {
-      "before": 3,
-      "after": 3,
-      "kept": false
+      "before": 5,
+      "after": 2,
+      "kept": true
      }
     ]
    }
   ],
   "bm1": [
    {
-    "seconds": 172.0,
+    "seconds": 187.5,
     "cost": 608.9,
     "hpwl": 317.0,
     "rudy": 1.511,
@@ -277,7 +275,7 @@
     "repairs": []
    },
    {
-    "seconds": 178.9,
+    "seconds": 195.3,
     "cost": 608.9,
     "hpwl": 317.0,
     "rudy": 1.511,
@@ -291,13 +289,13 @@
      "GND"
     ],
     "emc": [
-     11,
+     14,
      16
     ],
     "finish": {
-     "open_before": 1,
+     "open_before": 2,
      "open_after": 1,
-     "kept": 0
+     "kept": 1
     },
     "repairs": []
    }
@@ -305,16 +303,14 @@
  },
  "compare": {
   "gateway": {
-   "verdict": "worse",
-   "why": [
-    "open 1 → 2.5",
-    "cost 973.35 → 1033.9",
-    "hpwl 746.1 → 811.85"
-   ]
-  },
-  "datalogger": {
    "verdict": "same",
    "why": []
+  },
+  "datalogger": {
+   "verdict": "better",
+   "why": [
+    "open 2.5 → 1.5"
+   ]
   },
   "bm1": {
    "verdict": "same",
@@ -322,7 +318,7 @@
   }
  },
  "baseline": {
-  "git": "24485fb",
-  "date": "2026-11-30 15:20"
+  "git": "a33b282",
+  "date": "2026-12-03 18:44"
  }
 }
