@@ -561,3 +561,4 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - STATE'ten taşındı: Model finali (17 vaka = 9 + 8 zor, ×2, OpenRouter): Sonnet 5.5 1.000 $1.90/koşu; Haiku 5.5 0.996 $0.19;   MiniMax M3.1 Flash 0.996 $0.29; DeepSeek V4.1 Flash 0.996 $0.36; GLM 5.3 Flash 0.993 $0.12; GLM FlashX 0.992 $0.35. 
 - Faz D temiz rota ölçümü: docs/reports/2026-12-03-temiz-rota-orani.md; route/quality.switch_nodes rota raporunda (✔/▲ SW satırı, >8 mm veya via → öneri).
 - freeroute._shave: DRC'de ≤10 µm clearance açığı → o segment inceltilir (fab min altına inmez); BM1 0.1975 mm hatası 0. Bench 3 Ara: gateway 2–4 (_shave çalışmadı, varyans), datalogger 2/2, BM1 0/1 → run2 temiz (_shave 1 segment).
+- Denendi, alınmadı (3 Ara): rp2040_min FLASH facing:true → QSPI açıkları 0/4 ama her koşu 3 açık (USB_DM_I + 2 GND; önce 2,2,2 + 8 aykırı). Darboğaz USB tarafına kaydı; wip/rp2040-flash-facing silinebilir.
