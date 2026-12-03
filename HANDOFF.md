@@ -551,3 +551,5 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - input_protection_ideal_diode: `fet: DMN6140L|NTMFS016N06` (SO-8FL, ≤5 A; PASS_LIMITS power.py). Tekrar 10/10; motor kartı 2 koşu 0/0, parite 0.
 - buck.stage: i_rated verilince "çok büyük L" kontrolü max(vin_max, 2·VOUT)'ta; 5 V girişli LMR36510/AP6320 yanlış uyarısı kalktı, 68 µH testi hâlâ uyarır.
 - Yavaş büyüme testi önceden onarıldı (START_UTILISATION). Silinebilir uzak branch: wip/pour-keepout, wip/swap-undo.
+- Derleyici: bilinmeyen port hatası MCU fonksiyonunda `inst.@FUNC` + hizmet eden pinleri, aksi halde difflib yakın adları ve 24 porta kadar listeyi verir.
+- buck.stage `ic_vin_min/ic_vin_max` (LMR36510 4.2–65 V, AP6320x 3.8–32 V). shunt.design `ranges` (INA219 160/80/40 mV): 2.3 A → 51 mΩ @160 mV, 0.27 W; sonuç `v_shunt_fs` firmware PGA ayarı.
