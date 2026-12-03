@@ -42,6 +42,7 @@ placement:
   - {rule: near, part: CIN, to: U.VIN, max_mm: 2}
   - {rule: near, part: CA, to: U.VINA, max_mm: 2}
   - {rule: near, part: L, to: U.L1, max_mm: 3}
+  - {rule: near, part: L, to: U.L2, max_mm: 3}     # both switch nodes short: L.2 by the L2 pin too
   - {rule: near, part: COUT1, to: U.VOUT, max_mm: 2}
   - {rule: hot_loop, parts: [CIN, U, COUT1]}
   - {rule: noisy, parts: [L, U], net: L1}
