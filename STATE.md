@@ -17,10 +17,10 @@
 
 ## Sıradaki adım (aday)
 1. RP2040: flaş yeri ve USB konnektörünü MCU'ya çekme denendi, ikisi de kötüleştirdi (4 ve 7 açık) → kapandı; 2 açık kullanıcıya.
-2. SWIG → KiCad IPC API (kicad-python) geçiş planı: KiCad 11'de SWIG kalkacak (pcbops/finish/emc ~1000 satır).
+2. SWIG → IPC API şimdilik yapılamaz: kicad-cli 10'da başsız API sunucusu, DSN dışa aktarımı ve bölge doldurma yok; IPC API GUI ister. KiCad 11'de yeniden bak.
 
 ## Ölçüm
-- Değişiklik kabulü: `hardforge bench -o <abs>` (~1 sa); ön eleme `--placement-only`. Temel: gateway 1 (konteynerde 2–3 varyans), datalogger 3, BM1 0.5.
+- Değişiklik kabulü: `hardforge bench -o <abs>` (~1 sa); ön eleme `--placement-only`. Temel (3 Ara, KiCad 10): gateway 2.5, datalogger 2.5, BM1 0.5 (eşik +0.75 açık).
 - Spec değişikliğinde hızlı kanıt: tüm örneklerin build_spec çıktısı önce/sonra karşılaştırılır.
 
 ## Açık kararlar / kullanıcıdan beklenen

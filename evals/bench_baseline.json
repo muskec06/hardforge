@@ -1,14 +1,14 @@
 {
- "git": "24485fb",
- "date": "2026-11-30 15:20",
+ "git": "a33b282",
+ "date": "2026-12-03 18:44",
  "placement_only": false,
  "summary": {
   "gateway": {
    "runs": 2,
    "open": {
-    "mean": 1,
-    "min": 1,
-    "max": 1
+    "mean": 2.5,
+    "min": 2,
+    "max": 3
    },
    "errors": {
     "mean": 0,
@@ -16,24 +16,24 @@
     "max": 0
    },
    "seconds": {
-    "mean": 606.6,
-    "min": 543.8,
-    "max": 669.4
+    "mean": 697.25,
+    "min": 639.8,
+    "max": 754.7
    },
    "cost": {
-    "mean": 973.35,
-    "min": 966.6,
-    "max": 980.1
+    "mean": 1033.9,
+    "min": 991.4,
+    "max": 1076.4
    },
    "hpwl": {
-    "mean": 746.1,
-    "min": 727.8,
-    "max": 764.4
+    "mean": 811.85,
+    "min": 780.5,
+    "max": 843.2
    },
    "rudy": {
-    "mean": 1.49,
-    "min": 1.453,
-    "max": 1.532
+    "mean": 1.56,
+    "min": 1.434,
+    "max": 1.688
    },
    "emc_passed": {
     "mean": 11,
@@ -45,8 +45,8 @@
   "datalogger": {
    "runs": 2,
    "open": {
-    "mean": 3,
-    "min": 3,
+    "mean": 2.5,
+    "min": 2,
     "max": 3
    },
    "errors": {
@@ -55,9 +55,9 @@
     "max": 0
    },
    "seconds": {
-    "mean": 396.6,
-    "min": 383.7,
-    "max": 409.5
+    "mean": 439.4,
+    "min": 427.2,
+    "max": 451.6
    },
    "cost": {
     "mean": 534.0,
@@ -94,29 +94,29 @@
     "max": 0
    },
    "seconds": {
-    "mean": 194.35,
-    "min": 142.6,
-    "max": 246.1
+    "mean": 175.45,
+    "min": 172.0,
+    "max": 178.9
    },
    "cost": {
-    "mean": 637.05,
+    "mean": 608.9,
     "min": 608.9,
-    "max": 665.2
+    "max": 608.9
    },
    "hpwl": {
-    "mean": 310.1,
-    "min": 303.2,
+    "mean": 317.0,
+    "min": 317.0,
     "max": 317.0
    },
    "rudy": {
-    "mean": 1.38,
-    "min": 1.243,
+    "mean": 1.51,
+    "min": 1.511,
     "max": 1.511
    },
    "emc_passed": {
-    "mean": 12,
+    "mean": 11.5,
     "min": 11,
-    "max": 13
+    "max": 12
    },
    "clean": 1
   }
@@ -124,48 +124,51 @@
  "runs": {
   "gateway": [
    {
-    "seconds": 669.4,
-    "cost": 980.1,
-    "hpwl": 764.4,
-    "rudy": 1.532,
+    "seconds": 639.8,
+    "cost": 991.4,
+    "hpwl": 780.5,
+    "rudy": 1.434,
     "review": [
-     50,
-     50
+     51,
+     51
     ],
-    "open": 1,
+    "open": 2,
     "errors": 0,
     "open_nets": [
-     "/NRST"
+     "/CANL",
+     "/mcu_BOOT0"
     ],
     "emc": [
      11,
      11
     ],
     "finish": {
-     "open_before": 1,
-     "open_after": 1,
+     "open_before": 2,
+     "open_after": 2,
      "kept": 0
     },
     "repairs": [
      {
-      "before": 10,
-      "after": 1,
+      "before": 8,
+      "after": 2,
       "kept": true
      }
     ]
    },
    {
-    "seconds": 543.8,
-    "cost": 966.6,
-    "hpwl": 727.8,
-    "rudy": 1.453,
+    "seconds": 754.7,
+    "cost": 1076.4,
+    "hpwl": 843.2,
+    "rudy": 1.688,
     "review": [
-     50,
-     50
+     51,
+     51
     ],
-    "open": 1,
+    "open": 3,
     "errors": 0,
     "open_nets": [
+     "/DI1",
+     "/FDCAN_RX",
      "/RS485_DIR"
     ],
     "emc": [
@@ -173,14 +176,14 @@
      11
     ],
     "finish": {
-     "open_before": 1,
-     "open_after": 1,
+     "open_before": 3,
+     "open_after": 3,
      "kept": 0
     },
     "repairs": [
      {
-      "before": 9,
-      "after": 1,
+      "before": 7,
+      "after": 3,
       "kept": true
      }
     ]
@@ -188,13 +191,45 @@
   ],
   "datalogger": [
    {
-    "seconds": 409.5,
+    "seconds": 427.2,
     "cost": 534.0,
     "hpwl": 424.4,
     "rudy": 1.228,
     "review": [
-     40,
-     40
+     41,
+     41
+    ],
+    "open": 2,
+    "errors": 0,
+    "open_nets": [
+     "/AI2",
+     "/NRST"
+    ],
+    "emc": [
+     8,
+     8
+    ],
+    "finish": {
+     "open_before": 2,
+     "open_after": 2,
+     "kept": 0
+    },
+    "repairs": [
+     {
+      "before": 2,
+      "after": 3,
+      "kept": false
+     }
+    ]
+   },
+   {
+    "seconds": 451.6,
+    "cost": 534.0,
+    "hpwl": 424.4,
+    "rudy": 1.228,
+    "review": [
+     41,
+     41
     ],
     "open": 3,
     "errors": 0,
@@ -219,55 +254,41 @@
       "kept": false
      }
     ]
-   },
-   {
-    "seconds": 383.7,
-    "cost": 534.0,
-    "hpwl": 424.4,
-    "rudy": 1.228,
-    "review": [
-     40,
-     40
-    ],
-    "open": 3,
-    "errors": 0,
-    "open_nets": [
-     "/AI1",
-     "/AI2",
-     "/DBG_TX"
-    ],
-    "emc": [
-     8,
-     8
-    ],
-    "finish": {
-     "open_before": 3,
-     "open_after": 3,
-     "kept": 0
-    },
-    "repairs": [
-     {
-      "before": 3,
-      "after": 4,
-      "kept": false
-     }
-    ]
    }
   ],
   "bm1": [
    {
-    "seconds": 246.1,
-    "cost": 665.2,
-    "hpwl": 303.2,
-    "rudy": 1.243,
+    "seconds": 172.0,
+    "cost": 608.9,
+    "hpwl": 317.0,
+    "rudy": 1.511,
     "review": [
-     26,
-     26
+     27,
+     27
+    ],
+    "open": 0,
+    "errors": 0,
+    "open_nets": [],
+    "emc": [
+     12,
+     16
+    ],
+    "finish": null,
+    "repairs": []
+   },
+   {
+    "seconds": 178.9,
+    "cost": 608.9,
+    "hpwl": 317.0,
+    "rudy": 1.511,
+    "review": [
+     27,
+     27
     ],
     "open": 1,
     "errors": 0,
     "open_nets": [
-     "/USB_DN"
+     "GND"
     ],
     "emc": [
      11,
@@ -278,33 +299,30 @@
      "open_after": 1,
      "kept": 0
     },
-    "repairs": [
-     {
-      "before": 2,
-      "after": 1,
-      "kept": true
-     }
-    ]
-   },
-   {
-    "seconds": 142.6,
-    "cost": 608.9,
-    "hpwl": 317.0,
-    "rudy": 1.511,
-    "review": [
-     26,
-     26
-    ],
-    "open": 0,
-    "errors": 0,
-    "open_nets": [],
-    "emc": [
-     13,
-     16
-    ],
-    "finish": null,
     "repairs": []
    }
   ]
+ },
+ "compare": {
+  "gateway": {
+   "verdict": "worse",
+   "why": [
+    "open 1 → 2.5",
+    "cost 973.35 → 1033.9",
+    "hpwl 746.1 → 811.85"
+   ]
+  },
+  "datalogger": {
+   "verdict": "same",
+   "why": []
+  },
+  "bm1": {
+   "verdict": "same",
+   "why": []
+  }
+ },
+ "baseline": {
+  "git": "24485fb",
+  "date": "2026-11-30 15:20"
  }
 }

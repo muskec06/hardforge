@@ -592,3 +592,8 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Ölçüm: hızlı 0 hata, yavaş 73/73, bench gateway 2/3 datalogger 2/3 bm1 0/1 (aynı gün KiCad 9: 4/2, 2/2, 1/0).
 - Bilinen bedel: rota edilmiş .kicad_pcb 20260206 biçiminde (KiCad 9 açamaz); arayüzde not. SWIG 11'de kalkacak → IPC API planı.
 - Denetim: RPi RP2040 Minimal (KiCad 10) okunuyor (34 parça, 52 ağ). KiCad 9 kurulum gerekirse: kicad=9.0.9 + USB-C SH→S1 geri.
+- SWIG → IPC API incelendi (3 Ara): kicad-python 0.9.3 var ama IPC API çalışan KiCad GUI'si ister; kicad-cli 10'da api/server komutu,
+  Specctra DSN dışa aktarımı ve bölge doldurma yok → başsız sunucuda SWIG tek yol. KiCad 11 çıkınca yeniden değerlendir.
+- Bench temeli yenilendi (evals/bench_baseline.json, KiCad 10, a33b282): gateway 2.5, datalogger 2.5, bm1 0.5. Eski temel
+  (30 Kas, gateway 1, HPWL 746) o günden beri kabul edilmiş yerleşim değişikliklerinden önceydi; her bench yanlış "WORSE" veriyordu.
+  Yerleşim temeli (placement-only) KiCad 10'da "same".
