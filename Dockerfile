@@ -1,4 +1,4 @@
-# HardForge web service / worker image: KiCad 9 + Freerouting 1.9 + HardForge.
+# HardForge web service / worker image: KiCad 10 + Freerouting 1.9 + HardForge.
 #
 #   docker build -t hardforge .                                  # with KiCad 3D models (~3.3 GB more)
 #   docker build -t hardforge --build-arg WITH_3D=0 .            # without: STEP has no part bodies

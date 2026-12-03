@@ -15,7 +15,7 @@ produce the geometry; validators check every step. Proprietary (see [LICENSE](LI
 | Stage | Output |
 |---|---|
 | Design (block + connection YAML, or a plain-language request to the AI Architect) | compiled circuit: parts, values, nets, pin assignments, currents |
-| Schematic | KiCad 9 `.kicad_sch` (one sheet area per block), ERC |
+| Schematic | KiCad `.kicad_sch` (KiCad 9 format, opens in 9 and 10) (one sheet area per block), ERC |
 | Placement | rule-based annealing, review (decoupling, hot loops, antenna, edge connectors, thermal, height) |
 | Routing | Freerouting + repair rounds + GND pour + current-based track width + high-voltage clearance |
 | Quality | DRC, schematic parity, differential pairs, EMC rules (return path, ESD, edge stitching, crystal, HV) |
@@ -23,7 +23,7 @@ produce the geometry; validators check every step. Proprietary (see [LICENSE](LI
 | Service | `hardforge serve`: Studio web app, job API, accounts/quotas; Docker image |
 
 Library: 50 verified circuit blocks (MCUs from 8 families, power, interfaces, sensors, RTD, Ethernet) over a part
-catalog checked pin by pin against the official KiCad 9 libraries.
+catalog checked pin by pin against the official KiCad 10 libraries.
 
 ## Quick start
 
@@ -35,7 +35,7 @@ hardforge pinmap examples/thermostat     # writes firmware/include/board_pins.h
 hardforge blocks                         # verified circuit blocks
 hardforge compile examples/thermostat/design/thermostat.design.yaml   # design → KiCad netlist
 hardforge schematic examples/bm1_esp32s3_can/design/bm1.design.yaml   # → .kicad_sch + ERC + read-back + SVG
-hardforge libcheck                       # catalog ↔ official KiCad 9 symbols/footprints
+hardforge libcheck                       # catalog ↔ official KiCad 10 symbols/footprints
 hardforge libpins Interface_USB:CP2104   # catalog pin rows from an official symbol
 hardforge block-check hardforge/library/blocks/eth_w5500.yaml   # schema, compile, decoupling, placement rules, ERC
 hardforge pcb examples/bm1_esp32s3_can/design/bm1.design.yaml   # schematic + board (placement engine) + DRC + parity

@@ -31,9 +31,9 @@ Benchmark: docs/benchmarks/BM1_esp32s3_can.md.
 Kararlar: ROADMAP "Kesinleşen kararlar" tablosu (BM1 parçaları, MPN elle→M1.6 API, etiketli şema stili, tek sayfa).
 Depo: github.com/muskec06/hardforge (private, main). Commit sonuna Co-Authored-By + Claude-Session satırları.
 Ortam (geçici konteyner, yeni oturumda tekrar kur):
-  add-apt-repository -y ppa:kicad/kicad-9.0-releases && apt-get install -y --no-install-recommends kicad kicad-symbols kicad-footprints kicad-demos librsvg2-bin
+  add-apt-repository -y ppa:kicad/kicad-10.0-releases && apt-get install -y --no-install-recommends kicad kicad-symbols kicad-footprints kicad-demos librsvg2-bin
   apt-get install -y --no-install-recommends kicad-packages3d   (STEP/3D gövdeleri için; 280 MB indirme, 3.3 GB)
-  cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/9.0/   (yoksa ERC lib_symbol_issues verir)
+  cp /usr/share/kicad/template/{sym,fp}-lib-table ~/.config/kicad/10.0/   (yoksa ERC lib_symbol_issues verir)
   Playwright: Node (`NODE_PATH=$(npm root -g) node x.js`).
 Durum: M1.1–M1.4, M2.1–M2.8 tamam (tam test ~10 dk; yavaşlar test_flow/test_place_engine). libcheck 29 parça 0 hata.
 - eda/kicad_lib.py okuyucular + katalog doğrulama; eda/kicad_sch.py yazıcı (skyline blok/parça yerleşimi, güç bus, global label,
@@ -597,3 +597,4 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Bench temeli yenilendi (evals/bench_baseline.json, KiCad 10, a33b282): gateway 2.5, datalogger 2.5, bm1 0.5. Eski temel
   (30 Kas, gateway 1, HPWL 746) o günden beri kabul edilmiş yerleşim değişikliklerinden önceydi; her bench yanlış "WORSE" veriyordu.
   Yerleşim temeli (placement-only) KiCad 10'da "same".
+- KiCad 10 doğrulaması (3 Ara): kicad-demos 10 ile atlanan 5 test de geçti; libcheck 94 parça 0 hata. Docker imajı bu konteynerde denenemedi (docker daemon yok) — barındırmada ilk iş `docker build --build-arg WITH_3D=0 .`.
