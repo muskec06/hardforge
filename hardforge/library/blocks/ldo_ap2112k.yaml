@@ -1,5 +1,5 @@
 name: ldo_ap2112k
-title: "AP2112K 3.3 V LDO (600 mA, low noise)"
+title: "AP2112K 3.3 V LDO (600 mA, low noise; from 5 V only ~150–200 mA (SOT-23-5 heat) — Wi-Fi MCUs need a buck)"
 description: >
   3.3 V from 5 V (USB) or a Li-ion input. CIN/COUT 1 µF ceramic (datasheet), EN tied to VIN. Vin ≤ 6 V. The
   thermal calculation uses SOT-23-5 θJA ≈ 250 K/W.

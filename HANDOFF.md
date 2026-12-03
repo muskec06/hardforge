@@ -553,3 +553,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Yavaş büyüme testi önceden onarıldı (START_UTILISATION). Silinebilir uzak branch: wip/pour-keepout, wip/swap-undo.
 - Derleyici: bilinmeyen port hatası MCU fonksiyonunda `inst.@FUNC` + hizmet eden pinleri, aksi halde difflib yakın adları ve 24 porta kadar listeyi verir.
 - buck.stage `ic_vin_min/ic_vin_max` (LMR36510 4.2–65 V, AP6320x 3.8–32 V). shunt.design `ranges` (INA219 160/80/40 mV): 2.3 A → 51 mΩ @160 mV, 0.27 W; sonuç `v_shunt_fs` firmware PGA ayarı.
+- hf_list_blocks / `architect-tool list`: BlockDef.catalog_line (ad — başlık. ilk cümle | ports (? isteğe bağlı) | params). Kör eval 23 vaka 210/211 (kayıp: thermostat header_uart_swd yerine header_uart) — liste yeterli bulundu.
+- TVS_CLAMP_OVER_RATING: `_rails` sigorta/ferrit/<1 Ω şönt/DMN6140L/NTMFS016N06/AO3401A/SS110 üzerinden netleri birleştirir; raydaki EN DÜŞÜK kenetleme esas (yerel tvs_local çözer). DRV8871 45 V. Test: tests/data/motor_tvs.design.yaml.
+- Eski STATE satırı: model finali zor vakalar ≥63/64 doydu.
