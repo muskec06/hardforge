@@ -317,8 +317,14 @@ def test_switch_node_length_and_vias(tmp_path):
     rules = [{"type": "noisy", "net": "SW", "source": "block:buck"}, {"type": "noisy", "net": "L2", "source": "block:bb"},
              {"type": "noisy", "net": "NONE", "source": "block:x"}, {"type": "hot_loop", "parts": []}]
     r = {x["net"]: x for x in switch_nodes(pcb, rules)}
-    assert r["buck_SW"] == {"net": "buck_SW", "length_mm": 5.0, "vias": 0, "ok": True}
+    assert r["buck_SW"] == {"net": "buck_SW", "length_mm": 5.0, "vias": 0, "limit_mm": 8.0, "ok": True}
     assert not r["bb_L2"]["ok"] and r["bb_L2"]["vias"] == 1 and len(r) == 2
+    # SW also reaching the bootstrap cap and the ripple network (4 pads): two short branches allowed
+    pad = '(pad "{n}" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "/buck_SW"))'
+    pcb.write_text('(kicad_pcb (net 0 "") (net 1 "/buck_SW") (footprint "x" ' + " ".join(pad.format(n=k) for k in range(4))
+                   + ') (segment (start 0 0) (end 12 0) (width 0.5) (layer "F.Cu") (net 1)))')
+    sw = switch_nodes(pcb, rules[:1])[0]
+    assert sw["limit_mm"] == 14.0 and sw["ok"]
 
 
 def test_shave_narrows_one_segment_of_a_rounding_clearance_error(tmp_path):

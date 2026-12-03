@@ -120,12 +120,24 @@ def diff_pairs(pcb: Path, rules: list[dict]) -> list[dict]:
 # a switching node is the main radiator of a converter: keep its copper short and on one layer
 # (TI SNVA638 / AN-1149: minimise the SW area; no vias in the SW node)
 SW_MAX_MM = 8.0
+SW_PER_PAD_MM = 3.0     # each pad beyond the IC switch pin and the inductor (bootstrap cap, ripple network) adds a short branch
+
+
+def _pads_per_net(tree) -> dict[str, int]:
+    out: dict[str, int] = defaultdict(int)
+    for fp in S.children(tree, "footprint"):
+        for pad in S.children(fp, "pad"):
+            net = S.child(pad, "net")
+            if net is not None and len(net) > 2:
+                out[str(net[2]).lstrip("/")] += 1
+    return out
 
 
 def switch_nodes(pcb: Path, rules: list[dict]) -> list[dict]:
     """Routed copper of every converter's switching node (the `net` of a block's `noisy` rule): length, vias and
-    whether it stays within SW_MAX_MM with no via. Block-local nets are written to the board as '<inst>_<net>'."""
+    whether it stays within SW_MAX_MM (+SW_PER_PAD_MM per extra pad) with no via. Block-local nets are written to the board as '<inst>_<net>'."""
     stats = net_stats(pcb)
+    pads = _pads_per_net(S.parse(Path(pcb).read_text()))
     out = []
     for r in rules:
         if r.get("type") != "noisy" or not r.get("net"):
@@ -136,6 +148,7 @@ def switch_nodes(pcb: Path, rules: list[dict]) -> list[dict]:
         st = stats.get(name)
         if st is None:
             continue
-        out.append({"net": name, "length_mm": st["length_mm"], "vias": st["vias"],
-                    "ok": st["length_mm"] <= SW_MAX_MM and st["vias"] == 0})
+        limit = SW_MAX_MM + SW_PER_PAD_MM * max(0, pads.get(name, 2) - 2)
+        out.append({"net": name, "length_mm": st["length_mm"], "vias": st["vias"], "limit_mm": limit,
+                    "ok": st["length_mm"] <= limit and st["vias"] == 0})
     return out
