@@ -18,17 +18,24 @@ def ldo_thermal(vin_max: float, vout: float, iout: float, theta_ja: float, t_amb
 
 
 def shunt(i_max: float, v_shunt_max: float = 0.32, margin: float = 0.8, adc_bits: float = 12,
-          series: str = "E24") -> dict:
-    """Shunt for a current monitor: full-scale at i_max/margin, rounded down to E-series."""
-    ideal = v_shunt_max * margin / i_max
-    r = snap(ideal, series, "down")
-    i_fs = v_shunt_max / r
+          series: str = "E24", p_max: float = 0.5, ranges: str = "") -> dict:
+    """Shunt for a current monitor: full-scale at i_max/margin, rounded down to E-series.
+    ranges: the monitor's other full-scale (PGA) ranges in volts, "0.16,0.08,0.04" for the INA219: when the
+    shunt for v_shunt_max dissipates more than p_max, the largest range that keeps it under p_max is used
+    (smaller shunt, same ADC resolution in counts). p_max 0.5 W: a 1 W 2512 with 50 % margin."""
+    cands = [v_shunt_max] + sorted((float(x) for x in str(ranges).split(",") if x.strip()), reverse=True)
+    for v_fs in cands:
+        r = snap(v_fs * margin / i_max, series, "down")
+        if i_max * i_max * r <= p_max:
+            break
+    ideal = v_fs * margin / i_max
+    i_fs = v_fs / r
     p = i_max * i_max * r
     lsb = i_fs / (2 ** (adc_bits - 1))         # signed shunt ADC
     warn = []
-    if p > 0.5:                                  # 2512 ≈ 1 W; keep 50 % margin
+    if p > p_max:
         warn.append(f"shunt dissipates {fmt_value(p, 'W')} at {fmt_value(i_max, 'A')} — use a larger part")
-    return {"r_shunt": r, "r_shunt_ideal": ideal, "i_fullscale": i_fs, "p_shunt": p,
+    return {"r_shunt": r, "r_shunt_ideal": ideal, "v_shunt_fs": v_fs, "i_fullscale": i_fs, "p_shunt": p,
             "i_lsb": lsb, "warnings": warn}
 
 

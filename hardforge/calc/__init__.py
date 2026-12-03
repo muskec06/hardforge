@@ -40,7 +40,7 @@ UNITS = {"rfbb": "Ω", "rfbb_ideal": "Ω", "r": "Ω", "r_ideal": "Ω", "vout_act
          "divider_current": "A", "l_min": "H", "l_std": "H", "ripple_target_a": "A",
          "ripple_a": "A", "i_peak": "A", "i_valley": "A", "i_in": "A", "vout_ripple": "V", "cin_rms_a": "A",
          "i": "A", "p_r": "W", "width_mm": "mm", "width_calc_mm": "mm", "vout": "V",
-         "p_ldo": "W", "iout_thermal_max": "A", "r_shunt": "Ω", "r_shunt_ideal": "Ω", "i_fullscale": "A",
+         "p_ldo": "W", "iout_thermal_max": "A", "r_shunt": "Ω", "r_shunt_ideal": "Ω", "i_fullscale": "A", "v_shunt_fs": "V",
          "p_shunt": "W", "i_lsb": "A", "r_in": "Ω", "r_in_ideal": "Ω", "i_f_min": "A", "i_f_max": "A",
          "p_r_each": "W", "r_half": "Ω", "tj": "°C",
          "r_prog": "Ω", "r_prog_ideal": "Ω", "i_chg_actual": "A", "r_ilim": "Ω", "r_ilim_ideal": "Ω", "i_trip_actual": "A", "p_fet": "W",
@@ -59,7 +59,7 @@ def _vout_check(vout, vref, rfbt, rfbb, tol_pct):
 def run(fn: str, args: dict[str, Any]) -> dict:
     if fn not in CALCS:
         raise KeyError(f"unknown calculator '{fn}' (have: {', '.join(CALCS)})")
-    parsed = {k: (v if k in ("series", "layer", "part") else parse_value(v)) for k, v in args.items()}
+    parsed = {k: (v if k in ("series", "layer", "part", "ranges") else parse_value(v)) for k, v in args.items()}
     res = CALCS[fn](**parsed)
     res.setdefault("warnings", [])
     return res

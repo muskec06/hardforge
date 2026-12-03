@@ -48,9 +48,11 @@ def ripple(vin: float, vout: float, l: float, fsw: float) -> float:
 
 def stage(vin_min: float, vin_max: float, vout: float, iout: float, fsw: float, l: float,
           cout: float, esr: float = 0.005, cin: float = 0.0, isat: float | None = None,
-          ilim: float | None = None, i_rated: float = 0.0) -> dict:
+          ilim: float | None = None, i_rated: float = 0.0, ic_vin_min: float = 0.0,
+          ic_vin_max: float = 0.0) -> dict:
     """Check a chosen power stage: ripple, peak current, output ripple voltage, CIN RMS.
-    The ripple ratio is taken against max(IOUT, i_rated) (see `inductor`)."""
+    The ripple ratio is taken against max(IOUT, i_rated) (see `inductor`). ic_vin_min/ic_vin_max: the
+    converter's datasheet input range."""
     di = ripple(vin_max, vout, l, fsw)
     i_ref = max(iout, i_rated)
     ipk = iout + di / 2
@@ -71,6 +73,8 @@ def stage(vin_min: float, vin_max: float, vout: float, iout: float, fsw: float, 
         warn.append(f"peak current {ipk:.2f} A is above 80 % of inductor Isat {isat:.2f} A")
     if ilim is not None and ipk > ilim:
         warn.append(f"peak current {ipk:.2f} A exceeds switch current limit {ilim:.2f} A")
+    if (ic_vin_min and vin_min < ic_vin_min) or (ic_vin_max and vin_max > ic_vin_max):
+        warn.append(f"input {vin_min:g}–{vin_max:g} V is outside the converter's {ic_vin_min:g}–{ic_vin_max:g} V range")
     if dv > 0.01 * vout:
         warn.append(f"output ripple {fmt_value(dv, 'V')} exceeds 1 % of VOUT")
     res["warnings"] = warn

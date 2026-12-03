@@ -303,8 +303,7 @@ class Compiler:
             elif port in exposed.get(inst_id, {}):
                 nets.setdefault(net, []).append(exposed[inst_id][port])
             else:
-                avail = list(port_pins.get(inst_id, {})) + list(exposed.get(inst_id, {}))[:12]
-                issues.append(CompileIssue("error", path, f"'{inst_id}' has no port '{port}' (e.g. {', '.join(avail)})"))
+                issues.append(CompileIssue("error", path, self._no_port_msg(inst_id, port, port_pins, exposed, mcu_part)))
 
         for inst_id, inst in design.blocks.items():
             for port, net in inst.ports.items():
@@ -464,6 +463,28 @@ class Compiler:
     def _merge(nets: dict[str, list[PinRef]], src: str, dst: str) -> None:
         if src in nets and src != dst:
             nets.setdefault(dst, []).extend(nets.pop(src))
+
+    @staticmethod
+    def _no_port_msg(inst_id, port, port_pins, exposed, mcu_part) -> str:
+        """'X has no port P' with a way out: an MCU function name (SWDIO, USART2_TX) points at '@FUNC' and the
+        pins that serve it; otherwise the closest port names, then the rest of the list."""
+        import difflib
+        avail = list(port_pins.get(inst_id, {})) + list(exposed.get(inst_id, {}))
+        msg = f"'{inst_id}' has no port '{port}'"
+        info = None
+        if inst_id in mcu_part:
+            pdef = mcu_part[inst_id]
+            info = find_mcu(Component(ref="U", value=pdef.mpn or pdef.key))
+        if info:
+            pins = [n for n, fs in info.alt.items() if n in exposed.get(inst_id, {}) and _serves_function(info, fs, port)]
+            if pins:
+                return f"{msg}: '{port}' is a pin function, write '{inst_id}.@{port}' (served by {', '.join(pins[:6])})"
+        close = difflib.get_close_matches(port, avail, n=4, cutoff=0.6)
+        rest = [a for a in avail if a not in close]
+        shown = close + rest[:max(0, 24 - len(close))]
+        more = f", … {len(avail) - len(shown)} more" if len(avail) > len(shown) else ""
+        hint = f"did you mean {', '.join(close)}? " if close else ""
+        return f"{msg} ({hint}ports: {', '.join(shown)}{more})"
 
     @staticmethod
     def _match_functions(design, mcu_part, exposed, taken) -> dict:

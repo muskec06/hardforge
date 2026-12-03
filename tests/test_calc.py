@@ -126,3 +126,19 @@ def test_fuse_select_names_the_bigger_pass_fet():
     w = calc.run("fuse.select", {"i_max": 2.3, "part": "DMN6140L"})["warnings"]
     assert w and "NTMFS016N06" in w[0]
     assert calc.run("fuse.select", {"i_max": 2.3, "part": "NTMFS016N06"})["warnings"] == []
+
+
+def test_buck_stage_flags_input_outside_converter_range():
+    from hardforge.calc import buck
+    ok = buck.stage(4.5, 5.5, 3.3, 0.5, 1.1e6, 4.7e-6, 30e-6, i_rated=2, ic_vin_min=3.8, ic_vin_max=32)
+    low = buck.stage(3.5, 5.5, 3.3, 0.5, 1.1e6, 4.7e-6, 30e-6, i_rated=2, ic_vin_min=3.8, ic_vin_max=32)
+    assert not any("range" in w for w in ok["warnings"])
+    assert any("outside the converter's 3.8–32 V range" in w for w in low["warnings"])
+
+
+def test_shunt_falls_back_to_lower_pga_range():
+    from hardforge.calc import power
+    r = power.shunt(2.3, ranges="0.16,0.08,0.04")
+    assert r["v_shunt_fs"] == 0.16 and r["p_shunt"] < 0.5 and not r["warnings"]
+    assert power.shunt(1.0, ranges="0.16")["v_shunt_fs"] == 0.32          # no fallback when 320 mV fits
+    assert power.shunt(2.3)["warnings"]                                    # no ranges: still warns

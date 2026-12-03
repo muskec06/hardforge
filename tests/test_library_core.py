@@ -626,3 +626,15 @@ def test_generic_peripheral_functions_on_gpio_matrix_mcus(tmp_path):
     p.write_text(POWER_PATH.replace("ADDR", "VDD").replace("mcu.IO4", "mcu.@ADC1_CH9"))
     msg = " ".join(i.message for i in compile_design(p).issues)
     assert "functions on this block:" in msg and "I2C" in msg          # tells the architect what exists
+
+
+def test_unknown_port_error_points_to_function_and_close_names():
+    """An agent writing mcu.SWDIO (a pin function, not a port) is told to use '@SWDIO' and which pin serves it;
+    a typo gets the closest port names instead of a truncated list."""
+    from hardforge.circuit.compiler import Design
+    from hardforge.core import yamlio
+    d = yamlio.load(EXAMPLES / "plc_node.design.yaml")
+    d["connections"]["T1"] = ["mcu.SWDIO", "dbg.SWDO"]
+    msgs = [i.message for i in compile_design(Design(**d)).issues if i.severity == "error"]
+    assert any("'mcu.@SWDIO'" in m and "PA13" in m for m in msgs)
+    assert any("did you mean SWDIO?" in m for m in msgs)

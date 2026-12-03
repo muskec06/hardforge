@@ -18,7 +18,7 @@ calc:
     doc: "smallest L at VIN max for 30 % ripple at the 2 A rating (the datasheet table); the chosen L must be larger"
   - fn: buck.stage
     args: {vin_min: "{vin_min}", vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}",
-           fsw: 1.1M, l: "{l}", cout: 30u, esr: 0.005, i_rated: 2}
+           fsw: 1.1M, l: "{l}", cout: 30u, esr: 0.005, i_rated: 2, ic_vin_min: 3.8, ic_vin_max: 32}
     doc: "COUT 2×22 µF ceramic, ~30 µF effective under DC bias"
 ports:
   VIN: power_in

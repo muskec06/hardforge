@@ -2,7 +2,8 @@ name: ina219_monitor
 title: "INA219 current / voltage / power monitor (high-side shunt)"
 description: >
   Shunt in series with the load path (high side, ≤ 26 V). The shunt value is computed from i_max: 320 mV full
-  scale with 20 % margin. IN+/IN− to the shunt pads with separate (Kelvin) tracks. A0/A1 to GND → address 0x40.
+  scale with 20 % margin; above 0.5 W in the shunt a lower PGA range (160/80/40 mV) and a smaller shunt
+  (firmware sets the PGA, see v_shunt_fs). IN+/IN− to the shunt pads with separate (Kelvin) tracks. A0/A1 to GND → address 0x40.
 params:
   i_max: {default: 2, doc: "highest current to measure (A)"}
   r_shunt: {default: auto, doc: "auto → computed from i_max with E24"}
@@ -10,9 +11,9 @@ params:
   r_pullup: {default: 4.7k}
 calc:
   - fn: shunt.design
-    args: {i_max: "{i_max}", v_shunt_max: 0.32, margin: 0.8}
+    args: {i_max: "{i_max}", v_shunt_max: 0.32, margin: 0.8, ranges: "0.16,0.08,0.04"}
     set: {r_shunt: r_shunt}
-    doc: "Rshunt = 0.32 V × 0.8 / Imax (rounded down); P = I² R"
+    doc: "Rshunt = 0.32 V × 0.8 / Imax (rounded down); above 0.5 W the next PGA range (160/80/40 mV) is used — set it in firmware (v_shunt_fs)"
 ports:
   VS: power_in
   GND: ground
