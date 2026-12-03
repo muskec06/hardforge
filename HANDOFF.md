@@ -603,3 +603,9 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   (2) SWIG BOARD.GetItem yok → finish._item (ResolveItem); bitirme adımı alt süreçte hata verip hiçbir açığı bağlamıyordu
   (kamyon/motor +3V3 açıkları buydu; motor 1→0). SWIG çağrı taraması: başka eksik yok. Bench: gateway 2.5, datalogger 1.5,
   bm1 0.5 → yeni temel.
+
+- k10 rp2040: galeri (finish düzeltmesiyle) tracker/thermostat/plc/truck/motor/imu 0 açık; rp2040_logger 6,2,10,7,5,5 (seed 5,
+  HPWL 285.9) ve --seeds 4 ile 6,5 (seed 3, HPWL 310.4; bir koşuda 5 DRC). KiCad 9 (rate/m2 günlükleri): seed 3/7 → 2, seed 5 → 8.
+  QFN-56 pedleri 9/10 aynı (yalnız silk); USB-C HRO pedleri rect→roundrect. Freerouting "rest" açıkları 5–8 (9'da 0–3).
+  Ayrıştırma önerisi: aynı yerleşimi (9'da üretilmiş kicad_pcb yok) sabitleyip DSN'i kaydet; USB-C pedlerini rect'e çevirip dene.
+

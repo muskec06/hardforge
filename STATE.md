@@ -4,8 +4,7 @@
   MCP'de Mimar araçları (Claude Code'dan tasarım) · /library açık blok kataloğu · açık kalan kartta 2. rota ·
   salt okunur paylaşım bağlantısı /s/<token> · mevcut KiCad şeması denetimi (`hardforge check x.kicad_sch`, MCP hf_review_schematic) ·
   galeriye 3 örnek (kamyon CAN, motor sürücü, IMU güç yolu; hepsi 2×0 açık/0 DRC).
-- SW düğümü: sınır 8 mm + düğümdeki her ek ped için 3 mm (BST kondansatörü, dalgalanma ağı) → kamyon 9.7/14 ✔.
-  TPS63001 bobini iki pinle de tutulur: L2 11–23 mm → 8.1 mm, 4/4 koşu 0/0. /library'de "bu blokla başla". Web'de şema yükleyip denetleme (.kicad_sch / .net).
+
 - 2. ölçüm (docs/reports/2026-12-03-temiz-rota-orani-2.md): 9 kart, temiz koşu 10/18, ort. açık 0.78; 7/9 kartın temiz koşusu var.
   → Hizmet açık kalan kartı varsayılan olarak bir kez daha rota eder (tries=2). Paylaşım sayfası sürümün kartını gösterir.
 
@@ -16,8 +15,10 @@
   (SW/çift ölçüleri), SWIG GetItem→ResolveItem (bitirme adımı sessizce çalışmıyordu). Bench yeniden alındı.
 
 ## Sıradaki adım (aday)
-1. Teknik kuyruk boşaldı: RP2040 2 açık kapandı (10 deneme); SWIG→IPC API KiCad 11'i bekler (başsız API yok).
-2. Kullanıcı kararı bekleyenler ilerlemenin önünde: barındırma (imaj KiCad 10 ile yeniden), LCSC verisi, CI.
+1. rp2040_logger KiCad 10'da kötüleşti: 8 koşu açık 2–10 (ort. 5.8; KiCad 9'da 2,2,2,2,2,8). Diğer 6 örnek 0 açık.
+   Yerleşim seçimi değişti (10 kütüphanesi: USB-C pedleri roundrect vb. → seed 5, 9'da da 8 açık); --seeds 4 (seed 3) de 6/5.
+   Freerouting ilk geçişi kötü (rest 5–8, 9'da 0–3) → DSN farkı mı yerleşim mi, ayrıştırılmalı (HANDOFF "k10 rp2040").
+2. Kullanıcı kararı bekleyenler: barındırma (imaj KiCad 10 ile yeniden), LCSC verisi, CI. SWIG→IPC KiCad 11'i bekler.
 
 ## Ölçüm
 - Değişiklik kabulü: `hardforge bench -o <abs>` (~1 sa); ön eleme `--placement-only`. Temel (3 Ara, KiCad 10 + finish düzeltmesi): gateway 2.5, datalogger 1.5, BM1 0.5 (eşik +0.75 açık).
