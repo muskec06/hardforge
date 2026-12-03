@@ -4,7 +4,6 @@
   MCP'de Mimar araçları (Claude Code'dan tasarım) · /library açık blok kataloğu · açık kalan kartta 2. rota ·
   salt okunur paylaşım bağlantısı /s/<token> · mevcut KiCad şeması denetimi (`hardforge check x.kicad_sch`, MCP hf_review_schematic) ·
   galeriye 3 örnek (kamyon CAN, motor sürücü, IMU güç yolu; hepsi 2×0 açık/0 DRC).
-
 - 2. ölçüm (docs/reports/2026-12-03-temiz-rota-orani-2.md): 9 kart, temiz koşu 10/18, ort. açık 0.78; 7/9 kartın temiz koşusu var.
   → Hizmet açık kalan kartı varsayılan olarak bir kez daha rota eder (tries=2). Paylaşım sayfası sürümün kartını gösterir.
 
