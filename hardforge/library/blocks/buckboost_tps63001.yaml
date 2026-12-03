@@ -45,4 +45,5 @@ placement:
   - {rule: near, part: COUT1, to: U.VOUT, max_mm: 2}
   - {rule: hot_loop, parts: [CIN, U, COUT1]}
   - {rule: noisy, parts: [L, U], net: L1}
+  - {rule: noisy, parts: [L, U], net: L2}
   - {rule: thermal, part: U}

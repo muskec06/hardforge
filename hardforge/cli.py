@@ -294,6 +294,8 @@ def cmd_pcb(args) -> int:
         if cur:
             print("  current: " + ", ".join(f"{n} {rep['currents'].get(n, {}).get('amps', '?')} A→{c['need_mm']} mm"
                                          + (f" (narrow {c['narrow_mm']} mm)" if c['narrow_mm'] else "") for n, c in cur.items()))
+        for sw in rt.get("switch_nodes") or []:
+            print(f"  {'✔' if sw['ok'] else '▲'} SW    : {sw['net']} {sw['length_mm']} mm, {sw['vias']} via(s)")
         for d in rt.get("diff_pairs") or []:
             print(f"  {'✔' if d['ok'] else '▲'} pair  : {'/'.join(d['nets'])} {d['length_mm'][0]}/{d['length_mm'][1]} mm, "
                   f"skew {d['skew_mm']} mm" + (f" (limit {d['max_skew_mm']})" if d['max_skew_mm'] is not None else "")

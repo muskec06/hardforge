@@ -432,9 +432,13 @@ def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: 
              for r in sp["rules"] if r["type"] == "diff_pair" and len(r.get("nets", [])) == 2]
     heat = [{"ref": r["part"], "mm2": float(r["copper_mm2"])} for r in sp["rules"]
             if r["type"] == "heat" and r.get("copper_mm2") and not r.get("_invalid")]
-    return freeroute.route_best(pcb, out, fab_rules, ko, pour_net=pour, widths=widths, pairs=pairs, heat=heat,
-                                critical=critical_nets(cd, sp, fab_rules) if critical_first else None,
-                                escalate=freeroute.ESCALATION if deep else ())
+    rt = freeroute.route_best(pcb, out, fab_rules, ko, pour_net=pour, widths=widths, pairs=pairs, heat=heat,
+                              critical=critical_nets(cd, sp, fab_rules) if critical_first else None,
+                              escalate=freeroute.ESCALATION if deep else ())
+    if rt.get("pcb") and Path(rt["pcb"]).exists():
+        from hardforge.route.quality import switch_nodes
+        rt["switch_nodes"] = switch_nodes(Path(rt["pcb"]), sp["rules"])
+    return rt
 
 
 def mark_open(svg: Path, opens: list[dict]) -> None:
@@ -561,6 +565,11 @@ def _status(rep: dict, dropped, drc_errors, parity) -> dict:
     for d in skewed:
         sugg.append(f"differential pair {'/'.join(d['nets'])}: lengths {d['length_mm']} mm differ by {d['skew_mm']} mm "
                     f"(limit {d['max_skew_mm']}): place the connector and its transceiver in line, or add a meander by hand")
+    from hardforge.route.quality import SW_MAX_MM
+    for sw in (rt.get("switch_nodes") or []) if rt else []:
+        if not sw["ok"]:
+            sugg.append(f"switching node {sw['net']}: {sw['length_mm']} mm of copper, {sw['vias']} via(s) "
+                        f"(aim ≤ {SW_MAX_MM:g} mm, no via): move the inductor next to the converter's switch pin")
     emc_bad = [c for c in (rep.get("emc") or {}).get("checks", []) if not c["ok"]]
     for c in emc_bad[:3]:
         sugg.append("EMC " + _emc_text(c))

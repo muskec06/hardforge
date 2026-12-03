@@ -304,3 +304,18 @@ def test_copper_strap_where_a_track_cannot_widen(tmp_path):
     assert on["strap_zones"] == 1 and on["narrow_mm"] == 0 and on["strap_min_mm"] >= 1.35
     z = [z for z in pcbnew.LoadBoard(str(tmp_path / "w.kicad_pcb")).Zones() if z.GetZoneName() == "strap_PWR"]
     assert len(z) == 1
+
+
+def test_switch_node_length_and_vias(tmp_path):
+    """The routed SW node of a converter block ('<inst>_<net>' on the board) is measured; > 8 mm or a via fails."""
+    from hardforge.route.quality import switch_nodes
+    pcb = tmp_path / "b.kicad_pcb"
+    pcb.write_text('(kicad_pcb (net 0 "") (net 1 "/buck_SW") (net 2 "/bb_L2")'
+                   ' (segment (start 0 0) (end 3 4) (width 0.5) (layer "F.Cu") (net 1))'
+                   ' (segment (start 0 0) (end 9 0) (width 0.5) (layer "F.Cu") (net 2))'
+                   ' (via (at 9 0) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net 2)))')
+    rules = [{"type": "noisy", "net": "SW", "source": "block:buck"}, {"type": "noisy", "net": "L2", "source": "block:bb"},
+             {"type": "noisy", "net": "NONE", "source": "block:x"}, {"type": "hot_loop", "parts": []}]
+    r = {x["net"]: x for x in switch_nodes(pcb, rules)}
+    assert r["buck_SW"] == {"net": "buck_SW", "length_mm": 5.0, "vias": 0, "ok": True}
+    assert not r["bb_L2"]["ok"] and r["bb_L2"]["vias"] == 1 and len(r) == 2

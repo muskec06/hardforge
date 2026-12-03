@@ -115,3 +115,27 @@ def diff_pairs(pcb: Path, rules: list[dict]) -> list[dict]:
                     "coupled": coupling(pcb, a, b),
                     "ok": tol is None or skew <= tol})
     return out
+
+
+# a switching node is the main radiator of a converter: keep its copper short and on one layer
+# (TI SNVA638 / AN-1149: minimise the SW area; no vias in the SW node)
+SW_MAX_MM = 8.0
+
+
+def switch_nodes(pcb: Path, rules: list[dict]) -> list[dict]:
+    """Routed copper of every converter's switching node (the `net` of a block's `noisy` rule): length, vias and
+    whether it stays within SW_MAX_MM with no via. Block-local nets are written to the board as '<inst>_<net>'."""
+    stats = net_stats(pcb)
+    out = []
+    for r in rules:
+        if r.get("type") != "noisy" or not r.get("net"):
+            continue
+        src = str(r.get("source", ""))
+        inst = src.split(":", 1)[1] if src.startswith("block:") else ""
+        name = board_net(f"{inst}/{r['net']}" if inst else r["net"])
+        st = stats.get(name)
+        if st is None:
+            continue
+        out.append({"net": name, "length_mm": st["length_mm"], "vias": st["vias"],
+                    "ok": st["length_mm"] <= SW_MAX_MM and st["vias"] == 0})
+    return out
