@@ -2,6 +2,8 @@
 sub-circuits; the AI composes blocks instead of drawing raw schematics."""
 from __future__ import annotations
 
+import re
+
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Optional
@@ -118,6 +120,18 @@ class BlockDef(BaseModel):
         if not v:
             return {}
         return {k: (x if isinstance(x, dict) else {"default": x}) for k, x in v.items()}
+
+    def catalog_line(self) -> str:
+        """One line for the architect's library list: name, title, the description's first sentence, ports
+        ('?' = optional), param names. The full block (all guidance, defaults, choices) is in hf_block_info."""
+        d = re.sub(r"\s+", " ", self.description.strip())
+        first = re.split(r"(?<=[.!?])\s", d, maxsplit=1)[0]
+        if len(first) > 180:
+            first = first[:177] + "…"
+        ports = " ".join(k + ("?" if p.optional else "") for k, p in self.ports.items())
+        return (f"{self.name} — {self.title}. {first} | ports: {ports}"
+                + (f" | params: {' '.join(self.params)}" if self.params else "")
+                + (f" | MCU pins of {self.expose}" if self.expose else ""))
 
     def summary(self) -> dict:
         """Compact description for the AI architect's context."""

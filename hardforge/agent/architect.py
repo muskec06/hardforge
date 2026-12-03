@@ -75,7 +75,7 @@ def _example() -> str:
 
 
 TOOLS = [
-    {"name": "hf_list_blocks", "description": "List the block library: name, title, ports, params.",
+    {"name": "hf_list_blocks", "description": "List the block library, one line per block: name, title, first sentence, ports ('?' = optional), params. Read hf_block_info before using a block: its full description carries the selection guidance.",
      "input_schema": {"type": "object", "properties": {}, "additionalProperties": False}, "strict": True},
     {"name": "hf_block_info",
      "description": "Full definition of one block: ports, params with defaults, parts, and for blocks that "
@@ -208,7 +208,7 @@ class Architect:
             if name == "hf_list_blocks":
                 from hardforge.circuit.library import default_library
                 lib = default_library()
-                return json.dumps([b.summary() for b in lib.blocks.values()], ensure_ascii=False), False
+                return "\n".join(b.catalog_line() for b in lib.blocks.values()), False
             if name == "hf_block_info":
                 return json.dumps(_block_info(args["name"]), ensure_ascii=False, default=str), False
             if name == "hf_check_design":
