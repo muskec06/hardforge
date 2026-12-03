@@ -1,0 +1,17 @@
+name: truck_can_node
+description: >
+  24 V truck ESP32-C3 CAN telemetry node, 48 V jump-start tolerant, reverse battery and load dump protected, 3.3 V / 0.5 A buck.
+blocks:
+  conn: {block: obd_terminal_5pin, ports: {VBAT: VBAT_IN, GND: GND}}
+  prot: {block: input_protection_auto, params: {tvs: SMAJ58A}, ports: {VIN: VBAT_IN, VOUT: VIN_PROT, GND: GND}}
+  buck: {block: buck_lm5164, params: {vout: 3.3, vin_min: 16, vin_nom: 28, vin_max: 48, iout: 0.5}, ports: {VIN: VIN_PROT, VOUT: +3V3, GND: GND}}
+  mcu:  {block: esp32c3_module, ports: {VDD: +3V3, GND: GND}}
+  can:  {block: can_sn65hvd230, ports: {VCC: +3V3, GND: GND}}
+  prog: {block: header_uart, ports: {GND: GND}}
+connections:
+  CAN_TX: [mcu.IO4, can.TXD]
+  CAN_RX: [mcu.IO5, can.RXD]
+  CANH: [can.CANH, conn.CANH]
+  CANL: [can.CANL, conn.CANL]
+  PROG_TX: [mcu.IO21/TXD, prog.TX]
+  PROG_RX: [mcu.IO20/RXD, prog.RX]

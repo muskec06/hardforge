@@ -54,6 +54,38 @@ def architect_available() -> bool:
     return any(has_credentials(m) for m in service_models())
 
 
+def _route_left(rep: dict) -> int | None:
+    rt = rep.get("routing") or {}
+    if not rt or rt.get("skipped") or rt.get("error"):
+        return None
+    return (rt.get("unconnected") or 0) + (rt.get("errors") or 0)
+
+
+def _best_of(run, out: Path, tries: int) -> dict:
+    """Run the board flow up to `tries` times (the router varies from run to run) and keep the run with the fewest
+    open connections + DRC errors; stop at the first clean one. Example set: mean open 1.5 → ~0.7 with two runs."""
+    import json as _json
+    import shutil
+    rep = run(out)
+    best = _route_left(rep)
+    for k in range(2, max(1, min(tries, 3)) + 1):
+        if not best:                                   # clean (0) or nothing routed (None)
+            break
+        alt_dir = out.parent / f"{out.name}_try{k}"
+        alt = run(alt_dir)
+        left = _route_left(alt)
+        if left is not None and left < best:
+            old = out.parent / f"{out.name}_try{k}_old"
+            out.rename(old)
+            alt_dir.rename(out)
+            shutil.rmtree(old, ignore_errors=True)
+            rep, best = _json.loads(_json.dumps(alt, default=str).replace(str(alt_dir), str(out))), left
+        else:
+            shutil.rmtree(alt_dir, ignore_errors=True)
+        rep.setdefault("tries", []).append(left)
+    return rep
+
+
 def _default_runner(design: Path, out: Path, opts: dict, client=None) -> dict:
     from hardforge.agent.place_tools import _compact
     from hardforge.place import flow
@@ -65,8 +97,9 @@ def _default_runner(design: Path, out: Path, opts: dict, client=None) -> dict:
                      "proposals": res.proposals, "usage": res.usage, "error": res.error, "model": model}
         if res.status != "ok":
             return {"status": "invalid", "stage": "architect", "architect": architect}
-    rep = flow.run(design, out_dir=out, route=bool(opts.get("route", True)), deep=bool(opts.get("deep")),
-                   size=tuple(opts["size"]) if opts.get("size") else None)
+    rep = _best_of(lambda o: flow.run(design, out_dir=o, route=bool(opts.get("route", True)),
+                                      deep=bool(opts.get("deep")), size=tuple(opts["size"]) if opts.get("size") else None),
+                   out, int(opts.get("tries") or 1) if opts.get("route", True) else 1)
     if rep.get("status") == "invalid":
         return {**rep, **({"architect": architect} if architect else {})}
     out_ = _compact(rep)
@@ -578,6 +611,42 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
             return err(ex)
         return FileResponse(p, filename=p.name)
 
+    async def version_share(request: Request):
+        """POST: a read-only link to this version (same link if it exists); DELETE: revoke it."""
+        u, did, e = design_of(request)
+        if e:
+            return e
+        n = int(request.path_params["n"])
+        if studio.version(did, n) is None:
+            return JSONResponse({"error": "no such version"}, status_code=404)
+        if request.method == "DELETE":
+            return JSONResponse({"revoked": studio.unshare(did, n)})
+        return JSONResponse({"url": f"/s/{studio.share(did, n)}"}, status_code=201)
+
+    def _shared(request: Request):
+        hit = studio.shared(request.path_params["token"])
+        v = studio.version(hit[0], hit[1]) if hit else None
+        return (hit, v) if v else (None, None)
+
+    async def shared_page(request: Request):
+        from starlette.responses import HTMLResponse
+        from hardforge.service.share_page import render
+        hit, v = _shared(request)
+        if v is None:
+            return HTMLResponse("<h1>Link not found</h1><p>It was revoked or never existed.</p>", status_code=404)
+        return HTMLResponse(render(hit[2], v, request.path_params["token"]),
+                            headers={"Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex"})
+
+    async def shared_svg(request: Request):
+        hit, v = _shared(request)
+        if v is None:
+            return JSONResponse({"error": "not found"}, status_code=404)
+        try:
+            svg = await run_in_threadpool(studio.preview, v["yaml"])
+        except EditError as ex:
+            return err(ex)
+        return FileResponse(svg, media_type="image/svg+xml", headers={"Cache-Control": "private, max-age=86400"})
+
     async def version_review(request: Request):
         u, did, e = design_of(request)
         if e:
@@ -630,7 +699,9 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
             return bad
         route = bool(b.get("route", True))
         deep = route and bool(b.get("deep", True))     # second wave only when the first leaves opens
-        job, bad = enqueue(u, v["yaml"], {"route": route, "deep": deep, "size": None, "design": did, "version": n},
+        tries = 2 if route and b.get("tries") == 2 else 1  # opt-in: route again when the first board is not clean
+        job, bad = enqueue(u, v["yaml"], {"route": route, "deep": deep, "tries": tries, "size": None, "design": did,
+                                          "version": n},
                            f"{did} v{n}")
         if bad:
             return bad
@@ -695,6 +766,9 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         Route("/api/designs/{did}/versions/{n:int}", version_get),
         Route("/api/designs/{did}/versions/{n:int}/schematic.svg", schematic_svg),
         Route("/api/designs/{did}/versions/{n:int}/review", version_review),
+        Route("/api/designs/{did}/versions/{n:int}/share", version_share, methods=["POST", "DELETE"]),
+        Route("/s/{token}", shared_page),
+        Route("/s/{token}/schematic.svg", shared_svg),
         Route("/api/designs/{did}/versions/{n:int}/diff", version_diff),
         Route("/api/designs/{did}/versions/{n:int}/board", board_start, methods=["POST"]),
         Route("/api/designs/{did}/boards", boards_list),

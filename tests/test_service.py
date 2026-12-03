@@ -231,3 +231,35 @@ def test_library_page_is_public(tmp_path):
     r = c.get("/library")
     assert r.status_code == 200 and "Block library" in r.text
     assert 'id="buckboost_tps63001"' in r.text and "buckboost.tps6300x" in r.text
+
+
+def test_best_of_keeps_the_cleaner_run(tmp_path):
+    """Two tries: the second run's board replaces the first only when it leaves fewer opens; paths follow."""
+    from hardforge.service.app import _best_of
+    results = iter([3, 1])
+
+    def run(o):
+        o.mkdir(parents=True)
+        (o / "b.kicad_pcb").write_text(str(o))
+        return {"routing": {"unconnected": next(results), "errors": 0, "pcb": str(o / "b.kicad_pcb")}}
+    out = tmp_path / "job"
+    rep = _best_of(run, out, 2)
+    assert rep["routing"]["unconnected"] == 1 and rep["routing"]["pcb"] == str(out / "b.kicad_pcb")
+    assert (out / "b.kicad_pcb").read_text().endswith("job_try2") and sorted(p.name for p in tmp_path.iterdir()) == ["job"]
+    clean = _best_of(lambda o: (o.mkdir(), {"routing": {"unconnected": 0, "errors": 0}})[1], tmp_path / "j2", 2)
+    assert "tries" not in clean                                  # a clean first board is not routed again
+
+
+def test_share_link_is_read_only_and_revocable(tmp_path):
+    c = _signed_in(tmp_path)
+    did = c.post("/api/designs", json={"name": "shared board", "design_yaml": GOOD}).json()["id"]
+    url = c.post(f"/api/designs/{did}/versions/1/share", json={}).json()["url"]
+    assert c.post(f"/api/designs/{did}/versions/1/share", json={}).json()["url"] == url     # same link again
+    other = _signed_in(tmp_path, "f@f.co")
+    assert other.post(f"/api/designs/{did}/versions/1/share", json={}).status_code == 404   # only the owner
+    anon = TestClient(c.app)
+    anon.cookies.clear()
+    page = anon.get(url)
+    assert page.status_code == 200 and "shared board" in page.text and "read-only" in page.text
+    assert c.request("DELETE", f"/api/designs/{did}/versions/1/share").json() == {"revoked": 1}
+    assert anon.get(url).status_code == 404

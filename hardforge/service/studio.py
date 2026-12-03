@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS versions (
 CREATE TABLE IF NOT EXISTS boards (
   design_id TEXT NOT NULL REFERENCES designs(id), n INTEGER NOT NULL, job_id TEXT NOT NULL PRIMARY KEY,
   created REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS shares (
+  token TEXT PRIMARY KEY, design_id TEXT NOT NULL REFERENCES designs(id), n INTEGER NOT NULL, created REAL NOT NULL);
 """
 
 
@@ -283,6 +285,7 @@ class Studio:
         jobs = [r[0] for r in self.db.execute("SELECT job_id FROM boards WHERE design_id = ?", (did,))]
         with self.lock, self.db:
             self.db.execute("DELETE FROM boards WHERE design_id = ?", (did,))
+            self.db.execute("DELETE FROM shares WHERE design_id = ?", (did,))
             self.db.execute("DELETE FROM versions WHERE design_id = ?", (did,))
             self.db.execute("DELETE FROM designs WHERE id = ?", (did,))
         return jobs
@@ -316,6 +319,27 @@ class Studio:
             return None
         return {"n": r["n"], "yaml": r["yaml"], "source": r["source"], "note": r["note"], "created": r["created"],
                 "summary": json.loads(r["summary"])}
+
+    # ---- read-only share links (anyone with the token sees one version: schematic, calculations, YAML)
+    def share(self, did: str, n: int) -> str:
+        import secrets
+        r = self.db.execute("SELECT token FROM shares WHERE design_id = ? AND n = ?", (did, n)).fetchone()
+        if r:
+            return r[0]
+        token = secrets.token_urlsafe(16)
+        with self.lock, self.db:
+            self.db.execute("INSERT INTO shares VALUES (?,?,?,?)", (token, did, n, time.time()))
+        return token
+
+    def unshare(self, did: str, n: int) -> int:
+        with self.lock, self.db:
+            return self.db.execute("DELETE FROM shares WHERE design_id = ? AND n = ?", (did, n)).rowcount
+
+    def shared(self, token: str) -> Optional[tuple[str, int, str]]:
+        """(design id, version, design name) of a share token."""
+        r = self.db.execute("SELECT s.design_id, s.n, d.name FROM shares s JOIN designs d ON d.id = s.design_id "
+                            "WHERE s.token = ?", (token,)).fetchone()
+        return (r[0], r[1], r[2]) if r else None
 
     # ---- fast lane
     def add_board(self, did: str, n: int, job_id: str) -> None:
