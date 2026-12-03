@@ -1,5 +1,4 @@
 # STATE — HardForge (2026-12-03)
-
 ## Son yapılanlar (ayrıntı HANDOFF.md "3 Ara (devam)")
 - Rakip raporu (docs/reports/2026-12-03-rakip-degerlendirme.md) önerileri 1–6 bitti:
   MCP'de Mimar araçları (Claude Code'dan tasarım) · /library açık blok kataloğu · açık kalan kartta 2. rota ·
@@ -26,6 +25,6 @@
 
 ## Açık kararlar / kullanıcıdan beklenen
 - Karar (3 Ara): ≤10 µm aralık hatası iz inceltmeyle giderilir; açık kalan kart 2. kez rota edilir (varsayılan, ek süre yalnız o kartta).
-- Karar (1 Ara): Studio modeli Haiku 5.5, yedek GLM 5.3 Flash (OpenRouter). Karar (2 Ara): kalan 0–3 açığı kullanıcı KiCad'de bitirir.
+- Karar (1–2 Ara): Studio modeli Haiku 5.5 (yedek GLM 5.3 Flash); kalan açıkları kullanıcı KiCad'de bitirir.
 - Kullanıcıdan: GitHub billing (CI), LCSC numaraları, barındırma/fiyat, tanıtım videosu.
 - Silinebilir uzak branch: wip/rp2040-flash-facing, wip/shave, wip/catalog-list, wip/swap-undo, wip/pour-keepout.
