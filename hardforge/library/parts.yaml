@@ -138,6 +138,7 @@ Conn_01x02:
   symbol: Connector_Generic:Conn_01x02
   footprint: Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical
   prefix: J
+  mpn: "B2B-XH-A(LF)(SN)"
   pins: ["1 Pin_1 passive", "2 Pin_2 passive"]
 
 Conn_01x06:
@@ -150,6 +151,7 @@ Screw_Terminal_01x03:
   symbol: Connector:Screw_Terminal_01x03
   footprint: TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal
   prefix: J
+  mpn: "MKDS 1,5/ 3-5,08"
   description: "3-pin screw terminal, 5.08 mm, 250 V/13.5 A"
   pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive"]
 
@@ -247,6 +249,7 @@ SW_Push_TL3342:
   symbol: Switch:SW_Push
   footprint: "Button_Switch_SMD:SW_SPST_TL3342"
   prefix: SW
+  mpn: TL3342F160QG
   description: "SMD tact switch (BOOT/EN)"
   pins: ["1 1 passive", "2 2 passive"]
 
@@ -254,6 +257,7 @@ Screw_Terminal_01x05_3.5:
   symbol: Connector:Screw_Terminal_01x05
   footprint: "TerminalBlock_Phoenix:TerminalBlock_Phoenix_PT-1,5-5-3.5-H_1x05_P3.50mm_Horizontal"
   prefix: J
+  mpn: "PT 1,5/ 5-3,5-H"
   description: "5-pin screw terminal, 3.5 mm"
   pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive", "4 Pin_4 passive", "5 Pin_5 passive"]
 
@@ -525,6 +529,7 @@ Screw_Terminal_01x03_3.5:
   symbol: Connector:Screw_Terminal_01x03
   footprint: "TerminalBlock_Phoenix:TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal"
   prefix: J
+  mpn: "PT 1,5/ 3-3,5-H"
   description: "3-pin screw terminal, 3.5 mm (low-voltage field wiring)"
   pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive"]
 
@@ -677,6 +682,7 @@ Screw_Terminal_01x04_3.5:
   symbol: Connector:Screw_Terminal_01x04
   footprint: "TerminalBlock_Phoenix:TerminalBlock_Phoenix_PT-1,5-4-3.5-H_1x04_P3.50mm_Horizontal"
   prefix: J
+  mpn: "PT 1,5/ 4-3,5-H"
   description: "4-pin screw terminal, 3.5 mm"
   pins: ["1 Pin_1 passive", "2 Pin_2 passive", "3 Pin_3 passive", "4 Pin_4 passive"]
 
