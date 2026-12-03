@@ -1,0 +1,51 @@
+# 24 V PLC field node — eFuse-protected supply, Modbus RTU + CAN FD, 2 isolated inputs, 2 low-side outputs.
+name: plc_node
+description: >
+  STM32G431 (LQFP32) field node for a 24 V DC cabinet. The supply goes through a TPS26600 eFuse (1 A current
+  limit, reverse polarity, 18 V undervoltage / 30 V overvoltage cut-off; its fault output reaches the MCU) and an
+  LMR36510 buck to 3.3 V. RS-485 (Modbus RTU) and CAN FD with bus terminals, 2 optocoupled PLC-level inputs,
+  2 low-side MOSFET outputs for valves/relays, status LED, SWD + UART debug header.
+board:
+  layers: 2
+blocks:
+  pwr_in:  {block: terminal_3pin_lv, ports: {P1: VIN_24V, P3: GND}}
+  efuse:   {block: efuse_tps2660,    params: {i_lim: 1.0}, ports: {VIN: VIN_24V, VOUT: +24V, GND: GND}}
+  buck:    {block: buck_lmr36510,    params: {vin_min: 18, vin_max: 30, iout: 0.5}, ports: {VIN: +24V, VOUT: +3V3, GND: GND}}
+  mcu:     {block: stm32g431k_min,   ports: {VDD: +3V3, GND: GND}}
+  rs485:   {block: rs485_thvd1450,   ports: {VCC: +3V3, GND: GND}}
+  bus:     {block: terminal_3pin_lv, ports: {P3: GND}}
+  can:     {block: canfd_tcan332,    ports: {VCC: +3V3, GND: GND}}
+  canbus:  {block: terminal_3pin_lv, ports: {P3: GND}}
+  di1:     {block: opto_input_pc817, ports: {VCC: +3V3, GND: GND, IN_COM: DI_COM}}
+  di2:     {block: opto_input_pc817, ports: {VCC: +3V3, GND: GND, IN_COM: DI_COM}}
+  di_term: {block: terminal_3pin_lv, ports: {P3: DI_COM}}
+  do1:     {block: mosfet_lowside,   params: {i_load: 0.5}, ports: {VLOAD: +24V, GND: GND}}
+  do2:     {block: mosfet_lowside,   params: {i_load: 0.5}, ports: {VLOAD: +24V, GND: GND}}
+  do_term: {block: terminal_3pin_lv, ports: {P3: +24V}}
+  led_run: {block: status_led,       ports: {GND: GND}}
+  dbg:     {block: header_uart_swd,  ports: {GND: GND}}
+connections:
+  PWR_FAULT:  [efuse.FLT, mcu.PA0]
+  RS485_TX:   [mcu.@USART2_TX, rs485.TXD]
+  RS485_RX:   [mcu.@USART2_RX, rs485.RXD]
+  RS485_DIR:  [mcu.PA1, rs485.DIR]
+  RS485_A:    [rs485.A, bus.P1]
+  RS485_B:    [rs485.B, bus.P2]
+  FDCAN_TX:   [mcu.@FDCAN1_TX, can.TXD]
+  FDCAN_RX:   [mcu.@FDCAN1_RX, can.RXD]
+  CANH:       [can.CANH, canbus.P1]
+  CANL:       [can.CANL, canbus.P2]
+  DI1:        [mcu.PB0, di1.OUT]
+  DI2:        [mcu.PA4, di2.OUT]
+  DI1_IN:     [di1.IN, di_term.P1]
+  DI2_IN:     [di2.IN, di_term.P2]
+  DO1:        [mcu.PA6, do1.CTRL]
+  DO2:        [mcu.PA7, do2.CTRL]
+  DO1_OUT:    [do1.LOAD_N, do_term.P1]
+  DO2_OUT:    [do2.LOAD_N, do_term.P2]
+  LED_RUN:    [mcu.PA8, led_run.CTRL]
+  DBG_TX:     [mcu.@USART1_TX, dbg.RX]
+  DBG_RX:     [mcu.@USART1_RX, dbg.TX]
+  NRST:       [mcu.NRST, dbg.NRST]
+  SWDIO:      [mcu.@SWDIO, dbg.SWDIO]
+  SWCLK:      [mcu.@SWCLK, dbg.SWCLK]
