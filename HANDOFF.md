@@ -564,3 +564,13 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Denendi, alınmadı (3 Ara): rp2040_min FLASH facing:true → QSPI açıkları 0/4 ama her koşu 3 açık (USB_DM_I + 2 GND; önce 2,2,2 + 8 aykırı). Darboğaz USB tarafına kaydı; wip/rp2040-flash-facing silinebilir.
 - Kör eval Li-ion 3 vaka (3 Ara): 12/12, 13/13, 14/14; buckboost_tps63001 yalnız imu_power_path'te (USB+pil yolu) seçildi. hf_check_design artık 'calcs' (blok başına hesap sonuçları tek satır) döndürür.
 - CHARGER_LOAD_SHARING (uyarı): MCP73831 V_BAT rayında (pass elemanları dahil) TPS2116 dışı power_in yük → AN1149 notu; esp32c3_tracker örneği uyarır (görev döngülü düğüm, bilinçli), mux'lu tasarım uyarmaz.
+
+## 3 Ara (devam) — rakip raporundaki 6 kolay ilave
+- Rapor: docs/reports/2026-12-03-rakip-degerlendirme.md (Flux, Quilter, DeepPCB, JITX, Celus, HeyPCB, KiCad MCP).
+- 1 MCP Mimar araçları (12ec095): `hardforge mcp` artık hf_list_blocks/info/check/submit/propose + yerleşim araçları; submit/propose `out` alır. README "Use it from Claude Code".
+- 4 /library (cbb9ac1): service/library_page.py sunucu tarafı HTML (gruplar, filtre, port/param/hesap/parça+MPN); ana sayfa ve Stüdyo'dan bağlı.
+- 3 'iki koşu, iyisini seç' (07f0c6b): app._best_of yalnız kart temiz değilse ikinci koşu; Stüdyo'da derin rota açık bırakınca düğme (tries=2). Varsayılan tek koşu.
+- 5 Paylaşım bağlantısı (07f0c6b): studio.shares tablosu, POST/DELETE /api/designs/{id}/versions/{n}/share, /s/{token} salt okunur (şema SVG, hesaplar, uyarılar, YAML; noindex).
+- 6 Mevcut KiCad şeması denetimi (1188780): eda/sch_review.py (load_design: .kicad_sch/.kicad_pro/klasör/.net → kicad_cli.schematic_netlist), `hardforge check <dosya>` ve MCP `hf_review_schematic`. Test: G031 CAN ve yerel TVS'siz motor şeması kicad-cli'den geçip aynı bulguları verir.
+- 2 Galeri (07f0c6b, afe8cc6): library/examples truck_can_node (LM5164), motor_driver (DRV8871+INA219), imu_powerpath (TPS63001); hepsi 2×0/0. Kamyon SW 9.7 mm; imu reg_L2 22.8/11.4 mm (2 via) → yerleşim kuralı adayı (bench gerekir). Düzeltme: konnektörsüz tvs_local (sürücü VM'inde) 'near connector' hedefi bulamayıp spec'i geçersiz kılıyordu → hattaki U* pinine yakın; diğer 14 tasarımın spec'i bayt bayt aynı.
+- STATE'ten taşındı (3 Ara): Faz D ölçümü, buckboost_tps63001, tek satır blok listesi, tam eval 210/211 + NTMFS016N06, buck_lm5164 + SMAJ58A, efuse_tps2660, input_protection_ideal_diode — ayrıntılar yukarıda.
