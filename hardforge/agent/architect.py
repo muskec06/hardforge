@@ -128,7 +128,10 @@ def _compile(text: str) -> tuple[Any, dict]:
            "errors": [{"path": i.path, "message": i.message} for i in cd.issues if i.severity == "error"],
            "warnings": [{"path": i.path, "message": i.message} for i in cd.issues if i.severity == "warning"]}
     if cd.ok:
-        rep.update({"parts": len(cd.parts), "nets": len(cd.board.nets), "pin_assignments": cd.pin_assignments})
+        rep.update({"parts": len(cd.parts), "nets": len(cd.board.nets), "pin_assignments": cd.pin_assignments,
+                    # one line per calculator run, so the architect can read results (ldo.thermal Tj, buck ripple)
+                    "calcs": {inst: [f"{c['fn']}: " + ", ".join(f"{k} {v}" for k, v in (c.get("result") or {}).items())
+                                     for c in runs] for inst, runs in cd.calcs.items() if runs}})
         from hardforge.eda.checks import run_checks
         try:
             found = run_checks(cd.board)
