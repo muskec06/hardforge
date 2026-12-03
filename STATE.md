@@ -5,8 +5,7 @@
   MCP'de Mimar araçları (Claude Code'dan tasarım) · /library açık blok kataloğu · Stüdyo'da isteğe bağlı "2 koşu, iyisini seç" ·
   salt okunur paylaşım bağlantısı /s/<token> · mevcut KiCad şeması denetimi (`hardforge check x.kicad_sch`, MCP hf_review_schematic) ·
   galeriye 3 örnek (kamyon CAN, motor sürücü, IMU güç yolu; hepsi 2×0 açık/0 DRC).
-- Faz D: örnek sette temiz rota 5/14, ort. açık 1.5 (docs/reports/2026-12-03-temiz-rota-orani.md); rota raporunda SW düğümü ölçümü.
-- Kütüphane 65 blok / 94 parça; koruma/güç ailesi tamam (ideal diyot, eFuse, LM5164, TPS63001). Kör mimar eval 23 vaka 210/211.
+- Faz D temiz rota 5/14. Kütüphane 65 blok / 94 parça; koruma/güç ailesi tamam (ideal diyot, eFuse, LM5164, TPS63001). Kör mimar eval 23 vaka 210/211.
 - Denetimler: PIN_MUX, CAN_PIN_NO_CONTROLLER, TVS_CLAMP_OVER_RATING (ray boyunca), CHARGER_LOAD_SHARING.
 
 ## Denenip alınmayanlar (ayrıntı HANDOFF.md)
