@@ -13,7 +13,7 @@ const SCENES={}; // id -> {el, update(lt, dur, t)}
 function scene(id,update){SCENES[id]={update};}
 function caption(sc,lt){
   const c=$('#cap'); if(!sc.vo){c.style.opacity=0;return}
-  const vo=sc.vo.replace(/E R C/g,'ERC').replace(/E M C/g,'EMC').replace(/ODB plus plus/g,'ODB++').replace(/IPC 2581/g,'IPC-2581');
+  const vo=sc.vo.replace(/E R C/g,'ERC').replace(/E M C/g,'EMC').replace(/ODB plus plus/g,'ODB++').replace(/IPC 2581/g,'IPC-2581').replace(/M C P/g,'MCP').replace(/D R C/g,'DRC').replace(/hardforge check/g,'hardforge check');
   const parts=vo.match(/[^.!?;:—]+[.!?;:—]*/g).map(s=>s.trim()).filter(Boolean);
   // group into caption chunks of <= ~90 chars
   const chunks=[];let cur='';for(const p of parts){if((cur+' '+p).length>95&&cur){chunks.push(cur);cur=p}else cur=(cur?cur+' ':'')+p}if(cur)chunks.push(cur);

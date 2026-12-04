@@ -1,0 +1,11 @@
+{"pace": 1.0, "chord": [82.41, 123.47, 164.81, 207.65, 246.94], "scenes": [
+ {"id":"s_title","lead":0.6,"vo":"From your editor to the factory, in one conversation.","tail":0.8},
+ {"id":"s_add","vo":"HardForge runs as an M C P server for Claude Code. One command adds it to your project.","tail":0.6},
+ {"id":"s_tools","vo":"Claude gets ten tools: browse the block library, check and submit a design, propose a new block, review a schematic, set placement intent, place the board, and edit it by conversation.","tail":0.6},
+ {"id":"s_check","vo":"Ask for a twenty-four volt truck CAN node. Claude picks the blocks. The compiler does the maths: thirty-two parts, buck feedback, switching frequency and inductor, all calculated. No errors.","tail":0.6},
+ {"id":"s_place","vo":"The place tool runs the real placement engine: twenty-four of twenty-four review checks, every connection routable, in under a minute.","tail":0.6},
+ {"id":"s_board","vo":"Then the full board: routed, ground poured and stitched. Zero open connections, zero D R C errors, a tight switch node, and a matched CAN pair.","tail":0.6},
+ {"id":"s_fab","vo":"For the factory: Gerbers, drill files, and a JLCPCB bill of materials and pick-and-place file. LCSC part numbers come from a shared list, and any line still missing one is listed for you.","tail":0.6},
+ {"id":"s_3d","vo":"And the complete KiCad ten project, with STEP and GLB models, PDF drawings, ODB plus plus and IPC 2581. Open, standard, yours.","tail":0.8},
+ {"id":"s_end","lead":0.4,"vo":"HardForge. From words to boards.","tail":2.8}
+]}

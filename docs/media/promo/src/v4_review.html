@@ -1,0 +1,92 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="engine.css"><link rel="stylesheet" href="kit.css">
+<script src="../out/v4_review/timing.js"></script><script src="engine.js"></script><script src="logo.js"></script><script src="kit.js"></script>
+<script>window.CAP_TOP={};</script>
+<style>
+.chk{position:absolute;width:520px;height:150px;padding:26px 30px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.chk .k{font-family:"JetBrains Mono";font-size:18px;letter-spacing:.14em;color:var(--cu);text-transform:uppercase}
+.chk .t{font-size:33px;font-weight:700;line-height:1.15}
+#volt{position:absolute;left:150px;top:140px;width:760px;height:760px}
+.vbar{position:absolute;left:180px;width:150px;bottom:0;border-radius:10px 10px 0 0}
+.vline{position:absolute;left:120px;right:-40px;height:4px;border-radius:2px}
+.vlab{position:absolute;left:390px;font-size:30px;font-weight:700;white-space:nowrap}
+.vlab small{display:block;font-size:22px;color:var(--muted);font-weight:500}
+.find{position:absolute;left:1000px;top:250px;width:800px;padding:36px 40px}
+.find .code{font-family:"JetBrains Mono";font-size:24px;color:#ff7a6b;font-weight:700;letter-spacing:.04em}
+.find .msg{font-size:36px;font-weight:650;line-height:1.3;margin-top:14px}
+.find .sug{font-size:27px;color:var(--muted);line-height:1.4;margin-top:20px}
+</style></head><body><div id="stage"><div class="bggrid"></div>
+<div class="glow" style="width:900px;height:900px;left:-250px;top:-320px;background:#c9783d"></div><div class="glow" style="width:800px;height:800px;right:-250px;bottom:-350px;background:#1f7a4a"></div>
+
+<section class="scene" id="s_title"><div class="center"><div id="tlogo" style="width:150px;height:150px"></div>
+ <div class="kicker" id="tt1">Schematic review</div><div class="h1" id="tt2">Already have a<br><span class="cu">KiCad design?</span></div></div></section>
+
+<section class="scene" id="s_upload"></section>
+
+<section class="scene" id="s_netlist">
+ <div class="lbl" style="position:absolute;left:150px;top:150px;font-family:'JetBrains Mono';font-size:20px;letter-spacing:.15em;color:var(--muted)">FROM FILE TO CIRCUIT</div>
+ <div class="panel box" id="nb1" style="left:150px;top:400px;width:440px"><div class="k">Your file</div><div class="t">motor_board<br>.kicad_sch</div><div class="s">KiCad 6–10 · or .net from any KiCad</div></div>
+ <div class="flowarrow" id="na1" style="left:610px;top:510px;width:120px"></div>
+ <div class="panel box" id="nb2" style="left:750px;top:400px;width:420px"><div class="k">kicad-cli</div><div class="t">Netlist<br>export</div><div class="s">KiCad's own reader — no import guesswork</div></div>
+ <div class="flowarrow" id="na2" style="left:1190px;top:510px;width:120px"></div>
+ <div class="panel box" id="nb3" style="left:1330px;top:330px;width:450px"><div class="k">Circuit model</div>
+  <div class="t"><span class="cu" id="nparts">0</span> parts</div><div class="t"><span class="cu" id="nnets">0</span> nets</div><div class="s" id="nmcu">MCU U3 · ESP32-C3-WROOM-02<br>pin → function map</div></div>
+</section>
+
+<section class="scene" id="s_rules"><div class="kicker" id="rk" style="position:absolute;left:150px;top:150px">What a generic ERC cannot see</div><div id="rules"></div></section>
+
+<section class="scene" id="s_finding1">
+ <div id="volt"><div class="vbar" id="vb1" style="background:linear-gradient(#6fd398,#2f7a50)"></div>
+  <div class="vline" id="vl45" style="background:#e9a368"></div><div class="vline" id="vl53" style="background:#ff6b5b"></div>
+  <div class="vlab" id="vt24"></div><div class="vlab" id="vt45"></div><div class="vlab" id="vt53"></div></div>
+ <div class="panel find" id="f1"><div class="code">✖ TVS_CLAMP_OVER_RATING</div><div class="msg">D1 clamps prot_FUSED at ≈53.3 V<br>but U5 is rated 45 V</div><div class="sug">24 V motor board · 44 parts · 35 nets</div></div>
+</section>
+
+<section class="scene" id="s_fix"></section>
+
+<section class="scene" id="s_finding2"><div class="panel term" id="t2" style="left:150px;top:170px;width:1620px;height:560px"></div></section>
+
+<section class="scene" id="s_cli"><div class="panel term" id="t3" style="left:150px;top:150px;width:1100px;height:640px"></div>
+ <div class="panel box" id="ci" style="left:1310px;top:300px;width:470px"><div class="k">CI</div><div class="t">exit code <span style="color:#ff7a6b">1</span></div><div class="s">An error fails the build — before the board is ordered.</div></div></section>
+
+<section class="scene" id="s_mcp"><div class="panel term" id="t4" style="left:150px;top:130px;width:1620px;height:700px"></div></section>
+
+<section class="scene" id="s_end"><div class="center"><div id="logo-end" style="width:170px;height:170px"></div><div class="h1" id="e1">Hard<span class="cu">Forge</span></div><div class="h3" id="e2" style="color:var(--muted);font-weight:500">A second pair of eyes for every schematic.</div><div class="chip" id="e3"><i></i>.kicad_sch · .net · CLI · Claude Code</div></div></section>
+<div id="cap"></div><div id="prog"></div><div class="vignette"></div></div>
+<script>
+$('#tlogo').innerHTML=LOGO;$('#logo-end').innerHTML=LOGO;
+scene('s_title',(lt)=>{const k=E.back(prog(lt,0,.9));$('#tlogo').style.transform=`scale(${k})`;show($('#tt1'),lt,.4);show($('#tt2'),lt,.8,.7)});
+// upload: logical coords of the home page screenshot
+scene('s_upload',shotScene({id:'s_upload',imgs:[{src:'rev_empty.png'},{src:'rev_result.png',t0:5.6}],
+ cam:[[0,0,0,1920],[1.4,0,0,1920],[2.8,380,440,1160],[9,380,440,1160]],
+ cur:[[1.6,1100,400],[3.0,486,730,1],[4.4,749,730],[5.0,749,730,1],[6.2,1000,950]],
+ hl:[{t0:2.9,t1:5.0,r:[657,653,803,43],label:'.kicad_sch from KiCad 6–10 · .net from any KiCad',pos:'above'},{t0:6.0,r:[803,718,586,23],label:'44 parts · 35 nets · MCU found',pos:'above'}]}));
+scene('s_netlist',(lt)=>{show($('#nb1'),lt,.2);show($('#na1'),lt,1.2,.4,{x:-30,y:0});show($('#nb2'),lt,1.6);show($('#na2'),lt,3.0,.4,{x:-30,y:0});show($('#nb3'),lt,3.4);
+ count($('#nparts'),44,lt,3.8);count($('#nnets'),35,lt,4.2);show($('#nmcu'),lt,6.0)});
+const RULES=[['power','MCU power pins'],['pin mux','Pin functions per MCU'],['I2C','Pull-ups on every bus'],['protection','TVS clamp vs. part ratings'],['CAN','CAN pins → a CAN controller'],['charger','Charger load sharing'],['nets','Floating nets']];
+$('#rules').innerHTML=RULES.map(([k,t],i)=>`<div class="panel chk" style="left:${150+(i%3)*560}px;top:${240+Math.floor(i/3)*190}px"><div class="k">${k}</div><div class="t">${t}</div></div>`).join('');
+scene('s_rules',(lt)=>{show($('#rk'),lt,.1);$$('#rules .chk').forEach((c,i)=>show(c,lt,1.6+i*1.15,.5,{y:24}))});
+// voltage graphic: 0..60 V over 760 px
+const VY=v=>760-v*760/60;
+scene('s_finding1',(lt)=>{const k=E.out(prog(lt,.3,1.2));const vb=$('#vb1');vb.style.height=(760-VY(24))*k+'px';
+ const l45=$('#vl45'),l53=$('#vl53');l45.style.top=VY(45)+'px';l53.style.top=VY(53.3)+'px';show(l45,lt,4.0,.5,{y:0,x:-40});show(l53,lt,6.6,.5,{y:0,x:-40});
+ const t24=$('#vt24');t24.style.top=VY(24)-30+'px';t24.innerHTML='24 V<small>nominal input</small>';show(t24,lt,1.0,.5,{y:0,x:20});
+ const t45=$('#vt45');t45.style.top=VY(45)-56+'px';t45.innerHTML='<span class="cu">45 V</span><small>regulator U5 rating</small>';show(t45,lt,4.2,.5,{y:0,x:20});
+ const t53=$('#vt53');t53.style.top=VY(53.3)-66+'px';t53.innerHTML='<span style="color:#ff6b5b">≈53.3 V</span><small>TVS D1 clamp</small>';show(t53,lt,6.8,.5,{y:0,x:20});
+ show($('#f1'),lt,8.2,.6,{x:40,y:0})});
+scene('s_fix',shotScene({id:'s_fix',imgs:[{src:'rev_result.png'}],cam:[[0,380,440,1160],[1.4,420,450,1100],[9,420,450,1100]],
+ hl:[{t0:1.6,t1:4.4,r:[461,763,620,20],label:'Names the parts: D1 and U5',pos:'above'},{t0:4.6,r:[461,787,1003,45],label:'…and the fix'}]}));
+const T2=[[.3,'<span class="dim">$</span> hardforge check can_node/',30],[1.6,'can_node: 32 parts, 47 nets, MCU U2 STM32G031K8Tx'],
+ [3.0,'<span class="err">✖ ERROR   CAN_PIN_NO_CONTROLLER</span>  U3 R goes to U2 PB7, which has no CAN controller'],
+ [4.2,'<span class="err">✖ ERROR   CAN_PIN_NO_CONTROLLER</span>  U3 D goes to U2 PB6, which has no CAN controller'],
+ [8.0,'<span class="ok">  → use \'@FDCAN1_TX\'/\'@FDCAN1_RX\' on an MCU with CAN (stm32g431k_min, stm32l433_min, ESP32 TWAI)</span>']];
+$('#t2').innerHTML=term('terminal');scene('s_finding2',(lt)=>{show($('#t2'),lt,0,.5);termLines($('#t2 .body'),T2,lt)});
+const T3=[[.3,'<span class="dim">$</span> hardforge check motor_board/motor_board.kicad_sch',34],[2.2,'motor_board.kicad_sch: 44 parts, 35 nets, MCU U3 ESP32-C3-WROOM-02'],
+ [2.8,'<span class="err">✖ ERROR   TVS_CLAMP_OVER_RATING</span>  D1 clamps prot_FUSED at ≈53.3 V\n          but U5 is rated 45 V'],[3.6,'\nSummary: 1 errors, 0 warnings'],[4.6,'<span class="dim">$</span> echo $?',20],[5.4,'1']];
+$('#t3').innerHTML=term('terminal');scene('s_cli',(lt)=>{show($('#t3'),lt,0,.5);termLines($('#t3 .body'),T3,lt);show($('#ci'),lt,6.0,.6,{x:40,y:0})});
+const T4=[[.3,'<span class="you">Review the motor board schematic before I order it.</span>'],[2.4,'<span class="tool">● hardforge · hf_review_schematic</span>(path: "motor_board/")'],
+ [3.6,'<span class="dim">  {"components": 44, "nets": 35, "mcus": ["U3 ESP32-C3-WROOM-02"],\n   "summary": {"error": 1, "warning": 0},</span>'],
+ [4.6,'<span class="dim">   "findings": [{"code": </span><span class="err">"TVS_CLAMP_OVER_RATING"</span><span class="dim">,\n     "message": "D1 clamps prot_FUSED at ≈53.3 V but U5 is rated 45 V",\n     "refs": ["D1", "U5"],\n     "suggestion": "use a part rated above the clamp (buck_lm5164: 100 V), …"}]}</span>']];
+$('#t4').innerHTML=term('Claude Code · hardforge MCP server');scene('s_mcp',(lt)=>{show($('#t4'),lt,0,.5);termLines($('#t4 .body'),T4,lt)});
+scene('s_end',(lt)=>{const k=E.back(prog(lt,.1,.9));$('#logo-end').style.transform=`scale(${k})`;show($('#e1'),lt,.4);show($('#e2'),lt,1);show($('#e3'),lt,1.8)});
+(async()=>{await waitImgs();window.READY=true})();
+</script></body></html>

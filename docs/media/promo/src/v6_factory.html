@@ -1,0 +1,83 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="engine.css"><link rel="stylesheet" href="kit.css">
+<script src="../out/v6_factory/timing.js"></script><script src="engine.js"></script><script src="logo.js"></script><script src="kit.js"></script>
+<script>window.CAP_TOP={};</script>
+<style>
+.tl{position:absolute;padding:20px 26px;display:flex;flex-direction:column;gap:6px;width:500px}
+.tl b{font-family:"JetBrains Mono";font-size:25px;color:var(--blue);font-weight:600}
+.tl span{font-size:23px;color:var(--muted)}
+.bimg{position:absolute;border-radius:14px;overflow:hidden;border:1px solid #2a3d33;box-shadow:0 40px 120px rgba(0,0,0,.6);background:#0b120f}
+.bimg img{display:block;width:100%;height:100%;object-fit:contain}
+.chips{position:absolute;display:flex;flex-direction:column;gap:16px}
+table.bom{position:absolute;border-collapse:collapse;font-family:"JetBrains Mono";font-size:26px}
+table.bom th{color:var(--cu);text-align:left;font-weight:600;padding:10px 18px;border-bottom:2px solid var(--rule)}
+table.bom td{padding:9px 18px;border-bottom:1px solid #1a2a22;color:var(--ink)}
+table.bom td.e{color:#7d9186;font-style:italic}
+.files{position:absolute;display:flex;flex-direction:column;gap:14px;width:520px}
+.file{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;font-size:27px;font-weight:600}
+.file span{font-family:"JetBrains Mono";font-size:19px;color:var(--muted);font-weight:400}
+#board3d{position:absolute;left:0;top:0;width:1920px;height:1080px}
+</style></head><body><div id="stage"><div class="bggrid"></div>
+<div class="glow" style="width:900px;height:900px;left:-250px;top:-320px;background:#c9783d"></div><div class="glow" style="width:800px;height:800px;right:-250px;bottom:-350px;background:#1f7a4a"></div>
+
+<section class="scene" id="s_title"><div class="center"><div id="tlogo" style="width:150px;height:150px"></div>
+ <div class="kicker" id="tt1">Claude Code · MCP · JLCPCB</div><div class="h1" id="tt2">From your editor<br>to the <span class="cu">factory.</span></div></div></section>
+<section class="scene" id="s_add"><div class="panel term" id="t1" style="left:260px;top:330px;width:1400px;height:300px"></div></section>
+<section class="scene" id="s_tools"><div class="kicker" id="tk" style="position:absolute;left:150px;top:110px">hardforge MCP server · 10 tools</div><div id="tools"></div></section>
+<section class="scene" id="s_check"><div class="panel term" id="t2" style="left:150px;top:110px;width:1620px;height:780px"></div></section>
+<section class="scene" id="s_place"><div class="panel term" id="t3" style="left:120px;top:170px;width:820px;height:640px"></div>
+ <div class="bimg" id="pimg" style="left:980px;top:200px;width:820px;height:525px"><img src="../assets/truck_place.png"></div></section>
+<section class="scene" id="s_board"><div class="bimg" id="bimg" style="left:120px;top:150px;width:1100px;height:665px"><img src="../assets/g_truck_can_node.png"></div><div class="chips" id="bchips" style="left:1270px;top:230px"></div></section>
+<section class="scene" id="s_fab"><table class="bom panel" id="bom" style="left:120px;top:150px"></table><div class="files" id="files" style="right:120px;top:160px"></div></section>
+<section class="scene" id="s_3d"><canvas id="board3d" width="1920" height="1080"></canvas><div class="files" id="files2" style="right:110px;top:200px;width:470px"></div></section>
+<section class="scene" id="s_end"><div class="center"><div id="logo-end" style="width:170px;height:170px"></div><div class="h1" id="e1">Hard<span class="cu">Forge</span></div><div class="h3" id="e2" style="color:var(--muted);font-weight:500">From words to boards.</div><div class="chip" id="e3"><i></i>claude mcp add hardforge -- hardforge mcp</div></div></section>
+<div id="cap"></div><div id="prog"></div><div class="vignette"></div></div>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from '../node_modules/three/examples/jsm/loaders/GLTFLoader.js';
+import {RoomEnvironment} from '../node_modules/three/examples/jsm/environments/RoomEnvironment.js';
+$('#tlogo').innerHTML=LOGO;$('#logo-end').innerHTML=LOGO;
+scene('s_title',(lt)=>{const k=E.back(prog(lt,0,.9));$('#tlogo').style.transform=`scale(${k})`;show($('#tt1'),lt,.4);show($('#tt2'),lt,.8,.7)});
+const T1=[[.4,'<span class="dim">$</span> claude mcp add hardforge -- hardforge mcp',30]];
+$('#t1').innerHTML=term('terminal');scene('s_add',(lt)=>{show($('#t1'),lt,0,.5);termLines($('#t1 .body'),T1,lt)});
+const TOOLS=[['hf_list_blocks','the block library'],['hf_block_info','ports, params, parts'],['hf_check_design','compile + check'],['hf_submit_design','write the design'],['hf_propose_block','draft a new block'],
+ ['hf_review_schematic','review any KiCad design'],['hf_infer_constraints','what the engine knows'],['hf_validate','check placement intent'],['hf_place','full placement'],['hf_modify','edit by conversation']];
+$('#tools').innerHTML=TOOLS.map(([n,d],i)=>`<div class="panel tl" style="left:${150+(i%3)*545}px;top:${180+Math.floor(i/3)*165}px"><b>${n}</b><span>${d}</span></div>`).join('');
+$$('#tools .tl')[9].style.left=150+545+'px';
+scene('s_tools',(lt)=>{show($('#tk'),lt,.1);$$('#tools .tl').forEach((t,i)=>show(t,lt,.6+i*.75,.45,{y:20}))});
+const T2=[[.3,'<span class="you">A 24 V truck CAN telemetry node: ESP32-C3, CAN, 48 V jump-start tolerant, 3.3 V buck.</span>'],
+ [2.4,'<span class="tool">● hardforge · hf_list_blocks</span>()  <span class="dim">→ 65 blocks</span>'],
+ [3.6,'<span class="tool">● hardforge · hf_block_info</span>(name: "can_sn65hvd230")  <span class="dim">→ SN65HVD230 CAN transceiver + termination + ESD</span>'],
+ [5.2,'<span class="tool">● hardforge · hf_check_design</span>(yaml: truck_can_node …)'],
+ [6.4,'  <span class="ok">"ok": true</span>, "errors": [], "parts": 32, "nets": 23,'],
+ [7.6,'<span class="dim">  buck.feedback:  </span>rfbb 261kΩ, vout_actual 3.28V, vout_error_pct -0.52 %'],
+ [8.6,'<span class="dim">  buck.cot_lm5164:</span> rron 27.4kΩ, fsw_actual 301kHz, ra 143kΩ, cb 56pF'],
+ [9.6,'<span class="dim">  buck.inductor:  </span>l_min 20.5uH, l_std 22uH'],
+ [10.6,'<span class="dim">  buck.stage:     </span>ripple_a 466mA, i_peak 733mA, vout_ripple 8.8mV'],
+ [12.0,'<span class="tool">● hardforge · hf_submit_design</span>  <span class="ok">→ truck_can_node.design.yaml</span>']];
+$('#t2').innerHTML=term('Claude Code · hardforge MCP server');scene('s_check',(lt)=>{show($('#t2'),lt,0,.5);termLines($('#t2 .body'),T2,lt)});
+const T3=[[.3,'<span class="tool">● hardforge · hf_place</span>(design: "truck_can_node.design.yaml")'],[1.6,'<span class="dim">  … 48 s</span>'],
+ [2.4,'  "status": <span class="ok">"ok"</span>, "violations": [],'],[3.2,'  "review": <span class="ok">"24/24"</span>, "fits": true,'],[4.0,'  "routable": <span class="ok">"48/48"</span>, "vias": 14,'],[4.8,'  "signal_hpwl_mm": 162.9,'],[5.6,'  "pcb": "out/truck_can_node.kicad_pcb"']];
+$('#t3').innerHTML=term('Claude Code · hardforge MCP server');scene('s_place',(lt)=>{show($('#t3'),lt,0,.5);termLines($('#t3 .body'),T3,lt);show($('#pimg'),lt,2.4,.7,{x:40,y:0})});
+const CH=['0 open connections · 0 DRC errors','Switch node 9.7 / 14 mm · 0 vias','CAN pair 13.2 / 13.7 mm · skew 0.5 mm','EMC 6 / 6 · review 24 / 24','62 × 37 mm · 2 layers · GND pour'];
+$('#bchips').innerHTML=CH.map(s=>`<div class="chip"><i></i>${s}</div>`).join('');
+scene('s_board',(lt,dur)=>{show($('#bimg'),lt,0,.7,{s:.05});$('#bimg img').style.transform=`scale(${1+.05*prog(lt,0,dur)})`;$$('#bchips .chip').forEach((c,i)=>show(c,lt,1.4+i*.9,.5,{x:30,y:0}))});
+const BOM=[['Comment','Designator','Footprint','LCSC Part #','Qty'],['2.2uF/100V','C1,C2','C_1206_3216Metric','',2],['2.2nF/50V','C3','C_0603_1608Metric','',1],['22uF/10V','C4,C5','C_1206_3216Metric','',2],['3.3nF','C6','C_0603_1608Metric','',1],['56pF','C7','C_0603_1608Metric','',1],['10uF','C8','C_0805_2012Metric','',1],['100nF','C9,C11','C_0603_1608Metric','',2],['…','','','','']];
+$('#bom').innerHTML='<tr>'+BOM[0].map(h=>`<th>${h}</th>`).join('')+'</tr>'+BOM.slice(1).map(r=>'<tr>'+r.map((c,i)=>`<td class="${i===3?'e':''}">${i===3&&r[0]!=='…'?'—':c}</td>`).join('')+'</tr>').join('');
+const FILES=[['Gerber + drill','fab.zip'],['Bill of materials','JLCPCB BOM'],['Pick-and-place','CPL'],['Missing LCSC numbers','lcsc-todo.csv']];
+$('#files').innerHTML=FILES.map(([a,b])=>`<div class="panel file">${a}<span>${b}</span></div>`).join('');
+scene('s_fab',(lt)=>{show($('#bom'),lt,.2,.6);$$('#files .file').forEach((f,i)=>show(f,lt,1.6+i*1.4,.5,{x:40,y:0}))});
+const FILES2=[['KiCad 10 project','.kicad_pro/.sch/.pcb'],['3D model','STEP · GLB'],['Drawings','PDF'],['CAM exchange','ODB++ · IPC-2581']];
+$('#files2').innerHTML=FILES2.map(([a,b])=>`<div class="panel file">${a}<span>${b}</span></div>`).join('');
+const ren=new THREE.WebGLRenderer({canvas:$('#board3d'),antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setSize(1920,1080,false);ren.toneMapping=THREE.ACESFilmicToneMapping;ren.outputColorSpace=THREE.SRGBColorSpace;
+const sc3=new THREE.Scene();const pm=new THREE.PMREMGenerator(ren);sc3.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
+const cam=new THREE.PerspectiveCamera(30,1920/1080,.1,5000);sc3.add(new THREE.HemisphereLight(0xffffff,0x223322,1.2));const dl=new THREE.DirectionalLight(0xffe0c0,2.2);dl.position.set(200,400,300);sc3.add(dl);
+const root=new THREE.Group();sc3.add(root);let R=60;
+async function loadGLB(){try{const g=await new GLTFLoader().loadAsync('../assets/truck_can_node.glb');const m=g.scene;const bb=new THREE.Box3().setFromObject(m);const c=bb.getCenter(new THREE.Vector3());const sz=bb.getSize(new THREE.Vector3());m.position.sub(c);
+ const flat=sz.y<sz.z; if(!flat)m.rotation.x=-Math.PI/2; root.add(m);R=Math.max(sz.x,sz.y,sz.z);}catch(e){console.error('glb',e.message)}}
+scene('s_3d',(lt,dur)=>{const a=-.55+lt*.07, el=.78-.12*E.inout(prog(lt,0,dur));const d=R*2.45*(1-.08*E.inout(prog(lt,0,dur)));
+ cam.position.set(Math.sin(a)*d*Math.cos(el),d*Math.sin(el),Math.cos(a)*d*Math.cos(el));const rx=new THREE.Vector3(Math.cos(a),0,-Math.sin(a));cam.lookAt(rx.multiplyScalar(R*.12).add(new THREE.Vector3(0,-R*.05,0)));ren.render(sc3,cam);
+ $$('#files2 .file').forEach((f,i)=>show(f,lt,1.2+i*1.1,.5,{x:40,y:0}))});
+scene('s_end',(lt)=>{const k=E.back(prog(lt,.1,.9));$('#logo-end').style.transform=`scale(${k})`;show($('#e1'),lt,.4);show($('#e2'),lt,1);show($('#e3'),lt,1.8)});
+await waitImgs();await loadGLB();window.READY=true;
+</script></body></html>

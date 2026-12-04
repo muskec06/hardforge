@@ -1,0 +1,12 @@
+{"pace": 1.0, "chord": [92.5, 138.59, 185.0, 233.08, 277.18], "scenes": [
+ {"id":"s_title","lead":0.6,"vo":"Already have a KiCad design? HardForge can review it before you order a single board.","tail":0.8},
+ {"id":"s_upload","vo":"Sign in, pick a schematic from KiCad six to ten, or a netlist exported from any version, and press Review.","tail":0.6},
+ {"id":"s_netlist","vo":"KiCad's own command-line tool reads the file. HardForge rebuilds the circuit: every part, every net, and which microcontroller pin goes where.","tail":0.6},
+ {"id":"s_rules","vo":"Then it checks what a generic E R C cannot see: microcontroller power and pin functions, I2C pull-ups, TVS clamp voltage against part ratings, CAN pins, charger load sharing, and floating nets.","tail":0.6},
+ {"id":"s_finding1","vo":"Here is a twenty-four volt motor board. The input TVS clamps at about fifty-three volts, but the regulator behind it is rated for forty-five. One load dump, and it is gone.","tail":0.7},
+ {"id":"s_fix","vo":"Every finding names the parts and comes with a fix: a regulator rated above the clamp, a lower TVS, or a second TVS right at that part.","tail":0.6},
+ {"id":"s_finding2","vo":"On this CAN node, the transceiver is wired to two pins with no CAN controller behind them. Electrically fine. Functionally dead. HardForge says which microcontrollers would work.","tail":0.6},
+ {"id":"s_cli","vo":"The same review runs on the command line. hardforge check exits with an error code, so it drops straight into continuous integration.","tail":0.6},
+ {"id":"s_mcp","vo":"And inside Claude Code, the HardForge M C P server offers it as a tool, so your assistant can review the project it is working on.","tail":0.6},
+ {"id":"s_end","lead":0.4,"vo":"HardForge. A second pair of eyes for every schematic.","tail":2.8}
+]}

@@ -34,11 +34,7 @@ calc:
     args: {vout: "{vout}", vin_min: "{vin_min}", vin_nom: "{vin_nom}", vin_max: "{vin_max}", fsw: "{fsw}",
            rfbt: "{rfbt}", rfbb: "{rfbb}", ca: "{ca}"}
     set: {rron: rron, ra: ra, cb: cb}
-    doc: "R_RON, Type-3 ripple network (RA, CB) per SNVSAU4D eq. 15, 24–26"
-  - fn: buck.cot_lm5164
-    args: {vout: "{vout}", vin_min: "{vin_min}", vin_nom: "{vin_nom}", vin_max: "{vin_max}", fsw: "{fsw}",
-           rfbt: "{rfbt}", rfbb: "{rfbb}", ca: "{ca}"}
-    doc: "checks: 50 ns minimum on-time at vin_max, ≥ 12 mV FB ripple at vin_min"
+    doc: "R_RON, Type-3 ripple network (RA, CB) per SNVSAU4D eq. 15, 24–26; checks 50 ns minimum on-time at vin_max, ≥ 12 mV FB ripple at vin_min"
   - fn: buck.inductor
     args: {vin_max: "{vin_max}", vout: "{vout}", iout: "{iout}", i_rated: 1, fsw: "{fsw}", ripple: 0.5}
     doc: "smallest L for 50 % ripple of the 1 A rating at VIN max; the chosen L must be larger"

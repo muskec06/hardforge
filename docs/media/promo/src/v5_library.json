@@ -1,0 +1,11 @@
+{"pace": 1.0, "chord": [103.83, 155.56, 207.65, 261.63, 311.13], "scenes": [
+ {"id":"s_title","lead":0.6,"vo":"Sixty-five verified blocks. Nine reference boards. One open library.","tail":0.8},
+ {"id":"s_lib","vo":"Every HardForge design is built from blocks: datasheet reference circuits for power, protection, interfaces, sensors, and nine microcontroller families. The whole catalogue is public.","tail":0.6},
+ {"id":"s_block","vo":"Each block shows its parameters, its parts, and the calculations behind every value. Check the maths before you trust the board.","tail":0.6},
+ {"id":"s_start","vo":"Found the block you need? One click starts a board with it, and the AI Architect builds the rest around it.","tail":0.6},
+ {"id":"s_gallery","vo":"The gallery shows what the engine makes from them: a truck CAN node, a motor driver, an IMU with a power path, a PLC node, a thermostat, a tracker, an RP2040 logger, an industrial gateway and a data logger.","tail":0.8},
+ {"id":"s_numbers","vo":"Every gallery board is placed, routed and checked by the same deterministic engine, and measured on every change.","tail":0.6},
+ {"id":"s_share","vo":"Share any version with a read-only link. Your colleague sees the schematic, the routed board and every calculation, without an account.","tail":0.6},
+ {"id":"s_retry","vo":"And when routing leaves a connection open, the service routes the board once more and keeps the better result. Whatever is still open is marked for you to finish in KiCad.","tail":0.6},
+ {"id":"s_end","lead":0.4,"vo":"HardForge. Built from blocks you can read.","tail":2.8}
+]}
