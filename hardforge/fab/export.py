@@ -110,6 +110,7 @@ def cpl(pcb: Path, out: Path) -> list[dict]:
 
 
 LCSC_RX = re.compile(r"^C\d{2,9}$")
+LIBRARY_LCSC = Path(__file__).resolve().parents[1] / "library" / "lcsc.csv"   # shared map; a design's own map wins
 
 
 def load_lcsc(path: Path | None) -> dict[tuple[str, str], str]:
@@ -179,7 +180,7 @@ def export(pcb: Path, out_dir: Path, fab: dict | None = None, drc: bool = True, 
                 z.write(f, f.name)
     fps = _footprints(pcb)
     cpl_rows = cpl(pcb, out_dir / f"{name}-cpl.csv")
-    bom_rows = bom(fps, out_dir / f"{name}-bom.csv", load_lcsc(lcsc))
+    bom_rows = bom(fps, out_dir / f"{name}-bom.csv", {**load_lcsc(LIBRARY_LCSC), **load_lcsc(lcsc)})
 
     errors, warnings = [], []
     exts = {f.suffix.lower().lstrip(".") for f in files if f.stat().st_size > 0}

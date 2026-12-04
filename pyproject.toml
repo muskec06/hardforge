@@ -27,7 +27,7 @@ hardforge = "hardforge.cli:main"
 [tool.setuptools.package-data]
 # data files the code reads at run time (a wheel without them has an empty block library)
 "hardforge.service" = ["static/*", "static/vendor/*"]
-"hardforge.library" = ["*.yaml", "blocks/*.yaml", "fab/*.yaml", "examples/*.yaml"]
+"hardforge.library" = ["*.yaml", "*.csv", "blocks/*.yaml", "fab/*.yaml", "examples/*.yaml"]
 "hardforge.agent" = ["*.json"]
 
 [tool.setuptools.packages.find]

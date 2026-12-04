@@ -102,3 +102,12 @@ def test_substitute_missing_3d_model_with_same_body_sibling(tmp_path, monkeypatc
                                        "to": "QFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm"}]
     t = pcb.read_text()
     assert "EP5.15x5.15mm.step" in t and "EP5.6x5.6mm" not in t and "QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm.step" in t
+
+
+def test_library_lcsc_map_is_well_formed():
+    # shared LCSC map (hardforge/library/lcsc.csv): BOM columns, filled numbers in C-format
+    import csv
+    from hardforge.fab import export
+    rows = list(csv.DictReader(export.LIBRARY_LCSC.open(newline="")))
+    assert rows and {"Comment", "Footprint", "LCSC Part #"} <= set(rows[0])
+    assert all(export.LCSC_RX.match(r["LCSC Part #"].strip()) for r in rows if r["LCSC Part #"].strip())
