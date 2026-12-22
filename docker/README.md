@@ -19,7 +19,9 @@ docker run -d -p 8080:8080 -v hf-data:/data -e OPENROUTER_API_KEY=... --name har
 - Plan değiştirme (yönetici): `docker exec hardforge hardforge account kisi@ornek.com --root /data --plan pro`
 - Bir iş tüm çekirdekleri kullanır (yerleşim tohumları, rota varyantları); öneri en az 4 çekirdek, 4 GB RAM.
 - Kapsayıcı kök olmayan `hf` kullanıcısıyla çalışır. Önüne HTTPS sonlandıran bir ters vekil (Caddy/nginx)
-  koyun: oturum çerezi HTTPS'te `Secure` olur.
+  koyun: oturum çerezi HTTPS'te `Secure` olur (imajda `FORWARDED_ALLOW_IPS=*`; vekil `X-Forwarded-Proto` göndermeli).
+- Aylık kota: iş 5/100/1000, Mimar mesajı 20/300/3000 (free/pro/team; `service/accounts.py` `PLANS`). Kayıtta e-posta
+  doğrulaması yok: çok hesap açılmasına karşı OpenRouter anahtarına harcama sınırı koyun.
 
 ## TLS araya giren vekil arkasında derleme
 

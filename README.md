@@ -22,7 +22,7 @@ produce the geometry; validators check every step. Proprietary (see [LICENSE](LI
 | Manufacturing | Gerbers + drill (zip), JLCPCB BOM/CPL (rotation-corrected), CAD package (KiCad project, STEP/GLB, PDF, ODB++, IPC-2581) |
 | Service | `hardforge serve`: Studio web app, job API, accounts/quotas; Docker image |
 
-Library: 50 verified circuit blocks (MCUs from 8 families, power, interfaces, sensors, RTD, Ethernet) over a part
+Library: 65 verified circuit blocks (MCUs from 9 families, power, interfaces, sensors, RTD, Ethernet) over a part
 catalog checked pin by pin against the official KiCad 10 libraries.
 
 ## Quick start
@@ -43,7 +43,7 @@ hardforge pcb examples/bm1_esp32s3_can/design/bm1.design.yaml --route   # + rout
 hardforge cad  <board>.routed.kicad_pcb  # CAD package (KiCad, STEP/GLB, PDF, ODB++, IPC-2581)
 hardforge bench -o out/bench             # regression bench: reference boards × 2 runs vs. the baseline
 hardforge serve --root service_data      # Studio web service (http://127.0.0.1:8080)
-hardforge architect "request" -o x.design.yaml   # AI Architect (needs ANTHROPIC_API_KEY)
+hardforge architect "request" -o x.design.yaml   # AI Architect (needs OPENROUTER_API_KEY or ANTHROPIC_API_KEY)
 hardforge calc trace.width current=2 temp_rise=10   # calculators (buck.*, led.*, trace.width)
 python3 tools/sch_benchmark.py           # test the schematic writer on KiCad demo projects (needs kicad-demos)
 pytest -m "not slow"                     # fast tests (~3 min); -m slow for the routing tests

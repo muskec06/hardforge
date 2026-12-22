@@ -2,7 +2,7 @@
 
 Passwords are hashed with scrypt (stdlib) and a per-user salt; sessions are random bearer tokens
 stored as SHA-256 hashes, so a leaked database does not leak live tokens. Plans set how many board
-jobs a user may start per calendar month and whether routing is included (docs/SERVICE.md §4).
+jobs and AI Architect messages a user may start per calendar month and whether routing is included (docs/SERVICE.md §4).
 SQLite is enough for one server; the queries are plain SQL so Postgres can replace it.
 """
 from __future__ import annotations
@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import Optional
 
 PLANS = {
-    "free": {"jobs_per_month": 5, "route": False},
-    "pro": {"jobs_per_month": 100, "route": True},
-    "team": {"jobs_per_month": 1000, "route": True},
+    "free": {"jobs_per_month": 5, "chats_per_month": 20, "route": False},
+    "pro": {"jobs_per_month": 100, "chats_per_month": 300, "route": True},
+    "team": {"jobs_per_month": 1000, "chats_per_month": 3000, "route": True},
 }
 SESSION_DAYS = 30
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE TABLE IF NOT EXISTS jobs (
   id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), name TEXT, created REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS jobs_user ON jobs(user_id, created);
+CREATE TABLE IF NOT EXISTS chats (user_id INTEGER NOT NULL REFERENCES users(id), created REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS chats_user ON chats(user_id, created);
 CREATE TABLE IF NOT EXISTS login_failures (email TEXT NOT NULL, ts REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS login_failures_email ON login_failures(email, ts);
 """
@@ -66,13 +68,15 @@ class Accounts:
 
     # ---- users
     def register(self, email: str, password: str, plan: str = "free") -> dict:
-        email = (email or "").strip().lower()
+        if not isinstance(email, str) or not isinstance(password, str):
+            raise AuthError("email and password must be strings")
+        email = email.strip().lower()
         if not EMAIL.match(email):
             raise AuthError("enter a valid email address")
         if len(password or "") < 8:
             raise AuthError("the password needs at least 8 characters")
         if plan not in PLANS:
-            raise AuthError(f"bilinmeyen plan {plan}")
+            raise AuthError(f"unknown plan {plan}")
         salt = secrets.token_bytes(16)
         try:
             with self.lock, self.db:
@@ -83,7 +87,9 @@ class Accounts:
         return {"id": cur.lastrowid, "email": email, "plan": plan}
 
     def login(self, email: str, password: str, now: Optional[float] = None) -> str:
-        email = (email or "").strip().lower()
+        if not isinstance(email, str) or not isinstance(password, str):
+            raise AuthError("email and password must be strings")
+        email = email.strip().lower()
         now = time.time() if now is None else now
         fails = self.db.execute("SELECT COUNT(*) FROM login_failures WHERE email = ? AND ts > ?",
                                 (email, now - LOGIN_WINDOW)).fetchone()[0]
@@ -103,6 +109,8 @@ class Accounts:
         return token
 
     def check_password(self, user_id: int, password: str) -> bool:
+        if not isinstance(password, str):
+            return False
         row = self.db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
         return row is not None and hmac.compare_digest(_hash(password or "", row["salt"]), row["pw_hash"])
 
@@ -112,6 +120,7 @@ class Accounts:
         with self.lock, self.db:
             self.db.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
             self.db.execute("DELETE FROM jobs WHERE user_id = ?", (user_id,))
+            self.db.execute("DELETE FROM chats WHERE user_id = ?", (user_id,))
             self.db.execute("DELETE FROM users WHERE id = ?", (user_id,))
         return jobs
 
@@ -130,7 +139,7 @@ class Accounts:
 
     def set_plan(self, user_id: int, plan: str) -> None:
         if plan not in PLANS:
-            raise AuthError(f"bilinmeyen plan {plan}")
+            raise AuthError(f"unknown plan {plan}")
         with self.lock, self.db:
             self.db.execute("UPDATE users SET plan = ? WHERE id = ?", (plan, user_id))
 
@@ -139,19 +148,30 @@ class Accounts:
         now = now or time.time()
         n = self.db.execute("SELECT COUNT(*) FROM jobs WHERE user_id = ? AND created >= ?",
                             (user["id"], _month_start(now))).fetchone()[0]
+        chats = self.db.execute("SELECT COUNT(*) FROM chats WHERE user_id = ? AND created >= ?",
+                                (user["id"], _month_start(now))).fetchone()[0]
         plan = PLANS[user["plan"]]
         return {"plan": user["plan"], "jobs_this_month": n, "jobs_per_month": plan["jobs_per_month"],
-                "route": plan["route"]}
+                "chats_this_month": chats, "chats_per_month": plan["chats_per_month"], "route": plan["route"]}
 
     def reserve_job(self, user: dict, jid: str, name: str, route: bool) -> None:
         """Record a job for the user, or raise if the plan does not allow it."""
-        u = self.usage(user)
-        if route and not u["route"]:
-            raise AuthError("your plan does not include routing (Pro plan needed)", 402)
-        if u["jobs_this_month"] >= u["jobs_per_month"]:
-            raise AuthError(f"monthly job quota reached ({u['jobs_per_month']})", 429)
-        with self.lock, self.db:
+        with self.lock, self.db:                         # check and record together: parallel requests cannot overrun
+            u = self.usage(user)
+            if route and not u["route"]:
+                raise AuthError("your plan does not include routing (Pro plan needed)", 402)
+            if u["jobs_this_month"] >= u["jobs_per_month"]:
+                raise AuthError(f"monthly job quota reached ({u['jobs_per_month']})", 429)
             self.db.execute("INSERT INTO jobs VALUES (?,?,?,?)", (jid, user["id"], name, time.time()))
+
+    def reserve_chat(self, user: dict) -> None:
+        """Count one AI Architect message, or raise at the plan's monthly limit. A message whose run fails
+        still counts: the model has been paid for."""
+        with self.lock, self.db:
+            u = self.usage(user)
+            if u["chats_this_month"] >= u["chats_per_month"]:
+                raise AuthError(f"monthly AI Architect message quota reached ({u['chats_per_month']})", 429)
+            self.db.execute("INSERT INTO chats VALUES (?,?)", (user["id"], time.time()))
 
     def owns(self, user: dict, jid: str) -> bool:
         return self.db.execute("SELECT 1 FROM jobs WHERE id = ? AND user_id = ?", (jid, user["id"])).fetchone() is not None

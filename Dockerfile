@@ -2,7 +2,7 @@
 #
 #   docker build -t hardforge .                                  # with KiCad 3D models (~3.3 GB more)
 #   docker build -t hardforge --build-arg WITH_3D=0 .            # without: STEP has no part bodies
-#   docker run -p 8080:8080 -v hf-data:/data -e ANTHROPIC_API_KEY=... hardforge
+#   docker run -p 8080:8080 -v hf-data:/data -e OPENROUTER_API_KEY=... hardforge
 #
 # Behind a TLS-intercepting proxy, put its CA certificate(s) as docker/ca/*.crt and pass
 # --network host --build-arg HTTPS_PROXY=... (see docker/README.md).
@@ -50,6 +50,9 @@ RUN python3 -m venv --system-site-packages /home/hf/venv \
  && /home/hf/venv/bin/hardforge route-install
 
 ENV PATH=/home/hf/venv/bin:$PATH HTTPS_PROXY= HTTP_PROXY=
+# The TLS proxy (Caddy/nginx) reaches the container from the Docker bridge, not from 127.0.0.1: trust its
+# X-Forwarded-Proto, or the session cookie is not marked Secure. The client address is not used for access control.
+ENV FORWARDED_ALLOW_IPS=*
 EXPOSE 8080
 VOLUME /data
 HEALTHCHECK CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health')" || exit 1

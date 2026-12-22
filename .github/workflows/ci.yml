@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Build test image (KiCad 9, Freerouting, no 3D models)
+      - name: Build test image (KiCad 10, Freerouting, no 3D models)
         uses: docker/build-push-action@v6
         with:
           context: .

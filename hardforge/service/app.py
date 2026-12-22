@@ -250,9 +250,11 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         return None
 
     async def register(request: Request):
-        if (bad := json_only(request)) is not None:
+        if accounts is None:
+            return JSONResponse({"error": "no accounts on this server"}, status_code=400)
+        body, bad = await body_of(request)
+        if bad:
             return bad
-        body = await request.json()
         try:
             u = accounts.register(body.get("email", ""), body.get("password", ""))
         except AuthError as e:
@@ -260,9 +262,11 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         return JSONResponse(u, status_code=201)
 
     async def login(request: Request):
-        if (bad := json_only(request)) is not None:
+        if accounts is None:
+            return JSONResponse({"error": "no accounts on this server"}, status_code=400)
+        body, bad = await body_of(request)
+        if bad:
             return bad
-        body = await request.json()
         try:
             token = accounts.login(body.get("email", ""), body.get("password", ""))
         except AuthError as e:
@@ -494,6 +498,11 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         msg = b.get("message")
         if not isinstance(msg, str) or not msg.strip() or len(msg) > MAX_REQUEST_CHARS:
             return JSONResponse({"error": "message (string) is required"}, status_code=400)
+        if accounts is not None:
+            try:
+                accounts.reserve_chat(u)
+            except AuthError as ex:
+                return JSONResponse({"error": str(ex)}, status_code=ex.status)
         cur = studio.version(did)
         stream = request.query_params.get("stream") == "1"
         events: "queue.Queue[Optional[dict]]" = queue.Queue()
@@ -786,12 +795,12 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         """Delete the account and everything it owns (designs, versions, boards, jobs); password required."""
         if accounts is None:
             return JSONResponse({"error": "no accounts on this server"}, status_code=400)
-        if (bad := json_only(request)) is not None:
-            return bad
         u, e = user_of(request)
         if e:
             return e
-        body = await request.json()
+        body, bad = await body_of(request)
+        if bad:
+            return bad
         if not accounts.check_password(u["id"], body.get("password", "")):
             return JSONResponse({"error": "wrong password"}, status_code=403)
         for d in studio.designs(u["id"]):

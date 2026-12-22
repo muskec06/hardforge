@@ -314,3 +314,40 @@ def test_uploaded_kicad_schematic_is_reviewed(tmp_path):
     anon = TestClient(c.app)
     anon.cookies.clear()
     assert anon.post("/api/review-schematic", json=body).status_code == 401
+
+
+def test_chat_quota_per_plan(tmp_path, monkeypatch):
+    """The AI Architect chat costs money per message: the plan's monthly limit stops it before the model runs."""
+    import types
+    from hardforge.agent import architect
+    from hardforge.service import accounts
+    runs = []
+
+    def fake(out, msg, **kw):
+        runs.append(msg)
+        return types.SimpleNamespace(status="failed", summary="", turns=1, checks=0, proposals=[], usage={}, error="x"), "m"
+    monkeypatch.setattr(architect, "run_service", fake)
+    monkeypatch.setitem(accounts.PLANS["free"], "chats_per_month", 2)
+    app = create_app(tmp_path, runner=fake_runner, architect_client=object(), warm=False)
+    c = TestClient(app)
+    cred = {"email": "q@q.co", "password": "password1"}
+    c.post("/api/register", json=cred)
+    c.post("/api/login", json=cred)
+    did = c.post("/api/designs", json={"name": "d"}).json()["id"]
+    url = f"/api/designs/{did}/chat"
+    assert c.post(url, json={"message": ""}).status_code == 400                 # a rejected message is not counted
+    assert [c.post(url, json={"message": "hi"}).status_code for _ in range(2)] == [422, 422]
+    assert c.post(url, json={"message": "hi"}).status_code == 429
+    assert c.post(url + "?stream=1", json={"message": "hi"}).status_code == 429
+    assert len(runs) == 2
+    assert c.get("/api/me").json()["usage"]["chats_this_month"] == 2
+
+
+def test_malformed_account_requests_are_400(tmp_path):
+    c = TestClient(create_app(tmp_path, runner=fake_runner, warm=False), raise_server_exceptions=False)
+    for path in ("/api/register", "/api/login"):
+        assert c.post(path, json=[1]).status_code == 400
+        assert c.post(path, json={"email": "a@a.co", "password": 12345678}).status_code == 400
+        assert c.post(path, content="{", headers={"content-type": "application/json"}).status_code == 400
+    c = TestClient(create_app(tmp_path / "local", runner=fake_runner, auth=False, warm=False), raise_server_exceptions=False)
+    assert c.post("/api/register", json={}).status_code == 400

@@ -609,3 +609,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   QFN-56 pedleri 9/10 aynı (yalnız silk); USB-C HRO pedleri rect→roundrect. Freerouting "rest" açıkları 5–8 (9'da 0–3).
   Ayrıştırma önerisi: aynı yerleşimi (9'da üretilmiş kicad_pcb yok) sabitleyip DSN'i kaydet; USB-C pedlerini rect'e çevirip dene.
 
+### 22 Ara — gözden geçirme
+- Sohbet kotasızdı (free hesapla 30/30 istek modele gitti): `accounts.reserve_chat`, `chats` tablosu, PLANS `chats_per_month`;
+  başarısız koşu da sayılır. Kota denetimi + kayıt aynı kilitte. E-posta doğrulaması yok → çok hesap: OpenRouter harcama sınırı önerildi.
+- Docker'da vekil 127.0.0.1 değil → uvicorn X-Forwarded-Proto'yu yok sayıyordu; imajda FORWARDED_ALLOW_IPS=* (gerçek sunucuyla denendi, imaj derlenmedi).

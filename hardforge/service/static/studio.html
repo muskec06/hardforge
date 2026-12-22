@@ -656,7 +656,7 @@ $("yamlclose").onclick = () => $("yamlbox").hidden = true;
 $("yamlsave").onclick = async () => {
   try {
     const v = await api(`/api/designs/${S.design}/versions`, {method: "POST", body: {design_yaml: $("yamltext").value, note: "YAML edit"}});
-    $("yamlbox").hidden = true; say(`YAML kaydedildi → v${v.n}`, "sys"); await refreshVersions(); show(v); sayDiff(v.n);
+    $("yamlbox").hidden = true; say(`YAML saved → v${v.n}`, "sys"); await refreshVersions(); show(v); sayDiff(v.n);
   } catch (e) { $("yamlerr").textContent = errText(e); }
 };
 

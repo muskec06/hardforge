@@ -93,7 +93,7 @@ async function refreshMe() {
     if (!r.ok) { alert((await r.json()).error || "could not delete the account"); return; }
     refreshMe();
   };
-  $("usage").textContent = `${m.usage.jobs_this_month}/${m.usage.jobs_per_month} jobs this month` + (m.usage.route ? "" : " · routing on the Pro plan");
+  $("usage").textContent = `${m.usage.jobs_this_month}/${m.usage.jobs_per_month} jobs · ${m.usage.chats_this_month}/${m.usage.chats_per_month} AI messages this month` + (m.usage.route ? "" : " · routing on the Pro plan");
   $("route").checked = m.usage.route; $("route").disabled = !m.usage.route;
   $("joblist").innerHTML = m.jobs.map(j => `<li><button class="link" data-id="${esc(j.id)}">${esc(j.name || j.id)}</button>
     <span class="status">${new Date(j.created * 1000).toLocaleString()} · ${esc(j.status || "?")}</span></li>`).join("") || "<li>No projects yet.</li>";
