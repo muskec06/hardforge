@@ -47,7 +47,8 @@ MAX_SCHEMATIC_BYTES = 8_000_000
 
 
 MAX_REQUEST_CHARS = 4000
-PLACE_SEEDS = 8          # placement candidates per try (flow.run seeds): try k uses the next eight
+PLACE_SEEDS = 8          # placement candidates per try (flow.run seeds): placement k uses the k-th eight
+REPLACE_OPEN = 5         # a try that leaves this many opens + errors has a bad placement: the next try places anew
 
 
 def architect_available() -> bool:
@@ -65,19 +66,22 @@ def _route_left(rep: dict) -> int | None:
 
 
 def _best_of(run, out: Path, tries: int) -> dict:
-    """Run the board flow, run(out, k), up to `tries` times and keep the run with the fewest open connections + DRC
-    errors; stop at the first clean one. k = 0, 1, … lets each try start from another placement: how many
-    connections stay open depends more on the placement than on the router's run-to-run variation (rp2040_logger:
-    one placement 5–10 open in every run on KiCad 9 and 10, others 2–3)."""
+    """Run the board flow, run(out, place), up to `tries` times and keep the run with the fewest open connections +
+    DRC errors; stop at the first clean one. The next try routes the same placement again (the router varies from run
+    to run) unless this one left REPLACE_OPEN or more: then the placement is what blocks the board, and `place` goes
+    up by one so that the next try starts from other seeds (rp2040_logger: one placement 5-10 open in every run on
+    KiCad 9 and 10, others 1-3). New seeds are no better on average, so a good placement is kept."""
     import json as _json
     import shutil
     rep = run(out, 0)
-    best = _route_left(rep)
+    best = left = _route_left(rep)
+    place = 0
     for k in range(2, max(1, min(tries, 3)) + 1):
         if not best:                                   # clean (0) or nothing routed (None)
             break
         alt_dir = out.parent / f"{out.name}_try{k}"
-        alt = run(alt_dir, k - 1)
+        place += left is not None and left >= REPLACE_OPEN
+        alt = run(alt_dir, place)
         left = _route_left(alt)
         if left is not None and left < best:
             old = out.parent / f"{out.name}_try{k}_old"
@@ -102,7 +106,7 @@ def _default_runner(design: Path, out: Path, opts: dict, client=None) -> dict:
                      "proposals": res.proposals, "usage": res.usage, "error": res.error, "model": model}
         if res.status != "ok":
             return {"status": "invalid", "stage": "architect", "architect": architect}
-    rep = _best_of(lambda o, k: flow.run(design, out_dir=o, seed_base=PLACE_SEEDS * k, route=bool(opts.get("route", True)),
+    rep = _best_of(lambda o, place: flow.run(design, out_dir=o, seed_base=PLACE_SEEDS * place, route=bool(opts.get("route", True)),
                                          deep=bool(opts.get("deep")), size=tuple(opts["size"]) if opts.get("size") else None),
                    out, int(opts.get("tries") or 2) if opts.get("route", True) else 1)
     if rep.get("status") == "invalid":

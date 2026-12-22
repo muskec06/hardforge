@@ -250,10 +250,25 @@ def test_best_of_keeps_the_cleaner_run(tmp_path):
     out = tmp_path / "job"
     rep = _best_of(run, out, 2)
     assert rep["routing"]["unconnected"] == 1 and rep["routing"]["pcb"] == str(out / "b.kicad_pcb")
-    assert ks == [0, 1]                                          # the second try places the board differently
+    assert ks == [0, 0]                                          # few opens: the same placement is routed again
     assert (out / "b.kicad_pcb").read_text().endswith("job_try2") and sorted(p.name for p in tmp_path.iterdir()) == ["job"]
     clean = _best_of(lambda o, k: (o.mkdir(), {"routing": {"unconnected": 0, "errors": 0}})[1], tmp_path / "j2", 2)
     assert "tries" not in clean                                  # a clean first board is not routed again
+
+
+def test_best_of_places_anew_after_a_bad_try(tmp_path):
+    """Many opens mean a bad placement: the next try gets other seeds; an unrouted try does not count as one."""
+    from hardforge.service.app import REPLACE_OPEN, _best_of
+    for lefts, want in (([REPLACE_OPEN, 2, 2], [0, 1, 1]), ([REPLACE_OPEN - 1, 9, 9], [0, 0, 1]), ([9, None, 1], [0, 1, 1])):
+        ks, left = [], iter(lefts)
+
+        def run(o, k):
+            ks.append(k)
+            o.mkdir(parents=True)
+            n = next(left)
+            return {"routing": {"unconnected": n, "errors": 0}} if n is not None else {}
+        _best_of(run, tmp_path / f"j{lefts}", 3)
+        assert ks == want
 
 
 def test_share_link_is_read_only_and_revocable(tmp_path):
