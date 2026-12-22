@@ -613,3 +613,10 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Sohbet kotasızdı (free hesapla 30/30 istek modele gitti): `accounts.reserve_chat`, `chats` tablosu, PLANS `chats_per_month`;
   başarısız koşu da sayılır. Kota denetimi + kayıt aynı kilitte. E-posta doğrulaması yok → çok hesap: OpenRouter harcama sınırı önerildi.
 - Docker'da vekil 127.0.0.1 değil → uvicorn X-Forwarded-Proto'yu yok sayıyordu; imajda FORWARDED_ALLOW_IPS=* (gerçek sunucuyla denendi, imaj derlenmedi).
+- rp2040 kök neden: yerleşim. "k10 rp2040" notundaki DSN/USB-C pedi şüphesi ve "9'da üretilmiş kicad_pcb yok" bilgisi yanlış. Aynı
+  yerleşim (9115b6) KiCad 9'da 8, KiCad 10'da 6,10,7,5 açık; başka yerleşimler 9'da 2–3, 10'da 2,2,5,6,5. Servisin 2. denemesi aynı
+  yerleşimi yeniden rota ediyor, bu yüzden kurtaramıyor.
+- Denendi, alınmadı (wip/alt-placement-try, `flow.run(seed_base=)`, 2. deneme tohum 9–16), 2'şer koşu, açık (DRC 0):
+  rp2040 3,1 (önce 5–10) · gateway 4,4 (temel 2.5; eşik +0.75 aşıldı) · datalogger 2,2 (1.5) · bm1 0,0 (0.5).
+  Yeni tohumlar genel olarak daha iyi değil, yalnız kötü yerleşimden kaçırıyor. Aday: 1. deneme ≥5 açıksa yeni yerleşim, yoksa
+  aynı yerleşimi yeniden rota; eşik bu veriye bakılarak seçildi, servis akışıyla (2 deneme, en iyisi) ayrıca ölçülmeli.
