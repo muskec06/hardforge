@@ -28,7 +28,7 @@ ROUTE_ROUNDS = 1                 # placement↔route rounds (each re-places and 
 
 
 def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple] = None, fab: Optional[str] = None,
-        placer: str = "engine", seeds: int = 8, iters: int = 120000, rules: Optional[list] = None,
+        placer: str = "engine", seeds: int = 8, seed_base: int = 0, iters: int = 120000, rules: Optional[list] = None,
         rules_source: str = "llm", verify: bool = True, route_check: bool = True,
         repair_rounds: int = REPAIR_ROUNDS, changed: Optional[list] = None, route: bool = False,
         critical_first: bool = False, route_rounds: int = ROUTE_ROUNDS, cad: bool = True,
@@ -104,7 +104,7 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
 
     def attempt():
         r = write_pcb(cd, pcb, size=size, fab=fab, pin_nets=pin_nets, placer=placer,
-                      seeds=tuple(range(1, (4 if placer == "eco" else seeds) + 1)), iters=iters, spec=sp,
+                      seeds=tuple(seed_base + k for k in range(1, (4 if placer == "eco" else seeds) + 1)), iters=iters, spec=sp,
                       inflate=dict(inflate),
                       prev=prev_pos, changed=changed or ())
         if r.swaps:                             # interchangeable pins moved: the schematic follows the board

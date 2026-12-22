@@ -47,6 +47,7 @@ MAX_SCHEMATIC_BYTES = 8_000_000
 
 
 MAX_REQUEST_CHARS = 4000
+PLACE_SEEDS = 8          # placement candidates per try (flow.run seeds): try k uses the next eight
 
 
 def architect_available() -> bool:
@@ -64,17 +65,19 @@ def _route_left(rep: dict) -> int | None:
 
 
 def _best_of(run, out: Path, tries: int) -> dict:
-    """Run the board flow up to `tries` times (the router varies from run to run) and keep the run with the fewest
-    open connections + DRC errors; stop at the first clean one. Example set: mean open 1.5 → ~0.7 with two runs."""
+    """Run the board flow, run(out, k), up to `tries` times and keep the run with the fewest open connections + DRC
+    errors; stop at the first clean one. k = 0, 1, … lets each try start from another placement: how many
+    connections stay open depends more on the placement than on the router's run-to-run variation (rp2040_logger:
+    one placement 5–10 open in every run on KiCad 9 and 10, others 2–3)."""
     import json as _json
     import shutil
-    rep = run(out)
+    rep = run(out, 0)
     best = _route_left(rep)
     for k in range(2, max(1, min(tries, 3)) + 1):
         if not best:                                   # clean (0) or nothing routed (None)
             break
         alt_dir = out.parent / f"{out.name}_try{k}"
-        alt = run(alt_dir)
+        alt = run(alt_dir, k - 1)
         left = _route_left(alt)
         if left is not None and left < best:
             old = out.parent / f"{out.name}_try{k}_old"
@@ -99,8 +102,8 @@ def _default_runner(design: Path, out: Path, opts: dict, client=None) -> dict:
                      "proposals": res.proposals, "usage": res.usage, "error": res.error, "model": model}
         if res.status != "ok":
             return {"status": "invalid", "stage": "architect", "architect": architect}
-    rep = _best_of(lambda o: flow.run(design, out_dir=o, route=bool(opts.get("route", True)),
-                                      deep=bool(opts.get("deep")), size=tuple(opts["size"]) if opts.get("size") else None),
+    rep = _best_of(lambda o, k: flow.run(design, out_dir=o, seed_base=PLACE_SEEDS * k, route=bool(opts.get("route", True)),
+                                         deep=bool(opts.get("deep")), size=tuple(opts["size"]) if opts.get("size") else None),
                    out, int(opts.get("tries") or 2) if opts.get("route", True) else 1)
     if rep.get("status") == "invalid":
         return {**rep, **({"architect": architect} if architect else {})}

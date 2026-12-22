@@ -240,17 +240,19 @@ def test_library_page_is_public(tmp_path):
 def test_best_of_keeps_the_cleaner_run(tmp_path):
     """Two tries: the second run's board replaces the first only when it leaves fewer opens; paths follow."""
     from hardforge.service.app import _best_of
-    results = iter([3, 1])
+    results, ks = iter([3, 1]), []
 
-    def run(o):
+    def run(o, k):
+        ks.append(k)
         o.mkdir(parents=True)
         (o / "b.kicad_pcb").write_text(str(o))
         return {"routing": {"unconnected": next(results), "errors": 0, "pcb": str(o / "b.kicad_pcb")}}
     out = tmp_path / "job"
     rep = _best_of(run, out, 2)
     assert rep["routing"]["unconnected"] == 1 and rep["routing"]["pcb"] == str(out / "b.kicad_pcb")
+    assert ks == [0, 1]                                          # the second try places the board differently
     assert (out / "b.kicad_pcb").read_text().endswith("job_try2") and sorted(p.name for p in tmp_path.iterdir()) == ["job"]
-    clean = _best_of(lambda o: (o.mkdir(), {"routing": {"unconnected": 0, "errors": 0}})[1], tmp_path / "j2", 2)
+    clean = _best_of(lambda o, k: (o.mkdir(), {"routing": {"unconnected": 0, "errors": 0}})[1], tmp_path / "j2", 2)
     assert "tries" not in clean                                  # a clean first board is not routed again
 
 
