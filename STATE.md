@@ -27,4 +27,4 @@
 - Karar (3 Ara): ≤10 µm aralık hatası iz inceltmeyle giderilir; açık kalan kart 2. kez rota edilir (varsayılan, ek süre yalnız o kartta).
 - Karar (1–2 Ara): Studio modeli Haiku 5.5 (yedek GLM 5.3 Flash); kalan açıkları kullanıcı KiCad'de bitirir.
 - Kullanıcıdan: GitHub billing (CI), LCSC numaraları, barındırma/fiyat, videoları yayımlama.
-- Silinebilir uzak wip/*: alt-placement-try, edge-mate, escape, finish, four-layer-hint, mcu-orient, placement-fill dışındakiler (13; main'e girmiş).
+- Silinebilir uzak wip/*: edge-mate, escape, finish, four-layer-hint, mcu-orient, placement-fill dışındakiler (14; 13'ü main'e girmiş, alt-placement-try alınmadı).
