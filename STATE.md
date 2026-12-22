@@ -14,9 +14,9 @@
   (SW/çift ölçüleri), SWIG GetItem→ResolveItem (bitirme adımı sessizce çalışmıyordu). Bench yeniden alındı.
 
 ## Sıradaki adım (aday)
-1. rp2040_logger açıkları (5–10) yerleşimden, KiCad 10'dan değil: kötü yerleşim KiCad 9'da da 8 açık. 2. denemede yeni yerleşim
-   (tohum 9–16, `wip/alt-placement-try`): rp2040 3,1; ama gateway 4,4 (temel 2.5, eşik aşıldı) → main'e alınmadı.
-   Aday: yeni yerleşimi yalnız 1. deneme çok açık bırakınca (≥5) kullan; ölçülmedi.
+1. rp2040_logger: tek koşu 1–7 açık (6 koşu ort. 4.0), 2 denemenin iyisi ort. 2.7; kaynak KiCad 10 değil. İlk yerleşim hep aynı, sonucu
+   rota sonrası onarım turunun (yeniden yerleştirme) tutup tutmadığı belirliyor: tutmazsa 6–7, tutarsa 1–5 açık.
+   2. denemede yeni tohum ölçüldü (koşulsuz ve ≥5 açık kuralı): kabul ölçütünü geçmedi, main'e alınmadı. Yeni aday yok.
 2. Kullanıcı kararı bekleyenler: barındırma (imaj KiCad 10 ile yeniden), LCSC verisi, CI. SWIG→IPC KiCad 11'i bekler.
 
 ## Ölçüm

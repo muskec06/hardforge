@@ -613,10 +613,13 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Sohbet kotasızdı (free hesapla 30/30 istek modele gitti): `accounts.reserve_chat`, `chats` tablosu, PLANS `chats_per_month`;
   başarısız koşu da sayılır. Kota denetimi + kayıt aynı kilitte. E-posta doğrulaması yok → çok hesap: OpenRouter harcama sınırı önerildi.
 - Docker'da vekil 127.0.0.1 değil → uvicorn X-Forwarded-Proto'yu yok sayıyordu; imajda FORWARDED_ALLOW_IPS=* (gerçek sunucuyla denendi, imaj derlenmedi).
-- rp2040 kök neden: yerleşim. "k10 rp2040" notundaki DSN/USB-C pedi şüphesi ve "9'da üretilmiş kicad_pcb yok" bilgisi yanlış. Aynı
-  yerleşim (9115b6) KiCad 9'da 8, KiCad 10'da 6,10,7,5 açık; başka yerleşimler 9'da 2–3, 10'da 2,2,5,6,5. Servisin 2. denemesi aynı
-  yerleşimi yeniden rota ediyor, bu yüzden kurtaramıyor.
+- rp2040: KiCad 10 suçlu değil ("k10 rp2040" notundaki DSN/USB-C pedi şüphesi düştü; aynı kart KiCad 9'da da 8 açık vermişti).
+  İlk yerleşim deterministik (rotasız 2 koşu bayt bayt aynı, tohum 5), ama flow.run rota sonrası onarım turunda sorunlu parçaları
+  şişirip kartı yeniden yerleştirir; bu rotaya bağlı olduğundan son yerleşim koşudan koşuya değişir. Onarım tutmayınca (ilk
+  yerleşim kalır) 6,7 açık; tutunca 5,1,2,3. Yani servisin 2. denemesi zaten başka bir yerleşimle bitebiliyor.
 - Denendi, alınmadı (wip/alt-placement-try, `flow.run(seed_base=)`, 2. deneme tohum 9–16), 2'şer koşu, açık (DRC 0):
   rp2040 3,1 (önce 5–10) · gateway 4,4 (temel 2.5; eşik +0.75 aşıldı) · datalogger 2,2 (1.5) · bm1 0,0 (0.5).
-  Yeni tohumlar genel olarak daha iyi değil, yalnız kötü yerleşimden kaçırıyor. Aday: 1. deneme ≥5 açıksa yeni yerleşim, yoksa
-  aynı yerleşimi yeniden rota; eşik bu veriye bakılarak seçildi, servis akışıyla (2 deneme, en iyisi) ayrıca ölçülmeli.
+  Yeni tohumlar genel olarak daha iyi değil.
+- Denendi, alınmadı (aynı wip, dar kural: 1. deneme ≥5 açıksa yeni tohum, yoksa aynısı), rp2040 3 tur, [1. deneme, aynı tohum, yeni
+  tohum]: 6,5,2 · 7,1,3 · 2,3,4 (DRC 0). 2 denemenin iyisi: bugünkü 5,1,2 (2.67), dar kural 2,3,2 (2.33). Fark 0.33 < önceden
+  konan 0.75; 3 tur küçük fark için yetersiz, zararlı olduğu da görülmedi. wip/alt-placement-try silinebilir.
