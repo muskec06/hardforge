@@ -2,8 +2,7 @@
 ## Son yapılanlar (ayrıntı HANDOFF.md "3 Ara (devam)", "22 Ara")
 - 22 Ara gözden geçirme: Mimar sohbetine aylık kota (20/300/3000), vekil arkasında Secure çerez, bozuk istek 400. Yavaş testler yeşil.
 - Tanıtım v4–v6 (docs/media/promo), LCSC listesi (library/lcsc.csv, 106 boş satır), docs/KURULUM.md.
-- Rakip raporu (docs/reports/2026-12-03-rakip-degerlendirme.md) önerileri 1–6 bitti:
-  MCP'de Mimar araçları (Claude Code'dan tasarım) · /library açık blok kataloğu · açık kalan kartta 2. rota ·
+- Rakip raporu (docs/reports/2026-12-03-rakip-degerlendirme.md) önerileri 1–6 bitti: MCP'de Mimar araçları (Claude Code'dan tasarım) · /library açık blok kataloğu · açık kalan kartta 2. rota ·
   salt okunur paylaşım bağlantısı /s/<token> · mevcut KiCad şeması denetimi (`hardforge check x.kicad_sch`, MCP hf_review_schematic) ·
   galeriye 3 örnek.
 - 2. ölçüm (reports/2026-12-03-temiz-rota-orani-2.md): 9 kart, temiz koşu 10/18, ort. açık 0.78 → tries=2 varsayılan.
@@ -15,9 +14,9 @@
   (SW/çift ölçüleri), SWIG GetItem→ResolveItem (bitirme adımı sessizce çalışmıyordu). Bench yeniden alındı.
 
 ## Sıradaki adım (aday)
-1. rp2040_logger KiCad 10'da kötüleşti: 8 koşu açık 2–10 (ort. 5.8; KiCad 9'da 2,2,2,2,2,8). Diğer 6 örnek 0 açık.
-   Yerleşim seçimi değişti (10 kütüphanesi: USB-C pedleri roundrect vb. → seed 5, 9'da da 8 açık); --seeds 4 (seed 3) de 6/5.
-   Freerouting ilk geçişi kötü (rest 5–8, 9'da 0–3) → DSN farkı mı yerleşim mi, ayrıştırılmalı (HANDOFF "k10 rp2040").
+1. rp2040_logger açıkları (5–10) yerleşimden, KiCad 10'dan değil: kötü yerleşim KiCad 9'da da 8 açık. 2. denemede yeni yerleşim
+   (tohum 9–16, `wip/alt-placement-try`): rp2040 3,1; ama gateway 4,4 (temel 2.5, eşik aşıldı) → main'e alınmadı.
+   Aday: yeni yerleşimi yalnız 1. deneme çok açık bırakınca (≥5) kullan; ölçülmedi.
 2. Kullanıcı kararı bekleyenler: barındırma (imaj KiCad 10 ile yeniden), LCSC verisi, CI. SWIG→IPC KiCad 11'i bekler.
 
 ## Ölçüm
@@ -28,4 +27,4 @@
 - Karar (3 Ara): ≤10 µm aralık hatası iz inceltmeyle giderilir; açık kalan kart 2. kez rota edilir (varsayılan, ek süre yalnız o kartta).
 - Karar (1–2 Ara): Studio modeli Haiku 5.5 (yedek GLM 5.3 Flash); kalan açıkları kullanıcı KiCad'de bitirir.
 - Kullanıcıdan: GitHub billing (CI), LCSC numaraları, barındırma/fiyat, videoları yayımlama.
-- Silinebilir uzak wip/*: edge-mate, escape, finish, four-layer-hint, mcu-orient, placement-fill dışındakiler (13; main'e girmiş).
+- Silinebilir uzak wip/*: alt-placement-try, edge-mate, escape, finish, four-layer-hint, mcu-orient, placement-fill dışındakiler (13; main'e girmiş).
