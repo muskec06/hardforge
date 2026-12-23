@@ -637,3 +637,5 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - STM32G431KBTx parçasının MPN'i K8T6 oldu (64 KB flash, aynı sembol/pin/footprint, C730098, stok 227): kullanıcı onayı. LCSC 106/106.
 - Örneklerde geçmeyen 30 parça da EasyEDA ile karşılaştırıldı: pin/ped hatası yok. 53 yeni LCSC satırı (46 dolu). MAX3232ECSE+ → MAX3232EIDR (TI, aynı pinler).
   32.768 kHz için 9 pF kristal (12 pF kondansatörlere uyar), 25 MHz için 12 pF (18 pF kondansatör). `test_every_block_has_its_lcsc_numbers` yeni bloğu satırsız geçirmez.
+- BM1 testi CI'da bir kez 2 açıkla düştü (devre ve rota kodu yeşil sürümle aynı; 4 yerel koşu 0,0,0,0): test artık sınırı aşan koşuyu bir kez yineler, sınır 1.
+  examples/thermostat/hardware/thermostat.net elle tutulan bir dosya: röle pinleri orada da düzeltildi.
