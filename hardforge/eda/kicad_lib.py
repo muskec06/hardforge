@@ -312,9 +312,13 @@ def validate_part(part, sym_root: Optional[Path] = None,
             if mine in names:
                 pass
             elif names == {""}:
-                # official pin is unnamed: catalog name is a functional alias (e.g. relay A1/COM)
-                out.append(Finding("info", "PIN_ALIAS",
-                                   f"{key}: pin {p.number} unnamed in the official symbol; alias '{p.name}'", [key]))
+                # official pin is unnamed: the catalog name is a functional alias that nothing here can check.
+                # On a part with more than two pins a wrong one is a dead board (the relay's coil once sat on
+                # its contacts), so the entry must say where its names come from.
+                checked = getattr(part, "pins_source", "") or len(part.pins) <= 2 or mine in ("", _norm_name(p.number))
+                out.append(Finding("info" if checked else "error", "PIN_ALIAS" if checked else "PIN_UNVERIFIED",
+                                   f"{key}: pin {p.number} unnamed in the official symbol; alias '{p.name}'", [key],
+                                   suggestion="" if checked else "check the datasheet's pin drawing, then add pins_source"))
             elif idx.isdigit() and base in names and sum(
                     _norm_name(g.name) == base for g in sym.pins) > 1:
                 pass        # 'VDD_2' disambiguates a repeated official name 'VDD'

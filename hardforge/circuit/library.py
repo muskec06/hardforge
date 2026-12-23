@@ -31,6 +31,7 @@ class PartDef(BaseModel):
     height_mm: Optional[float] = None  # seated height; else the package maximum (place/height.py)
     lcsc: str = ""                    # JLCPCB/LCSC part number (C…) for fixed parts; passives via the design's map
     description: str = ""
+    pins_source: str = ""             # where the pin names come from when the official symbol leaves them unnamed
     pins: list[PinDef]
 
     @field_validator("pins", mode="before")

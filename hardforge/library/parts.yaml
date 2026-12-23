@@ -93,7 +93,8 @@ SRD-05VDC-SL-C:
   prefix: K
   mpn: SRD-05VDC-SL-C
   description: "5 V coil, 10 A SPDT relay"
-  pins: ["1 A1 passive", "2 A2 passive", "3 COM passive", "4 NO passive", "5 NC passive"]
+  pins_source: "Songle SRD datasheet wiring diagram; KiCad SANYOU_SRD_Form_C graphic (its pins have no names)"
+  pins: ["1 COM passive", "2 A1 passive", "3 NO passive", "4 NC passive", "5 A2 passive"]
 
 1N4148W:
   symbol: Diode:1N4148W
@@ -444,9 +445,9 @@ NTMFS016N06:
 
 PC817:
   symbol: Isolator:PC817
-  footprint: Package_DIP:SMDIP-4_W7.62mm
+  footprint: Package_DIP:SMDIP-4_W9.53mm      # gull-wing leads, 10.2 mm tip to tip (W7.62 is the through-hole row spacing)
   prefix: U
-  mpn: PC817X2NSZ9F
+  mpn: PC817X2CSP9F          # surface mount; …NSZ… is the through-hole DIP-4
   description: "Optocoupler, 5 kV isolation, CTR ≥ 50 %"
   pins: ["1 ~ passive", "2 ~ passive", "3 ~ passive", "4 ~ passive"]
 
@@ -668,6 +669,7 @@ HR911105A:
   mpn: HR911105A
   description: "RJ45 MagJack, integrated 10/100 magnetics + Bob Smith termination, green/yellow LEDs, THT"
   height_mm: 13.5         # datasheet: 21.3 × 15.9 × ~13.4 mm body (no KiCad 3D model: placeholder box)
+  pins_source: "KiCad RJ45_Hanrun_HR911105A graphic: LED anodes 9 and 12, cathodes 10 and 11; 8 = CHS GND"
   pins: ["1 TD+ passive", "2 TD- passive", "3 RD+ passive", "4 TCT passive", "5 RCT passive", "6 RD- passive", "7 NC no_connect", "8 CHASSIS power_in", "9 LEDG_A passive", "10 LEDG_K passive", "11 LEDY_K passive", "12 LEDY_A passive", "SH SHIELD passive"]
 
 MAX31865xAP:

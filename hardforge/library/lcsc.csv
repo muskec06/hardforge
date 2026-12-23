@@ -1,107 +1,107 @@
 Comment,Footprint,LCSC Part #,Adet (8 örnek),Örnekler
-47uF/50V,CP_Elec_8x10,,1,motor_driver
-100nF,C_0402_1005Metric,,15,plc_node rp2040_logger
-10pF,C_0402_1005Metric,,2,plc_node
-15pF,C_0402_1005Metric,,2,rp2040_logger
-1uF,C_0402_1005Metric,,3,plc_node rp2040_logger
-100nF,C_0603_1608Metric,,27,esp32c3_tracker imu_powerpath motor_driver plc_node rp2040_logger thermostat truck_can_node
-100nF/100V,C_0603_1608Metric,,1,motor_driver
-100nF/50V,C_0603_1608Metric,,3,motor_driver plc_node
-1uF,C_0603_1608Metric,,12,esp32c3_tracker imu_powerpath motor_driver plc_node rp2040_logger truck_can_node
-1uF/100V,C_0603_1608Metric,,1,motor_driver
-2.2nF/50V,C_0603_1608Metric,,1,truck_can_node
-22nF,C_0603_1608Metric,,1,plc_node
-3.3nF,C_0603_1608Metric,,1,truck_can_node
-4.7nF,C_0603_1608Metric,,1,plc_node
-56pF,C_0603_1608Metric,,1,truck_can_node
-10uF,C_0805_2012Metric,,9,esp32c3_tracker imu_powerpath motor_driver rp2040_logger thermostat truck_can_node
-10uF/10V,C_0805_2012Metric,,3,imu_powerpath
-22uF/10V,C_0805_2012Metric,,1,imu_powerpath
-4.7uF,C_0805_2012Metric,,7,esp32c3_tracker imu_powerpath plc_node thermostat
-10uF/50V,C_1206_3216Metric,,6,motor_driver plc_node
-1uF/100V,C_1206_3216Metric,,2,plc_node
-2.2uF/100V,C_1206_3216Metric,,2,truck_can_node
-22uF,C_1206_3216Metric,,4,motor_driver plc_node
-22uF/10V,C_1206_3216Metric,,2,truck_can_node
-12MHz,Crystal_SMD_3225-4Pin_3.2x2.5mm,,1,rp2040_logger
-8MHz,Crystal_SMD_3225-4Pin_3.2x2.5mm,,1,plc_node
-SMAJ24A,D_SMA,,1,motor_driver
-SMAJ33CA,D_SMA,,2,motor_driver plc_node
-SMAJ58A,D_SMA,,1,truck_can_node
-SS110,D_SMA,,4,plc_node truck_can_node
-1N4148W,D_SOD-123,,3,plc_node thermostat
-3.5A,Fuse_1206_3216Metric,,1,motor_driver
-500mA,Fuse_1206_3216Metric,,1,truck_can_node
-LED,LED_0603_1608Metric,,7,esp32c3_tracker imu_powerpath plc_node rp2040_logger thermostat
-22uH,L_Bourns_SRN6045TA,,3,motor_driver plc_node truck_can_node
-2.2uH,L_Coilcraft_XAL4030-XXX,,1,imu_powerpath
-10k,R_0402_1005Metric,,2,plc_node rp2040_logger
-1k,R_0402_1005Metric,,2,rp2040_logger
-27,R_0402_1005Metric,,2,rp2040_logger
-0,R_0603_1608Metric,,2,esp32c3_tracker imu_powerpath
-10,R_0603_1608Metric,,2,motor_driver
-100,R_0603_1608Metric,,3,imu_powerpath plc_node
-100k,R_0603_1608Metric,,7,imu_powerpath motor_driver plc_node
-10k,R_0603_1608Metric,,17,esp32c3_tracker imu_powerpath motor_driver plc_node thermostat truck_can_node
-11.8k,R_0603_1608Metric,,1,plc_node
-120,R_0603_1608Metric,,2,plc_node truck_can_node
-143k,R_0603_1608Metric,,1,truck_can_node
-1k,R_0603_1608Metric,,6,esp32c3_tracker plc_node rp2040_logger thermostat
-20.5k,R_0603_1608Metric,,1,plc_node
-261k,R_0603_1608Metric,,1,truck_can_node
-27.4k,R_0603_1608Metric,,1,truck_can_node
-30.1k,R_0603_1608Metric,,1,plc_node
-300k,R_0603_1608Metric,,1,imu_powerpath
-33.2k,R_0603_1608Metric,,1,plc_node
-33k,R_0603_1608Metric,,1,motor_driver
-4.7k,R_0603_1608Metric,,10,esp32c3_tracker imu_powerpath motor_driver rp2040_logger thermostat
-43.2k,R_0603_1608Metric,,2,motor_driver plc_node
-453k,R_0603_1608Metric,,1,truck_can_node
-470,R_0603_1608Metric,,2,esp32c3_tracker imu_powerpath
-5.1k,R_0603_1608Metric,,8,esp32c3_tracker imu_powerpath rp2040_logger
-60.4,R_0603_1608Metric,,2,plc_node
-2.2k,R_1206_3216Metric,,4,plc_node
-715k,R_1206_3216Metric,,1,plc_node
-51m,R_2512_6332Metric,,1,motor_driver
-BME280,Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering,,1,rp2040_logger
-ESP32-C3-WROOM-02-N4,ESP32-C3-WROOM-02,,4,esp32c3_tracker imu_powerpath motor_driver truck_can_node
-LM5164DDAR,HSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.1mm,,1,truck_can_node
-TPS26600PWPR,HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.66x2.46mm_ThermalVias,,1,plc_node
-S2B-PH-K-S,JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal,,1,imu_powerpath
-B2B-XH-A(LF)(SN),JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,,3,esp32c3_tracker motor_driver thermostat
-LSM6DSOTR,LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y,,1,imu_powerpath
-LIS3DHTR,LGA-16_3x3mm_P0.5mm_LayoutBorder3x5y,,1,esp32c3_tracker
+47uF/50V,CP_Elec_8x10,C2757986,1,motor_driver
+100nF,C_0402_1005Metric,C307331,15,plc_node rp2040_logger
+10pF,C_0402_1005Metric,C32949,2,plc_node
+15pF,C_0402_1005Metric,C1548,2,rp2040_logger
+1uF,C_0402_1005Metric,C52923,3,plc_node rp2040_logger
+100nF,C_0603_1608Metric,C14663,27,esp32c3_tracker imu_powerpath motor_driver plc_node rp2040_logger thermostat truck_can_node
+100nF/100V,C_0603_1608Metric,C15725,1,motor_driver
+100nF/50V,C_0603_1608Metric,C14663,3,motor_driver plc_node
+1uF,C_0603_1608Metric,C15849,12,esp32c3_tracker imu_powerpath motor_driver plc_node rp2040_logger truck_can_node
+1uF/100V,C_0603_1608Metric,C23829972,1,motor_driver
+2.2nF/50V,C_0603_1608Metric,C1604,1,truck_can_node
+22nF,C_0603_1608Metric,C21122,1,plc_node
+3.3nF,C_0603_1608Metric,C1613,1,truck_can_node
+4.7nF,C_0603_1608Metric,C53987,1,plc_node
+56pF,C_0603_1608Metric,C39148,1,truck_can_node
+10uF,C_0805_2012Metric,C15850,9,esp32c3_tracker imu_powerpath motor_driver rp2040_logger thermostat truck_can_node
+10uF/10V,C_0805_2012Metric,C15850,3,imu_powerpath
+22uF/10V,C_0805_2012Metric,C45783,1,imu_powerpath
+4.7uF,C_0805_2012Metric,C1779,7,esp32c3_tracker imu_powerpath plc_node thermostat
+10uF/50V,C_1206_3216Metric,C13585,6,motor_driver plc_node
+1uF/100V,C_1206_3216Metric,C13832,2,plc_node
+2.2uF/100V,C_1206_3216Metric,C577211,2,truck_can_node
+22uF,C_1206_3216Metric,C12891,4,motor_driver plc_node
+22uF/10V,C_1206_3216Metric,C12891,2,truck_can_node
+12MHz,Crystal_SMD_3225-4Pin_3.2x2.5mm,C20625731,1,rp2040_logger
+8MHz,Crystal_SMD_3225-4Pin_3.2x2.5mm,C400090,1,plc_node
+SMAJ24A,D_SMA,C19077541,1,motor_driver
+SMAJ33CA,D_SMA,C19077549,2,motor_driver plc_node
+SMAJ58A,D_SMA,C19077554,1,truck_can_node
+SS110,D_SMA,C18199178,4,plc_node truck_can_node
+1N4148W,D_SOD-123,C81598,3,plc_node thermostat
+3.5A,Fuse_1206_3216Metric,C136348,1,motor_driver
+500mA,Fuse_1206_3216Metric,C151133,1,truck_can_node
+LED,LED_0603_1608Metric,C2286,7,esp32c3_tracker imu_powerpath plc_node rp2040_logger thermostat
+22uH,L_Bourns_SRN6045TA,C2044314,3,motor_driver plc_node truck_can_node
+2.2uH,L_Coilcraft_XAL4030-XXX,C6616463,1,imu_powerpath
+10k,R_0402_1005Metric,C25744,2,plc_node rp2040_logger
+1k,R_0402_1005Metric,C11702,2,rp2040_logger
+27,R_0402_1005Metric,C25100,2,rp2040_logger
+0,R_0603_1608Metric,C21189,2,esp32c3_tracker imu_powerpath
+10,R_0603_1608Metric,C22859,2,motor_driver
+100,R_0603_1608Metric,C22775,3,imu_powerpath plc_node
+100k,R_0603_1608Metric,C25803,7,imu_powerpath motor_driver plc_node
+10k,R_0603_1608Metric,C25804,17,esp32c3_tracker imu_powerpath motor_driver plc_node thermostat truck_can_node
+11.8k,R_0603_1608Metric,C22861,1,plc_node
+120,R_0603_1608Metric,C22787,2,plc_node truck_can_node
+143k,R_0603_1608Metric,C2933146,1,truck_can_node
+1k,R_0603_1608Metric,C21190,6,esp32c3_tracker plc_node rp2040_logger thermostat
+20.5k,R_0603_1608Metric,C2930074,1,plc_node
+261k,R_0603_1608Metric,C2930083,1,truck_can_node
+27.4k,R_0603_1608Metric,C2933186,1,truck_can_node
+30.1k,R_0603_1608Metric,C137745,1,plc_node
+300k,R_0603_1608Metric,C23024,1,imu_powerpath
+33.2k,R_0603_1608Metric,C2933200,1,plc_node
+33k,R_0603_1608Metric,C4216,1,motor_driver
+4.7k,R_0603_1608Metric,C23162,10,esp32c3_tracker imu_powerpath motor_driver rp2040_logger thermostat
+43.2k,R_0603_1608Metric,C23053,2,motor_driver plc_node
+453k,R_0603_1608Metric,C3013202,1,truck_can_node
+470,R_0603_1608Metric,C23179,2,esp32c3_tracker imu_powerpath
+5.1k,R_0603_1608Metric,C23186,8,esp32c3_tracker imu_powerpath rp2040_logger
+60.4,R_0603_1608Metric,C23090,2,plc_node
+2.2k,R_1206_3216Metric,C2930413,4,plc_node
+715k,R_1206_3216Metric,C5713330,1,plc_node
+51m,R_2512_6332Metric,C421542,1,motor_driver
+BME280,Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering,C92489,1,rp2040_logger
+ESP32-C3-WROOM-02-N4,ESP32-C3-WROOM-02,C2934560,4,esp32c3_tracker imu_powerpath motor_driver truck_can_node
+LM5164DDAR,HSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.1mm,C477928,1,truck_can_node
+TPS26600PWPR,HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.66x2.46mm_ThermalVias,C544399,1,plc_node
+S2B-PH-K-S,JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal,C173752,1,imu_powerpath
+B2B-XH-A(LF)(SN),JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,C158012,3,esp32c3_tracker motor_driver thermostat
+LSM6DSOTR,LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y,C2655100,1,imu_powerpath
+LIS3DHTR,LGA-16_3x3mm_P0.5mm_LayoutBorder3x5y,C15134,1,esp32c3_tracker
 STM32G431KBT6,LQFP-32_7x7mm_P0.8mm,,1,plc_node
-STM32F103C8T6,LQFP-48_7x7mm_P0.5mm,,1,thermostat
-NTMFS016N06CT1G,ONSemi_SO-8FL_488AA,,1,motor_driver
-Conn_01x04,PinHeader_1x04_P2.54mm_Vertical,,1,truck_can_node
-Conn_01x06,PinHeader_1x06_P2.54mm_Vertical,,3,plc_node rp2040_logger thermostat
-RP2040,QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm,,1,rp2040_logger
-SRD-05VDC-SL-C,Relay_SPDT_SANYOU_SRD_Series_Form_C,,1,thermostat
-PC817X2NSZ9F,SMDIP-4_W7.62mm,,2,plc_node
-24LC02BT-I/SN,SOIC-8_3.9x4.9mm_P1.27mm,,1,rp2040_logger
-INA219AIDR,SOIC-8_3.9x4.9mm_P1.27mm,,1,motor_driver
-SN65HVD230DR,SOIC-8_3.9x4.9mm_P1.27mm,,1,truck_can_node
-TCAN332DR,SOIC-8_3.9x4.9mm_P1.27mm,,1,plc_node
-THVD1450DR,SOIC-8_3.9x4.9mm_P1.27mm,,1,plc_node
-W25Q128JVSIQ,SOIC-8_5.3x5.3mm_P1.27mm,,1,rp2040_logger
-AMS1117-3.3,SOT-223-3_TabPin2,,1,thermostat
-AO3400A,SOT-23,,2,plc_node
-MMBT3904LT1G,SOT-23,,1,thermostat
-NUP2105LT1G,SOT-23,,2,plc_node truck_can_node
-SM712.TCT,SOT-23,,1,plc_node
-AP2112K-3.3TRG1,SOT-23-5,,2,esp32c3_tracker rp2040_logger
-MCP73831T-2ACI/OT,SOT-23-5,,2,esp32c3_tracker imu_powerpath
-LM74700QDBVRQ1,SOT-23-6,,1,motor_driver
-USBLC6-2SC6,SOT-23-6,,3,esp32c3_tracker imu_powerpath rp2040_logger
-TMP102AIDRLR,SOT-563,,1,thermostat
-TPS2116DRLR,SOT-583-8,,1,imu_powerpath
-TL3342F160QG,SW_SPST_TL3342,,10,esp32c3_tracker imu_powerpath motor_driver rp2040_logger truck_can_node
-SHT31-DIS-B2.5KS,Sensirion_DFN-8-1EP_2.5x2.5mm_P0.5mm_EP1.1x1.7mm,,1,esp32c3_tracker
-"MKDS 1,5/ 3-5,08","TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal",,1,thermostat
-"PT 1,5/ 3-3,5-H","TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",,6,motor_driver plc_node
-"PT 1,5/ 5-3,5-H","TerminalBlock_Phoenix_PT-1,5-5-3.5-H_1x05_P3.50mm_Horizontal",,1,truck_can_node
-TPS63001DRCR,Texas_DRC0010J,,1,imu_powerpath
-DRV8871DDAR,Texas_HTSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias,,1,motor_driver
-LMR36510ADDAR,Texas_HTSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias,,2,motor_driver plc_node
-TYPE-C-31-M-12,USB_C_Receptacle_HRO_TYPE-C-31-M-12,,3,esp32c3_tracker imu_powerpath rp2040_logger
+STM32F103C8T6,LQFP-48_7x7mm_P0.5mm,C8734,1,thermostat
+NTMFS016N06CT1G,ONSemi_SO-8FL_488AA,C900260,1,motor_driver
+Conn_01x04,PinHeader_1x04_P2.54mm_Vertical,C2691448,1,truck_can_node
+Conn_01x06,PinHeader_1x06_P2.54mm_Vertical,C492405,3,plc_node rp2040_logger thermostat
+RP2040,QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm,C2040,1,rp2040_logger
+SRD-05VDC-SL-C,Relay_SPDT_SANYOU_SRD_Series_Form_C,C35449,1,thermostat
+PC817X2CSP9F,SMDIP-4_W9.53mm,C66405,2,plc_node
+24LC02BT-I/SN,SOIC-8_3.9x4.9mm_P1.27mm,C5453,1,rp2040_logger
+INA219AIDR,SOIC-8_3.9x4.9mm_P1.27mm,C138706,1,motor_driver
+SN65HVD230DR,SOIC-8_3.9x4.9mm_P1.27mm,C12084,1,truck_can_node
+TCAN332DR,SOIC-8_3.9x4.9mm_P1.27mm,C73651,1,plc_node
+THVD1450DR,SOIC-8_3.9x4.9mm_P1.27mm,C2671361,1,plc_node
+W25Q128JVSIQ,SOIC-8_5.3x5.3mm_P1.27mm,C97521,1,rp2040_logger
+AMS1117-3.3,SOT-223-3_TabPin2,C6186,1,thermostat
+AO3400A,SOT-23,C20917,2,plc_node
+MMBT3904LT1G,SOT-23,C81464,1,thermostat
+NUP2105LT1G,SOT-23,C14486,2,plc_node truck_can_node
+SM712.TCT,SOT-23,C12067,1,plc_node
+AP2112K-3.3TRG1,SOT-23-5,C23380830,2,esp32c3_tracker rp2040_logger
+MCP73831T-2ACI/OT,SOT-23-5,C424093,2,esp32c3_tracker imu_powerpath
+LM74700QDBVRQ1,SOT-23-6,C2941042,1,motor_driver
+USBLC6-2SC6,SOT-23-6,C7519,3,esp32c3_tracker imu_powerpath rp2040_logger
+TMP102AIDRLR,SOT-563,C99269,1,thermostat
+TPS2116DRLR,SOT-583-8,C3235557,1,imu_powerpath
+TL3342F160QG,SW_SPST_TL3342,C2886894,10,esp32c3_tracker imu_powerpath motor_driver rp2040_logger truck_can_node
+SHT31-DIS-B2.5KS,Sensirion_DFN-8-1EP_2.5x2.5mm_P0.5mm_EP1.1x1.7mm,C80862,1,esp32c3_tracker
+"MKDS 1,5/ 3-5,08","TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal",C72334,1,thermostat
+"PT 1,5/ 3-3,5-H","TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",C466971,6,motor_driver plc_node
+"PT 1,5/ 5-3,5-H","TerminalBlock_Phoenix_PT-1,5-5-3.5-H_1x05_P3.50mm_Horizontal",C3646874,1,truck_can_node
+TPS63001DRCR,Texas_DRC0010J,C28060,1,imu_powerpath
+DRV8871DDAR,Texas_HTSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias,C75864,1,motor_driver
+LMR36510ADDAR,Texas_HTSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias,C1858393,2,motor_driver plc_node
+TYPE-C-31-M-12,USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,3,esp32c3_tracker imu_powerpath rp2040_logger

@@ -80,3 +80,12 @@ def test_arc_courtyard_counts():
     assert max(y for _, y in pts) == pytest.approx(1, abs=1e-6) and pts[0] == pytest.approx((-1, 0))
     bb = load_footprint("Battery:BatteryHolder_Keystone_3034_1x20mm").courtyard
     assert bb[1] < -10.4 and bb[3] > 10.4
+
+
+@needs_kicad
+def test_unnamed_official_pins_need_a_source():
+    """The relay's symbol has no pin names, so the catalog's went unchecked: the coil was on the contacts' pads."""
+    relay = default_library().parts["SRD-05VDC-SL-C"]
+    assert {p.name: p.number for p in relay.pins} == {"COM": "1", "A1": "2", "NO": "3", "NC": "4", "A2": "5"}
+    assert {f.code for f in validate_part(relay)} == {"PIN_ALIAS"}
+    assert "PIN_UNVERIFIED" in {f.code for f in validate_part(relay.model_copy(update={"pins_source": ""}))}

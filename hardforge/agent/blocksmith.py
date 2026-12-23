@@ -44,6 +44,8 @@ Values and keys use "{param}" templates.
 Catalog entries (parts YAML) map a key to: symbol ("Lib:Name" from the official KiCad 9 libraries),
 footprint ("Lib:Name"), prefix (U, R, C, D, Q, J, L, Y ...), mpn, description and pins
 ["<number> <name> <type>", ...]. Copy pin lines exactly from hf_symbol_pins; never type them yourself.
+Exception: a part with more than two pins that the symbol leaves unnamed ("~"). To name one, take the pin numbers
+from the datasheet's pin drawing and add pins_source: "<datasheet, figure>"; if you cannot see it, leave "~" and say so.
 Reuse generic catalog parts for passives (R, C, C_0805, C_1206, C_0402, R_0402, R_1206, LED, ...).
 
 Work like this:
