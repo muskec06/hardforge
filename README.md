@@ -1,8 +1,12 @@
 # HardForge
 
+> **Proprietary — not open source.** © 2026 muskec06, all rights reserved. The code may be visible here, but no license
+> to use, copy, modify, distribute or train models on it is granted. See [LICENSE](LICENSE).
+> *Bu depo açık kaynak değildir; yazılı izin olmadan kullanılamaz, kopyalanamaz, dağıtılamaz.*
+
 An AI system that turns a natural-language requirement into a **KiCad schematic**, a **placed and routed PCB** and
 **manufacturing files**. Principle: the AI produces intent (blocks, connections, constraints); deterministic engines
-produce the geometry; validators check every step. Proprietary (see [LICENSE](LICENSE)).
+produce the geometry; validators check every step.
 
 - Roadmap and product decisions: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Current state and session handoff: [STATE.md](STATE.md), [HANDOFF.md](HANDOFF.md)

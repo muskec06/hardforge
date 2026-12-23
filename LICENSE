@@ -1,17 +1,54 @@
-HardForge — Proprietary Software
+HardForge — Proprietary License (source visible, all rights reserved)
 
-Copyright (c) 2026 the HardForge authors. All rights reserved.
+Copyright (c) 2026 muskec06 (https://github.com/muskec06), "the Owner". All rights reserved.
 
-This software and its source code are confidential and proprietary. No license is granted to use,
-copy, modify, merge, publish, distribute, sublicense or sell copies of the software, in whole or in
-part, except under a separate written agreement with the copyright holders.
+1. No license
+   This repository contains proprietary software. "The Software" means everything in it: source code, block and
+   parts library, prompts, designs, documentation, reports, images and videos, in every version and branch.
+   The Software is not open source. Its being publicly visible at any time, on GitHub or elsewhere, is not a
+   license, not a dedication to the public domain and not a waiver of any right.
+
+2. What is allowed
+   You may view the Software on GitHub, and use GitHub's own functions on it, only as far as the GitHub Terms of
+   Service require the Owner to permit while the repository is public. Nothing else is granted, expressly, by
+   implication or by estoppel.
+
+3. What needs prior written permission from the Owner
+   - using, running, copying, modifying, translating or making derivative works of the Software;
+   - publishing, distributing, sublicensing, selling or renting it, or offering it to others as a service;
+   - using it, in whole or in part, to build or improve a competing product or service;
+   - using it to train, fine-tune or evaluate machine-learning models, or including it in a dataset;
+   - removing or changing this notice or any copyright notice.
+
+4. Changes of visibility
+   The Owner may make the repository private or remove it at any time. Copies made while it was public, forks
+   included, stay under these terms and give no further rights.
+
+5. Contributions
+   Contributions are accepted only under a prior written agreement with the Owner. Unsolicited ones may be ignored.
+
+6. Names
+   No right is granted to use the HardForge name or logo.
+
+7. No warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. TO THE EXTENT THE LAW ALLOWS, THE OWNER IS NOT
+   LIABLE FOR ANY CLAIM OR DAMAGE ARISING FROM IT, INCLUDING FROM HARDWARE BUILT WITH ITS OUTPUT.
+
+8. Law
+   The Software is protected by the Turkish Law on Intellectual and Artistic Works (No. 5846) and by international
+   copyright treaties. This license is governed by the laws of the Republic of Türkiye. Rights that the law grants
+   and that cannot be waived by contract are not affected.
+
+A separate written agreement signed by the Owner takes precedence over this file.
 
 Third-party components
 ----------------------
-HardForge runs the following programs as separate processes; they are not part of this software
-and keep their own licenses:
+These are not covered by the terms above and keep their own licenses.
+HardForge runs the following programs as separate processes:
   - KiCad (GPL-3.0-or-later) — https://www.kicad.org
   - Freerouting (GPL-3.0) — https://github.com/freerouting/freerouting
 KiCad symbol, footprint and 3D model libraries are CC-BY-SA 4.0 with an exception that leaves
 designs made with them free of that license.
+Browser libraries bundled in hardforge/service/static/vendor (MIT, BSD-2-Clause, Apache-2.0) are listed in
+hardforge/service/static/vendor/NOTICE.txt.
 Python dependencies are listed in pyproject.toml with their own licenses.
