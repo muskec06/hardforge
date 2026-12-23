@@ -626,3 +626,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - 23 Ara: hesap silip aynı e-postayla yeniden açmak Mimar kotasını sıfırlıyordu; çok hesapla da aşılıyordu. `accounts._count_model_run`:
   sunucu geneli 24 saatlik tavan (`model_runs`, kullanıcı kimliği tutmaz, hesap silinince kalır), sohbet + /api/jobs `request` sayılır,
   aşımda 503. Ücretsiz hesaplar tavanın yarısını kullanabilir. IP başına kayıt sınırı konmadı: FORWARDED_ALLOW_IPS=* ile istemci IP'si taklit edilebilir.
+- 23 Ara: depo CI için geçici public. Geçmiş tarandı: anahtar/sertifika/PDF yok. LICENSE yeniden yazıldı (görünürlük lisans değildir), PyPI yükleme engeli,
+  CI token salt okunur. LCSC adayları: jlcsearch.tscircuit.com `/api/search?q=&full=true` (JLCPCB stok verisi) + lcsc.com ürün sayfası başlığıyla doğrulama (98/99).
+  Bulunamayan: 3.5 A 1206 sigorta, XAL4030-222, STM32G431KBT6, MKDS 1,5/3-5,08. plc_node 8 MHz: 12 pF kristal için 10 pF → 15 pF kondansatör önerilir.
+- CI ilk kez çalıştı ve yeşil (62828d8): Docker imajı (test hedefi, WITH_3D=0) derlendi, hızlı testler ve servis duman testi geçti.

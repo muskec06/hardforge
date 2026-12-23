@@ -6,13 +6,13 @@ JLCPCB montajı (PCBA) her BOM satırı için LCSC numarası ister (C ile başla
 Liste: `hardforge/library/lcsc.csv` — galerideki 8 örnekte geçen 106 satır (64 pasif/diyot/kristal, 42 entegre/konnektör).
 Sütunlar: Comment (değer veya MPN), Footprint, **LCSC Part #** (boş), adet, hangi örnekler.
 
-Nasıl doldurulur:
-1. https://jlcpcb.com/parts (veya lcsc.com) aç, satırın Comment'ini ara (ör. `100nF 0402`, `AP2112K-3.3TRG1`).
-2. Paket Footprint ile aynı olmalı (C_0402_1005Metric = 0402; R_0603_1608Metric = 0603).
-3. Pasiflerde "Basic" parçayı seç (JLCPCB'de montaj ücreti yok; "Extended" parça başına ~3 $ kurulum ücreti).
-   Gerilim/tolerans Comment'tekinden düşük olmasın (100nF/50V → ≥50V).
-4. Numarayı "LCSC Part #" sütununa yaz. Bilmediğin satırı boş bırak (boş satır göz ardı edilir).
-5. Dosyayı bana gönder (sohbete yapıştır veya yükle); depoya ben işlerim.
+Nasıl doldurulur (kolaydan zora):
+1. **Hazır aday tablosu** (23 Ara, sohbette verildi: `HardForge-LCSC-adaylari.xlsx`): 90 satır hazır, 12 satır onay bekliyor, 4 satır
+   bulunamadı. Yalnız sarı ve kırmızı satırlara bakıp "Senin kararın" sütununu doldur; depoya ben işlerim.
+2. **Kendin ararken**: https://jlcpcb.com/parts → parça adını veya `100nF 0402 50V` yaz → satırdaki `C…` numarası LCSC numarasıdır.
+   Paket Footprint ile aynı olmalı (C_0402_1005Metric = 0402), gerilim/tolerans düşük olmamalı, stok yeterli olmalı.
+   Pasiflerde "Basic" seç: "Extended" parçada JLCPCB parça çeşidi başına ek kurulum ücreti alır.
+3. **Sipariş ekranında**: numarasız BOM da yüklenebilir; JLCPCB eşleşmeyen satırda "Search Parts" ile stoktan seçtirir.
 
 Doldurulunca her tasarımın BOM'u numarayı otomatik alır. Bir tasarıma özel numara için tasarımın yanına
 `<ad>.lcsc.csv` konur; o, ortak listeden önce gelir. Eksik kalan satırlar `<ad>-lcsc-todo.csv`'ye yazılır.
