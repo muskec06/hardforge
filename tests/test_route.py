@@ -56,7 +56,7 @@ def test_split_class_moves_nets_and_keeps_rules(tmp_path):
 @pytest.mark.slow
 @pytest.mark.skipif(not (freeroute.available() and kicad_cli.available() and footprint_dir()),
                     reason="Freerouting, java or KiCad not installed")
-def test_bm1_routes_without_open_connections(tmp_path):
+def test_bm1_routes_without_open_connections(tmp_path, monkeypatch):
     from hardforge.place import flow
     intent = [{"type": "apart", "parts": ["buck.U", "uart.U"], "dmin": 8},
               {"type": "region", "parts": ["led.D", "led.R"], "frac": [0.5, 0.5, 1, 1]},
@@ -81,7 +81,14 @@ def test_bm1_routes_without_open_connections(tmp_path):
         assert not fb["errors"], fb["errors"]
         assert fb["outline_mm"] == [50, 35] and fb["drill"]["hits"] == fb["drill"]["holes"] > 0
         assert len(fb["layers"]) == 9 and fb["placements"] >= 40 and fb["drc"]["errors"] == 0
-        assert {w["type"] for w in fb["warnings"]} >= {"LCSC_MISSING", "CPL_ROTATION_UNVERIFIED"}
+        types = {w["type"] for w in fb["warnings"]}
+        assert "CPL_ROTATION_UNVERIFIED" in types and "LCSC_MISSING" not in types    # library/lcsc.csv covers BM1
+        # without the library's map every BOM line lacks its number: a warning plus the list to fill in
+        from hardforge.fab import export as fx
+        monkeypatch.setattr(fx, "LIBRARY_LCSC", tmp_path / "none.csv")
+        bare = fx.export(tmp_path / "bm1_esp32s3_can.routed.kicad_pcb", tmp_path / "bare")
+        w = next(w for w in bare["warnings"] if w["type"] == "LCSC_MISSING")
+        assert w["lines"] == w["of"] > 0 and Path(w["todo"]).exists()
         for f in fb["files"].values():
             assert (tmp_path / "fab" / Path(f).name).stat().st_size > 0
     # M3.7 EMC checks ran on the routed board: return path of the USB pair, ESD distance at J2
