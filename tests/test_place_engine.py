@@ -173,7 +173,7 @@ def test_high_voltage_pads_keep_other_parts_out():
     fp = load_footprint(k.lib_id)
     assert len(k.halo) == 3 and k.rect == fp.courtyard and not k.keepouts   # contacts only; rect unchanged
     # a 0603 resistor 2.5 mm from a contact pad edge is outside the courtyard but inside the 3 mm halo
-    pad = next(p for p in fp.pads if p.number == "5")
+    pad = next(p for p in fp.pads if p.number == "1")         # COM, on the relay's left edge (2 and 5 are the coil)
     r = E.Geo("R", "r", "x", (-0.8, -0.4, 0.8, 0.4), [], [])
     p = E.Placer([k, r], [], (60, 60))
     s = [[20.0, 20.0 + pad.at[0] - pad.size[0] / 2 - 2.5 - 0.8], [20.0, 20.0 + pad.at[1]], [0, 0], ["", ""], [0, 0]]
