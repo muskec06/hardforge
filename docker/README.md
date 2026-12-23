@@ -21,7 +21,8 @@ docker run -d -p 8080:8080 -v hf-data:/data -e OPENROUTER_API_KEY=... --name har
 - Kapsayıcı kök olmayan `hf` kullanıcısıyla çalışır. Önüne HTTPS sonlandıran bir ters vekil (Caddy/nginx)
   koyun: oturum çerezi HTTPS'te `Secure` olur (imajda `FORWARDED_ALLOW_IPS=*`; vekil `X-Forwarded-Proto` göndermeli).
 - Aylık kota: iş 5/100/1000, Mimar mesajı 20/300/3000 (free/pro/team; `service/accounts.py` `PLANS`). Kayıtta e-posta
-  doğrulaması yok: çok hesap açılmasına karşı OpenRouter anahtarına harcama sınırı koyun.
+  doğrulaması yok; çok hesap açılmasına karşı sunucu geneli tavan var: `HF_ARCHITECT_DAILY` (varsayılan 24 saatte 500 Mimar
+  koşusu, yarısı ücretsiz hesaplara; 0 = Mimar kapalı). Yine de OpenRouter anahtarına harcama sınırı koyun.
 
 ## TLS araya giren vekil arkasında derleme
 

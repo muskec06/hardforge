@@ -623,3 +623,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - Denendi, alınmadı (aynı wip, dar kural: 1. deneme ≥5 açıksa yeni tohum, yoksa aynısı), rp2040 3 tur, [1. deneme, aynı tohum, yeni
   tohum]: 6,5,2 · 7,1,3 · 2,3,4 (DRC 0). 2 denemenin iyisi: bugünkü 5,1,2 (2.67), dar kural 2,3,2 (2.33). Fark 0.33 < önceden
   konan 0.75; 3 tur küçük fark için yetersiz, zararlı olduğu da görülmedi. wip/alt-placement-try silinebilir.
+- 23 Ara: hesap silip aynı e-postayla yeniden açmak Mimar kotasını sıfırlıyordu; çok hesapla da aşılıyordu. `accounts._count_model_run`:
+  sunucu geneli 24 saatlik tavan (`model_runs`, kullanıcı kimliği tutmaz, hesap silinince kalır), sohbet + /api/jobs `request` sayılır,
+  aşımda 503. Ücretsiz hesaplar tavanın yarısını kullanabilir. IP başına kayıt sınırı konmadı: FORWARDED_ALLOW_IPS=* ile istemci IP'si taklit edilebilir.

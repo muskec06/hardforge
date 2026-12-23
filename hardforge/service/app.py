@@ -40,7 +40,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from hardforge.service.accounts import Accounts, AuthError
+from hardforge.service.accounts import MODEL_DAILY, Accounts, AuthError
 
 MAX_DESIGN_BYTES = 200_000
 MAX_SCHEMATIC_BYTES = 8_000_000
@@ -228,7 +228,8 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
     can_architect = architect_client is not None or architect_available()
     accounts = None
     if auth:
-        accounts = Accounts(Path(root) / "accounts.sqlite")
+        accounts = Accounts(Path(root) / "accounts.sqlite",
+                            model_daily=int(os.environ.get("HF_ARCHITECT_DAILY") or MODEL_DAILY))
 
     def token_of(request: Request) -> Optional[str]:
         h = request.headers.get("authorization", "")
@@ -348,7 +349,7 @@ def create_app(root: Path, runner: Optional[Callable] = None, start_worker: bool
         jid = uuid.uuid4().hex[:16]
         if accounts is not None:
             try:
-                accounts.reserve_job(u, jid, name, bool(opts.get("route")))
+                accounts.reserve_job(u, jid, name, bool(opts.get("route")), model=bool(opts.get("request")))
             except AuthError as e:
                 return None, JSONResponse({"error": str(e)}, status_code=e.status)
         job = store.create(text, opts, jid=jid)

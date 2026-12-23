@@ -161,7 +161,11 @@ def test_restart_requeues_queued_and_fails_interrupted_jobs(tmp_path):
 
 
 def _signed_in(tmp_path, email="d@d.co"):
-    c = TestClient(create_app(tmp_path, runner=fake_runner, warm=False))
+    return _signed_in_to(create_app(tmp_path, runner=fake_runner, warm=False), email)
+
+
+def _signed_in_to(app, email):
+    c = TestClient(app)
     c.post("/api/register", json={"email": email, "password": "longenough"})
     c.post("/api/login", json={"email": email, "password": "longenough"})
     return c
@@ -341,6 +345,41 @@ def test_chat_quota_per_plan(tmp_path, monkeypatch):
     assert c.post(url + "?stream=1", json={"message": "hi"}).status_code == 429
     assert len(runs) == 2
     assert c.get("/api/me").json()["usage"]["chats_this_month"] == 2
+
+
+def test_server_wide_daily_architect_cap(tmp_path, monkeypatch):
+    """Fresh accounts start with a fresh quota; the server's own cap still bounds the model bill."""
+    import types
+    from hardforge.agent import architect
+    from hardforge.service.accounts import Accounts
+    runs = []
+
+    def fake(out, msg, **kw):
+        runs.append(msg)
+        return types.SimpleNamespace(status="failed", summary="", turns=1, checks=0, proposals=[], usage={}, error="x"), "m"
+    monkeypatch.setattr(architect, "run_service", fake)
+    monkeypatch.setenv("HF_ARCHITECT_DAILY", "4")
+    app = create_app(tmp_path, runner=fake_runner, architect_client=object(), warm=False)
+
+    def chat(c):
+        did = c.post("/api/designs", json={"name": "d"}).json()["id"]
+        return c.post(f"/api/designs/{did}/chat", json={"message": "hi"}).status_code
+    c = _signed_in_to(app, "a@a.co")
+    assert chat(c) == 422
+    assert c.request("DELETE", "/api/me", json={"password": "longenough"}).json() == {"ok": True}
+    c = _signed_in_to(app, "a@a.co")                             # reopened: own quota is new, the server's is not
+    assert c.get("/api/me").json()["usage"]["chats_this_month"] == 0
+    assert c.post("/api/jobs", json={"request": "a board", "route": False}).status_code == 201    # a paid run too
+    assert chat(c) == 503 and c.get("/api/me").json()["usage"]["chats_this_month"] == 0           # free half used up
+    assert c.post("/api/jobs", json={"request": "a board", "route": False}).status_code == 503
+    assert c.post("/api/jobs", json={"design_yaml": GOOD, "route": False}).status_code == 201     # no model: not capped
+    pro = _signed_in_to(app, "p@p.co")
+    acc = Accounts(tmp_path / "accounts.sqlite")
+    acc.set_plan(pro.get("/api/me").json()["user"]["id"], "pro")
+    assert [chat(pro) for _ in range(3)] == [422, 422, 503] and len(runs) == 3
+    acc.db.execute("UPDATE model_runs SET created = created - 86401")
+    acc.db.commit()
+    assert chat(c) == 422                                        # the window moves on
 
 
 def test_malformed_account_requests_are_400(tmp_path):

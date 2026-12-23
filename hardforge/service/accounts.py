@@ -22,6 +22,7 @@ PLANS = {
     "pro": {"jobs_per_month": 100, "chats_per_month": 300, "route": True},
     "team": {"jobs_per_month": 1000, "chats_per_month": 3000, "route": True},
 }
+MODEL_DAILY = 500        # AI Architect runs per 24 h on the whole server (HF_ARCHITECT_DAILY); 0 closes the Architect
 SESSION_DAYS = 30
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -36,6 +37,8 @@ CREATE TABLE IF NOT EXISTS jobs (
 CREATE INDEX IF NOT EXISTS jobs_user ON jobs(user_id, created);
 CREATE TABLE IF NOT EXISTS chats (user_id INTEGER NOT NULL REFERENCES users(id), created REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS chats_user ON chats(user_id, created);
+CREATE TABLE IF NOT EXISTS model_runs (free INTEGER NOT NULL, created REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS model_runs_created ON model_runs(created);
 CREATE TABLE IF NOT EXISTS login_failures (email TEXT NOT NULL, ts REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS login_failures_email ON login_failures(email, ts);
 """
@@ -59,7 +62,8 @@ def _month_start(now: float) -> float:
 
 
 class Accounts:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, model_daily: int = MODEL_DAILY):
+        self.model_daily = model_daily
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.lock = threading.Lock()
@@ -154,14 +158,29 @@ class Accounts:
         return {"plan": user["plan"], "jobs_this_month": n, "jobs_per_month": plan["jobs_per_month"],
                 "chats_this_month": chats, "chats_per_month": plan["chats_per_month"], "route": plan["route"]}
 
-    def reserve_job(self, user: dict, jid: str, name: str, route: bool) -> None:
-        """Record a job for the user, or raise if the plan does not allow it."""
+    def _count_model_run(self, user: dict) -> None:
+        """Count one paid model run against the server's daily cap (caller holds the lock). Sign-up does not verify
+        the email, so the per-account quotas alone do not bound the model bill: new or deleted-and-reopened accounts
+        start from zero. These rows therefore name no user and outlive the account. Free accounts may use half of
+        the cap, so that a flood of them cannot lock paying users out."""
+        now = time.time()
+        self.db.execute("DELETE FROM model_runs WHERE created <= ?", (now - 86400,))
+        total, by_free = self.db.execute("SELECT COUNT(*), COALESCE(SUM(free), 0) FROM model_runs").fetchone()
+        free = user["plan"] == "free"
+        if total >= self.model_daily or (free and by_free >= self.model_daily // 2):
+            raise AuthError("the AI Architect has reached its daily capacity on this server; try again later", 503)
+        self.db.execute("INSERT INTO model_runs VALUES (?,?)", (int(free), now))
+
+    def reserve_job(self, user: dict, jid: str, name: str, route: bool, model: bool = False) -> None:
+        """Record a job for the user, or raise if the plan does not allow it. model: the job runs the AI Architect."""
         with self.lock, self.db:                         # check and record together: parallel requests cannot overrun
             u = self.usage(user)
             if route and not u["route"]:
                 raise AuthError("your plan does not include routing (Pro plan needed)", 402)
             if u["jobs_this_month"] >= u["jobs_per_month"]:
                 raise AuthError(f"monthly job quota reached ({u['jobs_per_month']})", 429)
+            if model:
+                self._count_model_run(user)
             self.db.execute("INSERT INTO jobs VALUES (?,?,?,?)", (jid, user["id"], name, time.time()))
 
     def reserve_chat(self, user: dict) -> None:
@@ -171,6 +190,7 @@ class Accounts:
             u = self.usage(user)
             if u["chats_this_month"] >= u["chats_per_month"]:
                 raise AuthError(f"monthly AI Architect message quota reached ({u['chats_per_month']})", 429)
+            self._count_model_run(user)
             self.db.execute("INSERT INTO chats VALUES (?,?)", (user["id"], time.time()))
 
     def owns(self, user: dict, jid: str) -> bool:
