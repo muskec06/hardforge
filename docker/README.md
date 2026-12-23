@@ -11,7 +11,8 @@ docker run -d -p 8080:8080 -v hf-data:/data -e OPENROUTER_API_KEY=... --name har
 
 - `HF_WORKERS=2`: aynı anda iki kart işi (bir iş tüm çekirdekleri kullanır; ≥ 8 çekirdekli sunucuda anlamlı).
   Sunucu yeniden başlarsa kuyruktaki işler kaldığı yerden sürer, yarıda kalanlar "başarısız" işaretlenir.
-- `/data`: işler (`jobs/`) ve hesap veritabanı (`accounts.sqlite`). Yedeklenecek tek yer.
+- `/data`: işler (`jobs/`), hesaplar (`accounts.sqlite`), sohbet ve tasarımlar (`studio.sqlite`). Yedeklenecek tek yer.
+- Tek sunuculu kurulum, güncelleme ve yedek: `deploy/server.sh` (docs/KURULUM.md bölüm 3).
 - AI Mimar modeli: `HARDFORGE_MODEL` (varsayılan `anthropic/claude-haiku-5.5`, OpenRouter) ve hata/gönderimsiz
   bitişte `HARDFORGE_FALLBACK_MODEL` (varsayılan `z-ai/glm-5.3-flash`; boş = yedek yok). `vendor/model` adları
   `OPENROUTER_API_KEY`, `claude-*` adları `ANTHROPIC_API_KEY` ister. Anahtar yoksa hizmet çalışır, ama doğal dil

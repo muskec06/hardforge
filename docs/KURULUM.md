@@ -26,23 +26,20 @@ Gerber/BOM/CPL/STEP/PDF için KiCad gerekmez.
 - Ubuntu: `sudo add-apt-repository ppa:kicad/kicad-10.0-releases && sudo apt install kicad`
 
 ## 3. Sunucu (web hizmeti)
-Önerilen: Ubuntu 24.04 VPS, en az 4 çekirdek / 8 GB RAM / 40 GB disk (3D modellerle imaj ~6 GB).
-Bir kart işi 2–5 dk tüm çekirdekleri kullanır; aynı anda çok kullanıcı için 8+ çekirdek ve `HF_WORKERS=2`.
-Bir alan adı (ör. hardforge.com.tr) ve DNS A kaydı → sunucunun IP'si.
+Karar (23 Ara): deneme için AB'de tek küçük sunucu: Hetzner CX43 (8 çekirdek, 16 GB, ~16 €/ay + KDV; stok yoksa CX33: 4 çekirdek, 8 GB, ~8.5 €).
+Fiyatlar üçüncü taraf listelerden; satın almadan önce hetzner.com'da bak. Ubuntu 24.04 seç, güvenlik duvarında 22, 80, 443 açık olsun.
+Alan adının DNS A kaydını sunucunun IP'sine yönlendir (sertifika için şart), sonra sunucuda:
 
 ```bash
-# 1) Docker
-curl -fsSL https://get.docker.com | sudo sh
-# 2) Kod ve imaj (~20 dk; 3D'siz: --build-arg WITH_3D=0)
-git clone https://github.com/muskec06/hardforge && cd hardforge   # özel depo: GitHub kullanıcı adı + token sorar
-sudo docker build -t hardforge .
-# 3) Çalıştır (anahtarı sunucuda gir, depoya yazma)
-sudo docker run -d --restart unless-stopped -p 127.0.0.1:8080:8080 -v hf-data:/data \
-  -e OPENROUTER_API_KEY=... --name hardforge hardforge
-# 4) HTTPS: Caddy otomatik sertifika alır
-sudo apt install -y caddy
-echo 'hardforge.com.tr { reverse_proxy 127.0.0.1:8080 }' | sudo tee /etc/caddy/Caddyfile && sudo systemctl reload caddy
+git clone https://github.com/muskec06/hardforge && cd hardforge   # özel depo: salt okunur "deploy key" veya token gerekir
+sudo deploy/server.sh install app.alanadi.com
 ```
-- Güncelleme: `git pull && sudo docker build -t hardforge . && sudo docker rm -f hardforge` + 3. adım.
-- Yedek: yalnız `hf-data` birimi (işler + hesaplar): `sudo docker run --rm -v hf-data:/d -v $PWD:/b ubuntu tar czf /b/yedek.tgz /d`
-- Ayrıntı: docker/README.md. Not: imaj KiCad 10 ile bu ortamda derlenip denenmedi (Docker yok); ilk derlemede hata çıkarsa çıktıyı gönder.
+Betik Docker ve Caddy'yi kurar, OpenRouter anahtarını ve deneme parolasını sorar (ekranda görünmez), imajı derler (~20 dk), HTTPS'i ve
+gece yedeğini açar. Anahtar yalnız `/etc/hardforge.env`'de durur. Siteye giriş: kullanıcı `deneme` + verdiğin parola; sonra normal kayıt.
+Deneme parolası açıkken `Authorization: Bearer` kullanan API istemcileri çalışmaz (tarayıcı çalışır).
+
+- Güncelleme: `git pull && sudo deploy/server.sh update` (önce yedek alır; yeni sürüm açılmazsa öncekine döner).
+- Yedek: her gece `/var/backups/hardforge` (14 gün). Aynı makinede durur: arada bir bilgisayarına indir. Geri yükleme: arşivi `/data`'ya aç,
+  `*.sqlite.copy` dosyalarının sonundaki `.copy`'yi sil.
+- Herkese açma: `/etc/caddy/Caddyfile`'daki `basicauth` bloğunu sil, `sudo systemctl reload caddy`. Mimar tavanı: `HF_ARCHITECT_DAILY` (denemede 100).
+- Betik burada Docker olmadan, taklit komutlarla ve gerçek Caddy 2.6.2 ile denendi; gerçek sunucuda ilk kez sende çalışacak. Ayrıntı: docker/README.md.

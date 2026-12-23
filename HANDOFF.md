@@ -646,3 +646,5 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   konumu 1. pine göre yazılıyordu (JLCPCB gövde merkezini bekler). Artık parça başına `library/jlc_placement.csv` (LCSC no + footprint → açı, dX, dY), EasyEDA
   çiziminden `tools/jlc_placement.py <önbellek>` üretir; lcsc.csv değişince yeniden çalıştır. 149 satırın 146'sı; kalan 3 genel tablo + "unverified" uyarısı.
   Denetim: CPL'den konan JLC pedleri ↔ karttaki pedler: thermostat 24/24, BM1 43/43. Gerçek JLCPCB önizlemesi henüz görülmedi (kullanıcıda).
+- `deploy/server.sh` (install/update/backup/status): Caddy basicauth ile deneme kapısı, /etc/hardforge.env 0600, açılmayan güncellemede geri dönüş, iki SQLite'ın
+  güvenli kopyası. tests/test_deploy.py taklit docker/caddy ile; hash + giriş gerçek Caddy 2.6.2'de denendi. `test_every_lcsc_number_has_its_placement` eklendi.

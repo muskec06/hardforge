@@ -62,6 +62,7 @@ CMD ["hardforge", "serve", "--root", "/data", "--host", "0.0.0.0", "--port", "80
 FROM app AS test
 COPY --chown=hf tests ./tests
 COPY --chown=hf tools ./tools
+COPY --chown=hf deploy ./deploy
 RUN /home/hf/venv/bin/pip install --no-cache-dir "pytest>=8" "httpx>=0.27"
 CMD ["python3", "-m", "pytest", "-q", "-m", "not slow"]
 

@@ -16,7 +16,7 @@
 1. rp2040_logger: tek koşu 1–7 açık (6 koşu ort. 4.0), 2 denemenin iyisi ort. 2.7; kaynak KiCad 10 değil. İlk yerleşim hep aynı, sonucu
    rota sonrası onarım turunun (yeniden yerleştirme) tutup tutmadığı belirliyor: tutmazsa 6–7, tutarsa 1–5 açık.
    2. denemede yeni tohum ölçüldü (koşulsuz ve ≥5 açık kuralı): kabul ölçütünü geçmedi, main'e alınmadı. Yeni aday yok.
-2. Kullanıcı kararı bekleyenler: barındırma (imaj KiCad 10 ile yeniden). SWIG→IPC KiCad 11'i bekler.
+2. Kullanıcı kararı bekleyenler: sunucuyu satın alma (Hetzner CX43 önerildi; kurulum `deploy/server.sh`). SWIG→IPC KiCad 11'i bekler.
 
 ## Ölçüm
 - Değişiklik kabulü: `hardforge bench -o <abs>` (~1 sa); ön eleme `--placement-only`. Temel (3 Ara, KiCad 10 + finish düzeltmesi): gateway 2.5, datalogger 1.5, BM1 0.5 (eşik +0.75 açık).
@@ -26,5 +26,5 @@
 - Karar (23 Ara): günlük Mimar tavanı 500 koşu/24 sa, ücretsiz hesaplar en çok yarısı (Haiku ile kaba tahmin ≤ ~6 $/gün); istenirse değişir.
 - Karar (3 Ara): ≤10 µm aralık hatası iz inceltmeyle giderilir; açık kalan kart 2. kez rota edilir (varsayılan, ek süre yalnız o kartta).
 - Karar (1–2 Ara): Studio modeli Haiku 5.5 (yedek GLM 5.3 Flash); kalan açıkları kullanıcı KiCad'de bitirir.
-- Kullanıcıdan: depoyu tekrar private yapma (öncesinde GitHub billing), lisansta yasal ad, barındırma/fiyat, videoları yayımlama.
+- Kullanıcıdan: depoyu tekrar private yapma (öncesinde GitHub billing), lisansta yasal ad, sunucu + alan adı, abonelik fiyatı, videoları yayımlama.
 - Silinebilir uzak wip/*: edge-mate, escape, finish, four-layer-hint, mcu-orient, placement-fill dışındakiler (14; 13'ü main'e girmiş, alt-placement-try alınmadı).

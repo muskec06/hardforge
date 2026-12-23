@@ -124,3 +124,12 @@ def test_jlc_place_uses_the_parts_own_drawing():
     assert jlc_place("SOT-23", "C81464", 0, 0, 0, "Top")[2] == 180 and jlc_place("SOT-23", "C14486", 0, 0, 0, "Top")[2] == 270
     assert jlc_place("SOT-23", "", 1, 2, 0, "Top") == (1, 2, 180, True)     # unknown number: the general table
     assert jlc_place(hdr, "C492405", 1, 2, 0, "Bottom") == (1, 2, 0, False)
+
+
+def test_every_lcsc_number_has_its_placement():
+    """A new number in lcsc.csv needs tools/jlc_placement.py run again, or its angle and origin are a guess."""
+    from hardforge.fab import rotation
+    known = {"C19077549", "C5713330", "C2886894"}            # no drawing, or its pads do not fit: flagged in the CPL
+    with fx.LIBRARY_LCSC.open(newline="") as f:
+        rows = {(r["LCSC Part #"], r["Footprint"]) for r in csv.DictReader(f) if r["LCSC Part #"]}
+    assert {c for c, fp in rows - set(rotation._placement())} <= known
