@@ -488,6 +488,7 @@ def _finish_open(rt: dict, fab_rules: dict, pour: str) -> dict:
         if fin["kept"]:
             import shutil
             shutil.copy(pcb.with_name(pcb.stem + ".finish.kicad_pcb"), pcb)
+            freeroute._clean(pcb, pour, trim=True)     # the new track may leave the old one's end hanging
             d = freeroute._drc(pcb)
             unc = freeroute._unconnected(d)
             errors = [v for v in d["violations"] if v["severity"] == "error"]

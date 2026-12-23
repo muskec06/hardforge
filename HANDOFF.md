@@ -648,3 +648,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   Denetim: CPL'den konan JLC pedleri ↔ karttaki pedler: thermostat 24/24, BM1 43/43. Gerçek JLCPCB önizlemesi henüz görülmedi (kullanıcıda).
 - `deploy/server.sh` (install/update/backup/status): Caddy basicauth ile deneme kapısı, /etc/hardforge.env 0600, açılmayan güncellemede geri dönüş, iki SQLite'ın
   güvenli kopyası. tests/test_deploy.py taklit docker/caddy ile; hash + giriş gerçek Caddy 2.6.2'de denendi. `test_every_lcsc_number_has_its_placement` eklendi.
+- **İz kuyrukları:** 4e63a4e'nin tam CI koşusu iki rota testinde düştü (aynı rota koduyla main e5c3a12 yeşildi). BM1: `track_dangling`; iz bağlantı taşıdığı için
+  `_clean` silemiyordu ama ucu bağlantıyı geçip boşta kalıyordu. Yeni `pcbops trim` ucu son bağlantıya kadar keser; yalnızca bitmiş kartta ve finish'ten sonra
+  çalışır (rotayı yönlendirmez, bench alınmadı). Kayıtlı boşta uçlu 10 kart dosyasının 10'unda uç gitti, açık/hata artmadı. Gateway: 4 açık (sınır 3) koşu değişkenliği;
+  test BM1 gibi sınırı aşan koşuyu bir kez yineler, sınır 3 kaldı (art arda iki kötü koşu yine düşer).

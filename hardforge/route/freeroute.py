@@ -102,10 +102,11 @@ def _freerouting(dsn: Path, ses: Path, ignore: list[str], passes: int, timeout: 
     return {"ok": ses.exists(), "seconds": round(time.time() - t0, 1)}
 
 
-def _clean(pcb: Path, pour_net: str, rounds: int = 4) -> int:
+def _clean(pcb: Path, pour_net: str, rounds: int = 4, trim: bool = False) -> int:
     """Remove dangling track ends and one-layer signal vias (left by rip-up and Freerouting),
     one round per process. When removing a round's candidates together would open a connection,
-    each candidate is tried on its own and only the harmless ones go."""
+    each candidate is tried on its own: the harmless ones go. trim (the finished board
+    only, so it cannot steer the router): a track that carries a connection is cut back to its last one."""
     removed = 0
     for _ in range(rounds):
         r = _ops("clean", **{"in": str(pcb), "out": str(pcb), "keep_net": pour_net})
@@ -116,8 +117,10 @@ def _clean(pcb: Path, pour_net: str, rounds: int = 4) -> int:
             continue
         n = 0
         for u in r.get("candidates", [])[:12]:
-            n += max(0, _ops("clean", **{"in": str(pcb), "out": str(pcb), "keep_net": pour_net,
-                                         "only": [u]})["dangling_removed"])
+            one = _ops("clean", **{"in": str(pcb), "out": str(pcb), "keep_net": pour_net, "only": [u]})
+            if trim and one["dangling_removed"] < 0:
+                n += _ops("trim", **{"in": str(pcb), "out": str(pcb), "uuid": u})["trimmed"]
+            n += max(0, one["dangling_removed"])
         removed += n
         if not n:
             break
@@ -394,7 +397,7 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
         if not kept:
             break
 
-    _clean(cur, pour_net)                      # stubs and one-layer vias a rip round left behind
+    _clean(cur, pour_net, trim=True)           # stubs, track tails and one-layer vias a rip round left behind
     heat_rep = None
     if heat:                                   # thermal copper on regulator tabs; kept only if nothing breaks
         d0 = _drc(cur)

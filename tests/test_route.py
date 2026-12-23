@@ -53,6 +53,50 @@ def test_split_class_moves_nets_and_keeps_rules(tmp_path):
     assert "(width 500)" in vb[:200] and "Via[0-1]_800:400_um" in vb[:200]
 
 
+def test_trim_cuts_the_tail_of_a_needed_track(tmp_path):
+    """A track joined part way by another one, its end hanging free: it cannot be removed (it carries the
+    connection), so its tail is cut back to the joint. A track with both ends attached is left alone."""
+    mm = pcbnew.FromMM
+    b = pcbnew.BOARD()
+    net = pcbnew.NETINFO_ITEM(b, "/A")
+    b.Add(net)
+
+    def pad(x, y):
+        f = pcbnew.FOOTPRINT(b)
+        f.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
+        p = pcbnew.PAD(f)
+        p.SetSize(pcbnew.F_Cu, pcbnew.VECTOR2I(mm(1), mm(1)))
+        p.SetAttribute(pcbnew.PAD_ATTRIB_SMD)
+        p.SetLayerSet(p.SMDMask())
+        p.SetPosition(f.GetPosition())
+        f.Add(p)
+        b.Add(f)
+        p.SetNet(net)
+
+    def track(x0, y0, x1, y1):
+        t = pcbnew.PCB_TRACK(b)
+        t.SetStart(pcbnew.VECTOR2I(mm(x0), mm(y0)))
+        t.SetEnd(pcbnew.VECTOR2I(mm(x1), mm(y1)))
+        t.SetWidth(mm(0.2))
+        t.SetLayer(pcbnew.F_Cu)
+        b.Add(t)
+        t.SetNet(net)
+        return str(t.m_Uuid.AsString())
+
+    pad(0, 0)
+    pad(5, 5)
+    tail, branch = track(0, 0, 9, 0), track(5, 0, 5, 5)
+    src, out = tmp_path / "a.kicad_pcb", tmp_path / "b.kicad_pcb"
+    b.Save(str(src))
+    assert freeroute._ops("clean", **{"in": str(src), "out": str(out), "only": [tail]})["dangling_removed"] == -1
+    assert freeroute._ops("trim", **{"in": str(src), "out": str(out), "uuid": branch})["trimmed"] == 0
+    assert not out.exists()
+    r = freeroute._ops("trim", **{"in": str(src), "out": str(out), "uuid": tail})
+    assert r["trimmed"] == 1 and r["cut_mm"] == pytest.approx(4)
+    t = next(t for t in pcbnew.LoadBoard(str(out)).GetTracks() if str(t.m_Uuid.AsString()) == tail)
+    assert sorted(pcbnew.ToMM(v.x) for v in (t.GetStart(), t.GetEnd())) == pytest.approx([0, 5])
+
+
 @pytest.mark.slow
 @pytest.mark.skipif(not (freeroute.available() and kicad_cli.available() and footprint_dir()),
                     reason="Freerouting, java or KiCad not installed")

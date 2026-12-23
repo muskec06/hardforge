@@ -12,6 +12,7 @@ ops:
                                                          stranded targets, stitching vias
   ripup    in, out, nets, points, radius, keep             remove unlocked copper near failures
   clean    in, out                                        remove dangling track ends
+  trim     in, out, uuid                                  cut a needed track back to its last connection
   lock     in, out                                        mark every track/via locked (fixed for the next pass)
   widen    in, out, widths, clearance, edge, keepouts      widen tracks of high-current nets where they
                                                          clear other copper (necks at fine pads stay)
@@ -407,6 +408,55 @@ def _clean_dangling(b, keep_net: str | None = None, only: list | None = None) ->
         b.Remove(t)
     b.BuildConnectivity()
     return (-1 if b.GetConnectivity().GetUnconnectedCount(True) > base else len(cands)), uuids
+
+
+def trim(a):
+    """Cut the free tail off a dangling track that cannot be removed because it carries a connection: another
+    track joins it part way, or it runs through a pad and out the other side. The free end moves back to the last
+    connection on the track; nothing is saved when that would open a connection."""
+    b = pcbnew.LoadBoard(a["in"])
+    t = _by_uuid(b, a["uuid"])
+    if t is None or t.Type() != pcbnew.PCB_TRACE_T:
+        return {"ok": False, "trimmed": 0}
+    b.BuildConnectivity()
+    base = b.GetConnectivity().GetUnconnectedCount(True)
+    p0, p1 = t.GetStart(), t.GetEnd()
+    dx, dy = p1.x - p0.x, p1.y - p0.y
+    len2 = float(dx * dx + dy * dy)
+    if not len2:
+        return {"ok": False, "trimmed": 0}
+
+    def at(s):
+        return pcbnew.VECTOR2I(int(round(p0.x + s * dx)), int(round(p0.y + s * dy)))
+
+    def along(v):
+        return max(0.0, min(1.0, ((v.x - p0.x) * dx + (v.y - p0.y) * dy) / len2))
+
+    layer, net, uuid = t.GetLayer(), t.GetNetCode(), str(t.m_Uuid.AsString())
+    joints = []                                # where along the track (0..1) something of its net is attached
+    for o in list(b.GetTracks()) + list(b.GetPads()):
+        if o.GetNetCode() != net or not o.IsOnLayer(layer) or str(o.m_Uuid.AsString()) == uuid:
+            continue
+        joints += [s for s in (0.0, 1.0) if o.HitTest(at(s))]
+        for q in ((o.GetStart(), o.GetEnd()) if o.Type() == pcbnew.PCB_TRACE_T else (o.GetPosition(),)):
+            s = along(q)
+            if t.HitTest(q) or (o.Type() != pcbnew.PCB_TRACE_T and o.HitTest(at(s))):
+                joints.append(s)
+    lo, hi = (min(joints), max(joints)) if joints else (0.0, 0.0)
+    if hi <= lo or (lo == 0.0 and hi == 1.0):   # no two separate joints, or no free end
+        return {"ok": False, "trimmed": 0}
+    start, end = at(lo), at(hi)
+    t.SetStart(start)
+    t.SetEnd(end)
+    b.BuildConnectivity()
+    if b.GetConnectivity().GetUnconnectedCount(True) > base:
+        return {"ok": False, "trimmed": 0}
+    b.Save(a["out"])
+    return {"ok": True, "trimmed": 1, "cut_mm": round(pcbnew.ToMM(int(len2 ** 0.5 * (1 - hi + lo))), 3)}
+
+
+def _by_uuid(b, uuid: str):
+    return next((t for t in b.GetTracks() if str(t.m_Uuid.AsString()) == uuid), None)
 
 
 def _dangling_vias(b, removed: set, keep_net: str | None = None) -> list:
@@ -1015,7 +1065,7 @@ def heat(a):
     return {"ok": True, "heat": out}
 
 
-OPS = {"stranded": stranded, "heat": heat, "widen": widen, "clean": clean, "ripup": ripup, "prepare": prepare, "import": do_import, "pour": pour, "lock": lock}
+OPS = {"stranded": stranded, "heat": heat, "widen": widen, "clean": clean, "trim": trim, "ripup": ripup, "prepare": prepare, "import": do_import, "pour": pour, "lock": lock}
 
 if __name__ == "__main__":
     print(json.dumps(OPS[sys.argv[1]](json.loads(sys.argv[2]))), flush=True)
