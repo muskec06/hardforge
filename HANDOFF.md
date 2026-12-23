@@ -635,3 +635,5 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   röleli kartlar çalışmaz; PC817X2NSZ9F (DIP) → X2CSP9F + SMDIP-4_W9.53mm. Yeni kural: >2 pinli adsız sembol + `pins_source` yok = PIN_UNVERIFIED hatası.
   Kartlar: thermostat 0 açık, plc_node 0,0, gateway 3,3 (temel 2.5, eşik 3.25), DRC 0. Az stok: LIS3DHTR 5, XGL4030-222 170, NTMFS016N06 202, LMR36510 334.
 - STM32G431KBTx parçasının MPN'i K8T6 oldu (64 KB flash, aynı sembol/pin/footprint, C730098, stok 227): kullanıcı onayı. LCSC 106/106.
+- Örneklerde geçmeyen 30 parça da EasyEDA ile karşılaştırıldı: pin/ped hatası yok. 53 yeni LCSC satırı (46 dolu). MAX3232ECSE+ → MAX3232EIDR (TI, aynı pinler).
+  32.768 kHz için 9 pF kristal (12 pF kondansatörlere uyar), 25 MHz için 12 pF (18 pF kondansatör). `test_every_block_has_its_lcsc_numbers` yeni bloğu satırsız geçirmez.

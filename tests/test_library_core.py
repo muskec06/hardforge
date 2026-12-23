@@ -676,3 +676,23 @@ def test_charger_feeding_the_load_directly_is_flagged():
     codes = lambda p: [f.code for f in run_checks(compile_design(p).board)]   # noqa: E731
     assert "CHARGER_LOAD_SHARING" in codes(EXAMPLES / "esp32c3_tracker.design.yaml")
     assert "CHARGER_LOAD_SHARING" not in codes(DATA / "imu_mux.design.yaml")
+
+
+# parts JLCPCB does not stock (Dec 2026): their BOM lines go out without an LCSC number, on purpose
+NOT_STOCKED = {"3034", "RFM95W-868S2", "RFM95W-915S2", "STM32G431CBU6", "MDBT50Q-1MV2", "MAX31865AAP+", "AP63203WU-7"}
+
+
+def test_every_block_has_its_lcsc_numbers():
+    """A new block (or a changed MPN) must bring its row in library/lcsc.csv."""
+    from hardforge.agent.blockcheck import harness
+    from hardforge.circuit.compiler import Compiler, Design
+    from hardforge.circuit.library import default_library
+    from hardforge.fab import export
+    lcsc, lib, missing = export.load_lcsc(export.LIBRARY_LCSC), default_library(), set()
+    for b in lib.blocks.values():
+        for c in Compiler(lib).compile(Design(**harness(b))).board.components.values():
+            fp = c.footprint.split(":")[-1]
+            value = (c.fields or {}).get("MPN") or c.value
+            if not fp.startswith(("MountingHole", "SolderJumper")) and not export._lookup(lcsc, value, fp):
+                missing.add(value)
+    assert missing <= NOT_STOCKED

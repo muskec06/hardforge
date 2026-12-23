@@ -602,7 +602,7 @@ MAX3232E:
   symbol: Interface_UART:MAX3232
   footprint: Package_SO:SOIC-16_3.9x9.9mm_P1.27mm
   prefix: U
-  mpn: MAX3232ECSE+
+  mpn: MAX3232EIDR           # TI; same SO-16 pins as the Maxim MAX3232ECSE+, which JLCPCB does not stock
   description: "RS-232 driver/receiver 2+2 channels, 3.0–5.5 V, charge pump 4× 100 nF, ±15 kV ESD"
   pins: ["1 C1+ passive", "2 VS+ power_out", "3 C1- passive", "4 C2+ passive", "5 C2- passive", "6 VS- power_out", "7 T2OUT output", "8 R2IN input", "9 R2OUT output", "10 T2IN input", "11 T1IN input", "12 R1OUT output", "13 R1IN input", "14 T1OUT output", "15 GND power_in", "16 VCC power_in"]
 

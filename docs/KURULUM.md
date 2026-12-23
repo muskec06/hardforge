@@ -3,11 +3,12 @@
 ## 1. LCSC parça numaraları
 JLCPCB montajı (PCBA) her BOM satırı için LCSC numarası ister (C ile başlar, ör. C25744).
 
-Liste: `hardforge/library/lcsc.csv` — galerideki 8 örnekte geçen 106 satır (64 pasif/diyot/kristal, 42 entegre/konnektör).
+Liste: `hardforge/library/lcsc.csv` — galerideki 8 örnek (106 satır) ve kütüphanedeki diğer bloklar (53 satır).
 Sütunlar: Comment (değer veya MPN), Footprint, **LCSC Part #**, adet, hangi örnekler.
 
 Nasıl doldurulur (kolaydan zora):
-1. **Liste dolu** (23 Ara): 106 satırın hepsi `hardforge/library/lcsc.csv`'de. Stok değişir: siparişten hemen önce JLCPCB
+1. **Liste dolu** (23 Ara): 8 örneğin 106 satırının hepsi + diğer blokların 53 satırının 46'sı `hardforge/library/lcsc.csv`'de. JLCPCB'de
+   stoku olmayan 7 parça boş: AP63203WU-7, STM32G431CBU6, MAX31865AAP+, RFM95W (868/915), MDBT50Q-1MV2, Keystone 3034. Stok değişir: siparişten hemen önce JLCPCB
    ekranında stoku ve parça yönünü kontrol et. Yeni bir tasarımın listede olmayan parçaları için aşağıdaki yolları kullan.
 2. **Kendin ararken**: https://jlcpcb.com/parts → parça adını veya `100nF 0402 50V` yaz → satırdaki `C…` numarası LCSC numarasıdır.
    Paket Footprint ile aynı olmalı (C_0402_1005Metric = 0402), gerilim/tolerans düşük olmamalı, stok yeterli olmalı.
