@@ -493,6 +493,11 @@ def finish(pcb_in, pcb_out, fab: dict | None = None, pour_net: str = "GND", max_
     import subprocess
     from pathlib import Path
 
+    # needed by the subprocess below, whose failures only mean "no path": without them every connection would
+    # quietly stay open (the Docker image shipped that way until 23 Dec), so a missing package stops here
+    import numpy  # noqa: F401
+    import PIL  # noqa: F401
+
     from hardforge.route import freeroute as F
     fab = fab or {}
     nc = (fab.get("netclasses") or {}).get("Default", {})

@@ -3,7 +3,7 @@
 - 22 Ara gözden geçirme: Mimar sohbetine aylık kota (20/300/3000), sunucu geneli günlük Mimar tavanı (HF_ARCHITECT_DAILY=500), vekil arkasında Secure çerez, bozuk istek 400. Yavaş testler yeşil.
 - Tanıtım v4–v6 (docs/media/promo), docs/KURULUM.md. Lisans: tüm hakları saklı, depo geçici public (CI için).
 - 23 Ara: LCSC: 8 örnek 106/106, tüm bloklar dahil 159 satırın 152'si dolu (stokta olmayan 7: test_library_core NOT_STOCKED) (library/lcsc.csv; ped çizimleri EasyEDA ile karşılaştırıldı). STM32G431KBT6 → K8T6 (64 KB flash, aynı pinler; kullanıcı onayladı).
-- Katalog hatası düzeltildi: röle bobini kontak pedlerine bağlıydı; PC817 kodu delikli kılıftı. Adsız sembol pinleri artık `pins_source` ister (libcheck).
+- Katalog hatası düzeltildi: röle bobini kontak pedlerine bağlıydı; PC817 kodu delikli kılıftı. Adsız sembol pinleri artık `pins_source` ister (libcheck). Docker imajında numpy eksikti, finish adımı boşa dönüyordu: düzeltildi.
 - Rakip raporu (docs/reports/2026-12-03-rakip-degerlendirme.md) önerileri 1–6 bitti: MCP'de Mimar araçları (Claude Code'dan tasarım) · /library açık blok kataloğu · açık kalan kartta 2. rota ·
   salt okunur paylaşım bağlantısı /s/<token> · mevcut KiCad şeması denetimi (`hardforge check x.kicad_sch`, MCP hf_review_schematic) · galeriye 3 örnek.
 - 2. ölçüm (reports/2026-12-03-temiz-rota-orani-2.md): 9 kart, temiz koşu 10/18, ort. açık 0.78 → tries=2 varsayılan.

@@ -29,3 +29,17 @@ def test_finish_without_kicad_only_lists(monkeypatch, tmp_path):
     pcb.write_text("")
     rt = flow._finish_open({"pcb": str(pcb), "unconnected": 1, "errors": 2}, {}, "GND")   # copper errors: no finish
     assert "finish" not in rt and rt["open_connections"][0]["net"] == "RS485_DIR"
+
+
+def test_finish_packages_are_installed_and_a_missing_one_is_loud(monkeypatch, tmp_path):
+    """The step runs in a subprocess whose errors read as "no path": without numpy it closed nothing, silently."""
+    import sys
+
+    import pytest
+
+    import numpy  # noqa: F401  (declared in pyproject.toml: the Docker image has only what is declared)
+    import PIL.ImageDraw  # noqa: F401
+    from hardforge.route import finish
+    monkeypatch.setitem(sys.modules, "numpy", None)
+    with pytest.raises(ImportError):
+        finish.finish(tmp_path / "a.kicad_pcb", tmp_path / "b.kicad_pcb")

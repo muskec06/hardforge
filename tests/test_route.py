@@ -74,7 +74,7 @@ def test_bm1_routes_without_open_connections(tmp_path, monkeypatch):
         assert rt["errors"] == 0, rt
         if rt["unconnected"] <= 1:
             break
-    assert rt["unconnected"] <= 1, rt
+    assert rt["unconnected"] <= 1, {k: rt.get(k) for k in ("unconnected", "open_connections", "finish", "variants")}
     assert set(rt["violations"]) <= {"lib_footprint_mismatch", "silk_edge_clearance"}, rt["violations"]
     assert rt["pour"][0]["vias"] > 10 and len(rt["variants"]) == len(freeroute.VARIANTS) and not rt["router_failed"]
     d = kicad_cli.pcb_drc(tmp_path / "bm1_esp32s3_can.routed.kicad_pcb")

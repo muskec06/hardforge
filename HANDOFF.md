@@ -639,3 +639,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   32.768 kHz için 9 pF kristal (12 pF kondansatörlere uyar), 25 MHz için 12 pF (18 pF kondansatör). `test_every_block_has_its_lcsc_numbers` yeni bloğu satırsız geçirmez.
 - BM1 testi CI'da bir kez 2 açıkla düştü (devre ve rota kodu yeşil sürümle aynı; 4 yerel koşu 0,0,0,0): test artık sınırı aşan koşuyu bir kez yineler, sınır 1.
   examples/thermostat/hardware/thermostat.net elle tutulan bir dosya: röle pinleri orada da düzeltildi.
+- **Docker imajında numpy yoktu** (pyproject'te bildirilmemiş): finish adımı alt süreçte ImportError ile çöküp "yol yok" sayılıyordu, açık kapatmıyordu.
+  Kanıt: numpy'siz 4→4, 4→4, 3→3; numpy ile 4→3, 4→3, 3→3. numpy + pillow bağımlılık oldu, eksikse finish() hata verir. CI'da BM1'in 2 açığı
+  buna bağlı olabilir ama kesin değil: yerelde v1 rotası finish'ten önce de 0 açık. Yerleşim işlemci/Python sürümünden bağımsız (aynı karma).
