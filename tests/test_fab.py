@@ -111,3 +111,16 @@ def test_library_lcsc_map_is_well_formed():
     rows = list(csv.DictReader(export.LIBRARY_LCSC.open(newline="")))
     assert rows and {"Comment", "Footprint", "LCSC Part #"} <= set(rows[0])
     assert all(export.LCSC_RX.match(r["LCSC Part #"].strip()) for r in rows if r["LCSC Part #"].strip())
+
+
+def test_jlc_place_uses_the_parts_own_drawing():
+    from hardforge.fab.rotation import jlc_place
+    # 1x06 header: KiCad's anchor is pin 1 with the pins running down, JLCPCB's drawing is centred and horizontal
+    hdr = "PinHeader_1x06_P2.54mm_Vertical"
+    assert jlc_place(hdr, "C492405", 10, -20, 0, "Top") == (10, -26.35, 270, True)
+    x, y, rot, ok = jlc_place(hdr, "C492405", 10, -20, 90, "Top")          # 90° ccw: the pins run to the right
+    assert (round(x, 3), round(y, 3), rot, ok) == (16.35, -20, 0, True)
+    # the same package, drawn differently from part to part
+    assert jlc_place("SOT-23", "C81464", 0, 0, 0, "Top")[2] == 180 and jlc_place("SOT-23", "C14486", 0, 0, 0, "Top")[2] == 270
+    assert jlc_place("SOT-23", "", 1, 2, 0, "Top") == (1, 2, 180, True)     # unknown number: the general table
+    assert jlc_place(hdr, "C492405", 1, 2, 0, "Bottom") == (1, 2, 0, False)

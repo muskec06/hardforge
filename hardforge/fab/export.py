@@ -15,7 +15,7 @@ from pathlib import Path
 
 from hardforge.eda import kicad_cli
 from hardforge.eda import sexpr as S
-from hardforge.fab.rotation import jlc_rotation
+from hardforge.fab.rotation import jlc_place
 
 # KiCad layer → protel extension (kicad-cli default naming, JLCPCB's expected set for 2 layers)
 LAYERS = {"F.Cu": "gtl", "B.Cu": "gbl", "F.Paste": "gtp", "B.Paste": "gbp", "F.Silkscreen": "gto",
@@ -91,18 +91,20 @@ def gerbers(pcb: Path, out: Path) -> list[Path]:
     return sorted(p for p in out.iterdir() if p.is_file())
 
 
-def cpl(pcb: Path, out: Path) -> list[dict]:
+def cpl(pcb: Path, out: Path, lcsc: dict[str, str] | None = None) -> list[dict]:
     """JLCPCB pick-and-place: Designator, Mid X, Mid Y, Layer, Rotation (KiCad absolute coordinates,
-    rotation corrected by the JLC table; rows carry `_verified` / `_footprint` for the check)."""
+    origin and rotation corrected to JLCPCB's drawing of the part — lcsc: {ref: LCSC number}; rows carry
+    `_verified` / `_footprint` for the check)."""
     raw = out.with_suffix(".kicad.csv")
     _run("pcb", "export", "pos", "-o", str(raw), "--format", "csv", "--units", "mm", "--side", "both", str(pcb))
     rows = []
     with raw.open() as f:
         for r in csv.DictReader(f):
             side = "Top" if r["Side"].lower() == "top" else "Bottom"
-            rot, ok = jlc_rotation(r.get("Package", ""), float(r["Rot"]), side)
-            rows.append({"Designator": r["Ref"], "Mid X": f"{float(r['PosX']):.4f}mm",
-                         "Mid Y": f"{float(r['PosY']):.4f}mm", "Layer": side, "Rotation": f"{rot:g}",
+            x, y, rot, ok = jlc_place(r.get("Package", ""), (lcsc or {}).get(r["Ref"], ""), float(r["PosX"]),
+                                      float(r["PosY"]), float(r["Rot"]), side)
+            rows.append({"Designator": r["Ref"], "Mid X": f"{x:.4f}mm",
+                         "Mid Y": f"{y:.4f}mm", "Layer": side, "Rotation": f"{rot:g}",
                          "_verified": ok, "_footprint": r.get("Package", "")})
     raw.unlink()
     _write_csv(out, ["Designator", "Mid X", "Mid Y", "Layer", "Rotation"], rows)
@@ -179,8 +181,9 @@ def export(pcb: Path, out_dir: Path, fab: dict | None = None, drc: bool = True, 
             if f.suffix.lower() in (".drl",) or f.suffix.lower().lstrip(".") in lmap.values():
                 z.write(f, f.name)
     fps = _footprints(pcb)
-    cpl_rows = cpl(pcb, out_dir / f"{name}-cpl.csv")
     bom_rows = bom(fps, out_dir / f"{name}-bom.csv", {**load_lcsc(LIBRARY_LCSC), **load_lcsc(lcsc)})
+    cpl_rows = cpl(pcb, out_dir / f"{name}-cpl.csv",
+                   {d: r["LCSC Part #"] for r in bom_rows for d in r["Designator"].split(",")})
 
     errors, warnings = [], []
     exts = {f.suffix.lower().lstrip(".") for f in files if f.stat().st_size > 0}

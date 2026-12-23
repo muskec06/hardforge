@@ -642,3 +642,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
 - **Docker imajında numpy yoktu** (pyproject'te bildirilmemiş): finish adımı alt süreçte ImportError ile çöküp "yol yok" sayılıyordu, açık kapatmıyordu.
   Kanıt: numpy'siz 4→4, 4→4, 3→3; numpy ile 4→3, 4→3, 3→3. numpy + pillow bağımlılık oldu, eksikse finish() hata verir. CI'da BM1'in 2 açığı
   buna bağlı olabilir ama kesin değil: yerelde v1 rotası finish'ten önce de 0 açık. Yerleşim işlemci/Python sürümünden bağımsız (aynı karma).
+- **CPL düzeltmesi** (thermostat'ı JLCPCB'ye hazırlarken): genel açı tablosu TMP102, USBLC6, NUP2105, MCP73831, LM74700, RP2040, TSOT-23-6'da yanlıştı; konnektör/röle
+  konumu 1. pine göre yazılıyordu (JLCPCB gövde merkezini bekler). Artık parça başına `library/jlc_placement.csv` (LCSC no + footprint → açı, dX, dY), EasyEDA
+  çiziminden `tools/jlc_placement.py <önbellek>` üretir; lcsc.csv değişince yeniden çalıştır. 149 satırın 146'sı; kalan 3 genel tablo + "unverified" uyarısı.
+  Denetim: CPL'den konan JLC pedleri ↔ karttaki pedler: thermostat 24/24, BM1 43/43. Gerçek JLCPCB önizlemesi henüz görülmedi (kullanıcıda).
