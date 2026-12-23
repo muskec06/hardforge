@@ -2,7 +2,7 @@
 ## Son yapılanlar (ayrıntı HANDOFF.md "3 Ara (devam)", "22 Ara")
 - 22 Ara gözden geçirme: Mimar sohbetine aylık kota (20/300/3000), sunucu geneli günlük Mimar tavanı (HF_ARCHITECT_DAILY=500), vekil arkasında Secure çerez, bozuk istek 400. Yavaş testler yeşil.
 - Tanıtım v4–v6 (docs/media/promo), docs/KURULUM.md. Lisans: tüm hakları saklı, depo geçici public (CI için).
-- 23 Ara: LCSC 105/106 satır dolu (library/lcsc.csv; ped çizimleri EasyEDA ile karşılaştırıldı). Eksik: STM32G431KBT6 (seçenek K8T6 = C730098).
+- 23 Ara: LCSC 106/106 satır dolu (library/lcsc.csv; ped çizimleri EasyEDA ile karşılaştırıldı). STM32G431KBT6 → K8T6 (64 KB flash, aynı pinler; kullanıcı onayladı).
 - Katalog hatası düzeltildi: röle bobini kontak pedlerine bağlıydı; PC817 kodu delikli kılıftı. Adsız sembol pinleri artık `pins_source` ister (libcheck).
 - Rakip raporu (docs/reports/2026-12-03-rakip-degerlendirme.md) önerileri 1–6 bitti: MCP'de Mimar araçları (Claude Code'dan tasarım) · /library açık blok kataloğu · açık kalan kartta 2. rota ·
   salt okunur paylaşım bağlantısı /s/<token> · mevcut KiCad şeması denetimi (`hardforge check x.kicad_sch`, MCP hf_review_schematic) · galeriye 3 örnek.
@@ -16,7 +16,7 @@
 1. rp2040_logger: tek koşu 1–7 açık (6 koşu ort. 4.0), 2 denemenin iyisi ort. 2.7; kaynak KiCad 10 değil. İlk yerleşim hep aynı, sonucu
    rota sonrası onarım turunun (yeniden yerleştirme) tutup tutmadığı belirliyor: tutmazsa 6–7, tutarsa 1–5 açık.
    2. denemede yeni tohum ölçüldü (koşulsuz ve ≥5 açık kuralı): kabul ölçütünü geçmedi, main'e alınmadı. Yeni aday yok.
-2. Kullanıcı kararı bekleyenler: barındırma (imaj KiCad 10 ile yeniden), STM32G431KBT6 yerine K8T6. SWIG→IPC KiCad 11'i bekler.
+2. Kullanıcı kararı bekleyenler: barındırma (imaj KiCad 10 ile yeniden). SWIG→IPC KiCad 11'i bekler.
 
 ## Ölçüm
 - Değişiklik kabulü: `hardforge bench -o <abs>` (~1 sa); ön eleme `--placement-only`. Temel (3 Ara, KiCad 10 + finish düzeltmesi): gateway 2.5, datalogger 1.5, BM1 0.5 (eşik +0.75 açık).

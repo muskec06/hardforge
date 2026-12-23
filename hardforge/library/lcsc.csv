@@ -71,7 +71,7 @@ S2B-PH-K-S,JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal,C173752,1,imu_powerpath
 B2B-XH-A(LF)(SN),JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,C158012,3,esp32c3_tracker motor_driver thermostat
 LSM6DSOTR,LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y,C2655100,1,imu_powerpath
 LIS3DHTR,LGA-16_3x3mm_P0.5mm_LayoutBorder3x5y,C15134,1,esp32c3_tracker
-STM32G431KBT6,LQFP-32_7x7mm_P0.8mm,,1,plc_node
+STM32G431K8T6,LQFP-32_7x7mm_P0.8mm,C730098,1,plc_node
 STM32F103C8T6,LQFP-48_7x7mm_P0.5mm,C8734,1,thermostat
 NTMFS016N06CT1G,ONSemi_SO-8FL_488AA,C900260,1,motor_driver
 Conn_01x04,PinHeader_1x04_P2.54mm_Vertical,C2691448,1,truck_can_node

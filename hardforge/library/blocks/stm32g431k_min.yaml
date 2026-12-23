@@ -1,7 +1,8 @@
 name: stm32g431k_min
 title: STM32G431 minimal system, LQFP32 0.8 mm (170 MHz Cortex-M4F, FDCAN, USB)
 description: >
-  STM32G431KB in LQFP32 (0.8 mm pitch): same core and peripherals as stm32g431_min, but its leads fan out and route
+  STM32G431K8 in LQFP32 (0.8 mm pitch), 64 KB flash (the pin-identical STM32G431KBT6 has 128 KB; stm32g431_min too):
+  same core and peripherals as stm32g431_min, but its leads fan out and route
   far more easily than the 0.5 mm QFN48 — prefer it when ~20 I/O are enough (dense boards: Ethernet/SPI + RS-485 +
   flash). 26 I/O: SPI1 (PA5/PA6/PA7 or PB3/PB4/PB5), USART1 (PA9/PA10 or PB6/PB7), USART2 (PA2/PA3), I2C1
   (PA15 SCL + PB7 SDA), FDCAN1/USB on PA11/PA12. 100 nF on both VDD pins + 4.7 µF bulk; VDDA 1 µF + 100 nF.
