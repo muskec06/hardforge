@@ -120,7 +120,7 @@
       <node ref="J1" pin="1" pinfunction="Pin_1" pintype="passive"/>
       <node ref="U3" pin="3" pinfunction="VI" pintype="power_in"/>
       <node ref="C5" pin="1" pintype="passive"/>
-      <node ref="K1" pin="1" pinfunction="A1" pintype="passive"/>
+      <node ref="K1" pin="2" pinfunction="A1" pintype="passive"/>
       <node ref="D1" pin="1" pinfunction="K" pintype="passive"/>
     </net>
     <net code="3" name="+3V3" class="Default">
@@ -157,7 +157,7 @@
     </net>
     <net code="8" name="/RELAY_COIL_LO" class="Default">
       <node ref="Q1" pin="3" pinfunction="C" pintype="passive"/>
-      <node ref="K1" pin="2" pinfunction="A2" pintype="passive"/>
+      <node ref="K1" pin="5" pinfunction="A2" pintype="passive"/>
       <node ref="D1" pin="2" pinfunction="A" pintype="passive"/>
     </net>
     <net code="9" name="/UART2_TX" class="Default">
