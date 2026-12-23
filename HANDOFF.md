@@ -630,3 +630,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   CI token salt okunur. LCSC adayları: jlcsearch.tscircuit.com `/api/search?q=&full=true` (JLCPCB stok verisi) + lcsc.com ürün sayfası başlığıyla doğrulama (98/99).
   Bulunamayan: 3.5 A 1206 sigorta, XAL4030-222, STM32G431KBT6, MKDS 1,5/3-5,08. plc_node 8 MHz: 12 pF kristal için 10 pF → 15 pF kondansatör önerilir.
 - CI ilk kez çalıştı ve yeşil (62828d8): Docker imajı (test hedefi, WITH_3D=0) derlendi, hızlı testler ve servis duman testi geçti.
+- LCSC bitti (105/106). Yöntem: EasyEDA `api/products/C<no>/components` ped konumu/delik/pin adı ↔ KiCad footprint. Bulunan katalog hataları:
+  SRD röle pinleri (doğrusu 1 COM, 2/5 bobin, 3 NO, 4 NC; sembolde pin adı yok, libcheck yalnız "info" diyordu) → bundan önce üretilen
+  röleli kartlar çalışmaz; PC817X2NSZ9F (DIP) → X2CSP9F + SMDIP-4_W9.53mm. Yeni kural: >2 pinli adsız sembol + `pins_source` yok = PIN_UNVERIFIED hatası.
+  Kartlar: thermostat 0 açık, plc_node 0,0, gateway 3,3 (temel 2.5, eşik 3.25), DRC 0. Az stok: LIS3DHTR 5, XGL4030-222 170, NTMFS016N06 202, LMR36510 334.
