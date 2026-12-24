@@ -306,7 +306,8 @@ class Placer:
     W_NET, W_GND, W_PWR = 1.0, 0.15, 0.5
     W_OVL, W_OUT = 60.0, 60.0
     W_NEAR, W_LOOP, W_NOISY = 60.0, 1.0, 40.0
-    W_RETURN = 10.0      # per mm of gap at each pad of a switching-loop capacitor (loop_gaps)
+    W_RETURN = 0.0       # per mm of gap at each pad of a switching-loop capacitor: only tighten_loops sets it
+    W_RETURN_TIGHT = 10.0
     GAP = 0.25            # courtyard-to-courtyard
     MARGIN = 0.5          # courtyard to board edge (non-edge parts)
     ANT_MM, MCU_MM = 10.0, 5.0
@@ -1094,6 +1095,63 @@ class Placer:
             if not improved:
                 break
 
+    LOOP_MM = 5.0        # tighten_loops searches this far around the IC's courtyard
+
+    def tighten_loops(self, s, step: float = 0.25) -> list[str]:
+        """Last step on the chosen placement: move only the switching loops' capacitors so that both of their pads
+        sit by the IC's pads (loop_gaps), everything else stays. As a cost during annealing the same term moved the
+        whole board (gateway: HPWL +13 %, 6 open connections instead of 2-3). Kept per loop only when legal, cheaper
+        and with no rule broken that held before. Returns the moved designators."""
+        moved = []
+        ok = lambda: sum(not x["ok"] for x in self.rule_report(s))
+        self.W_RETURN = self.W_RETURN_TIGHT
+        for r in [r for r in self.rules if r.kind == "hot_loop"]:
+            pairs = self.loop_gaps(r, s)
+            caps = sorted({c: sum(g) for c, _, g in pairs}.items(), key=lambda x: x[1])
+            caps = [c for c, _ in caps if not self.g[c].edge and c not in self.fixed]
+            if not caps:
+                continue
+            a = self.rect(pairs[0][1], s)
+            grid = lambda lo, hi: [round(round(lo / self.SNAP) * self.SNAP + k * step, 4)
+                                   for k in range(int((hi - lo) / step) + 1)]
+            xs, ys = grid(a[0] - self.LOOP_MM, a[2] + self.LOOP_MM), grid(a[1] - self.LOOP_MM, a[3] + self.LOOP_MM)
+            old, bad0, before = [list(v) for v in s], ok(), self.total(s)
+            u = pairs[0][1]                        # the block's other two-pad parts step aside when in the way
+            aside = [j for j in range(self.n) if self.g[j].instance == self.g[u].instance and len(self.g[j].pads) == 2
+                     and j not in caps and not self.g[j].edge and j not in self.fixed]
+
+            def best_spot(i, skip):
+                pose = (s[0][i], s[1][i], s[2][i])
+                best = None
+                for p in [pose] + [(x, y, q) for x in xs for y in ys for q in (0, 90, 180, 270)]:
+                    s[0][i], s[1][i], s[2][i] = p
+                    if self.pairs_of(i, s, skip=skip) + self.self_cost(i, s) > 1e-9:
+                        continue
+                    c = self.local(i, s) - self.pairs_of(i, s)
+                    if best is None or c < best[0] - 1e-6:
+                        best = (c, p)
+                s[0][i], s[1][i], s[2][i] = best[1] if best else pose
+
+            for skip in (set(), set(aside)):       # first without touching the others
+                for k, i in enumerate(caps):       # nearest first; the ones after it make room and follow
+                    best_spot(i, set(caps[k + 1:]) | skip)
+                for j in sorted(skip):
+                    if self._bad(j, s) > 1e-9:
+                        best_spot(j, set())
+                if all(self._bad(i, s) <= 1e-9 for i in caps + aside) and self.total(s) < before - 1e-6 \
+                        and ok() <= bad0:
+                    keep = [list(v) for v in s]
+                else:
+                    keep = old
+                for v, o in zip(s, keep):
+                    v[:] = o
+                if keep is not old:
+                    break
+            moved += [self.g[i].ref for i in caps + aside
+                      if (old[0][i], old[1][i], old[2][i]) != (s[0][i], s[1][i], s[2][i])]
+        self.W_RETURN = 0.0
+        return moved
+
     def rule_report(self, s) -> list[dict]:
         out = []
         for k, r in enumerate(self.rules):
@@ -1247,7 +1305,14 @@ def place(compiled, pin_net: dict, size: tuple[float, float], seeds=(1, 2, 3), i
         cl = pl.build_clusters()
         notes.append("clusters: " + "; ".join(f"{geos[a].ref}+{','.join(geos[m].ref for m, *_ in ms)}"
                                                for a, ms in cl.items()))
-    return geos, _run_seeds(pl, [(sd, iters, None, {}) for sd in seeds])
+    res = _run_seeds(pl, [(sd, iters, None, {}) for sd in seeds])
+    if res.legal and any(r.kind == "hot_loop" for r in pl.rules):
+        s = [list(res.x), list(res.y), list(res.r), list(res.edge), [0.0] * pl.n]
+        moved = pl.tighten_loops(s)
+        if moved:
+            res = pl.result(s, res.seed)
+            notes.append("switching loop tightened: " + ", ".join(moved))
+    return geos, res
 
 
 def place_incremental(compiled, pin_net: dict, size: tuple[float, float], prev: dict, changed,
