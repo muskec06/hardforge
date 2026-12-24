@@ -306,6 +306,7 @@ class Placer:
     W_NET, W_GND, W_PWR = 1.0, 0.15, 0.5
     W_OVL, W_OUT = 60.0, 60.0
     W_NEAR, W_LOOP, W_NOISY = 60.0, 1.0, 40.0
+    W_RETURN = 10.0      # per mm of gap at each pad of a switching-loop capacitor (loop_gaps)
     GAP = 0.25            # courtyard-to-courtyard
     MARGIN = 0.5          # courtyard to board edge (non-edge parts)
     ANT_MM, MCU_MM = 10.0, 5.0
@@ -557,7 +558,8 @@ class Placer:
             cs = [self.rect(i, s) for i in r.parts]
             xs = [(c[0] + c[2]) / 2 for c in cs]
             ys = [(c[1] + c[3]) / 2 for c in cs]
-            return self.W_LOOP * 2 * ((max(xs) - min(xs)) + (max(ys) - min(ys)))
+            return self.W_LOOP * 2 * ((max(xs) - min(xs)) + (max(ys) - min(ys))) + \
+                self.W_RETURN * sum(g for _, _, gaps in self.loop_gaps(r, s) for g in gaps)
         if r.kind == "noisy":
             c = 0.0
             for i in r.parts:
@@ -579,6 +581,26 @@ class Placer:
             over = sum(_beyond(self.rect(i, s), r.extra["rect"]) for i in r.parts)
             return (self.W_OUT * self.hard if r.extra["hard"] else r.weight * self.W_NEAR * 0.5) * over
         return 0.0
+
+    def loop_gaps(self, r: Rule, s) -> list[tuple[int, int, list[float]]]:
+        """(capacitor, IC, [gap mm per capacitor pad]) of a switching loop: pad edge to the nearest IC pad on the
+        same net. The current goes out through one pad and back through the other, so both gaps count: a capacitor
+        standing on its supply pin with its ground pad pointing away has a short supply side and a long return."""
+        pairs = r.extra.get("loop")
+        if pairs is None:                      # [(cap, ic, [(cap pad, [ic pads])])], once per rule
+            pairs = []
+            ics = [i for i in r.parts if len(self.g[i].pads) > 2]
+            for c in r.parts:
+                if len(self.g[c].pads) != 2:
+                    continue
+                for u in ics:
+                    legs = [(k, [q for q, p in enumerate(self.g[u].pads) if p[5] and p[5] == self.g[c].pads[k][5]])
+                            for k in (0, 1)]
+                    if all(q for _, q in legs):
+                        pairs.append((c, u, legs))
+            r.extra["loop"] = pairs
+        return [(c, u, [min(rect_dist(self.pad_rect(c, k, s), self.pad_rect(u, q, s)) for q in qs) for k, qs in legs])
+                for c, u, legs in pairs]
 
     def rel_err(self, r: Rule, s) -> float:
         ax, ay = _centre(self.rect(r.parts[0], s))
@@ -1090,7 +1112,9 @@ class Placer:
             elif r.kind == "hot_loop":
                 cs = [self.rect(i, s) for i in r.parts]
                 span = max(c[2] for c in cs) - min(c[0] for c in cs) + max(c[3] for c in cs) - min(c[1] for c in cs)
-                out.append({"rule": "hot_loop", "label": r.label, "span_mm": round(span, 2), "ok": True})
+                out.append({"rule": "hot_loop", "label": r.label, "span_mm": round(span, 2), "ok": True,
+                            "gaps_mm": {self.g[c].ref: [round(g, 2) for g in gaps]
+                                        for c, _, gaps in self.loop_gaps(r, s)}})
             elif r.kind == "apart":
                 d = rect_dist(self.rect(r.parts[0], s), self.rect(r.parts[1], s))
                 out.append({"rule": "apart", "label": r.label, "value_mm": round(d, 2), "min_mm": r.extra["dmin"],

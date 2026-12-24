@@ -179,3 +179,14 @@ def test_high_voltage_pads_keep_other_parts_out():
     s = [[20.0, 20.0 + pad.at[0] - pad.size[0] / 2 - 2.5 - 0.8], [20.0, 20.0 + pad.at[1]], [0, 0], ["", ""], [0, 0]]
     assert E._overlap(p.rect(0, s), p.rect(1, s), p.GAP) <= 0 and p.pair_cost(0, 1, s) > 0
     assert p.radio == []                                     # a relay is not a radio module
+
+
+@needs_lib
+def test_switching_loop_counts_the_return_side():
+    """The buck's HF input capacitor: standing on the VIN pin with its ground pad pointing away costs more than
+    lying across VIN and PGND, though its VIN pad is just as near."""
+    cd, pin_net = _bm1()
+    geos, r = E.place(cd, pin_net, (50, 35), seeds=(1,), iters=30000)
+    loop = next(x for x in r.rule_report if x["rule"] == "hot_loop")
+    assert set(loop["gaps_mm"]) == {"C1", "C3"}
+    assert max(loop["gaps_mm"]["C3"]) <= 1.5, loop       # was 0.75 / 2.12 when only the VIN side counted
