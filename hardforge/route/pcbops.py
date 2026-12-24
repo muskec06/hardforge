@@ -457,7 +457,8 @@ def trim(a):
 
 
 STRAP_WIDTHS = (0.5, 0.35, 0.25)
-STRAP_MAX = 5.0
+STRAP_MAX = 3.0          # mm: the nearest capacitor; a longer one (motor_driver's bulk cap, 4.6) took another net's way out,
+                         # which then crossed under the switch node
 
 
 def loop_straps(a):
