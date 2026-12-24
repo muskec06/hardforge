@@ -84,3 +84,22 @@ def test_a_new_track_goes_around_the_switch_node(tmp_path):
         return any(t.GetNetname() == "/A" and t.GetEffectiveShape(t.GetLayer()).Collide(sw, mm(0.3))
                    for t in pcbnew.LoadBoard(str(out)).GetTracks() if t.Type() == pcbnew.PCB_TRACE_T)
     assert crosses([]) and not crosses(["buck/SW"])
+
+
+def test_the_flow_hands_over_board_net_names(monkeypatch, tmp_path):
+    """The block rule says "SW", the board "buck_SW": the finish step must get the name it can find."""
+    from pathlib import Path
+
+    from hardforge.circuit.compiler import Design, compile_design
+    from hardforge.place import spec
+    from hardforge.route import emc, finish, freeroute
+    cd = compile_design(Design.load(Path("hardforge/library/examples/motor_driver.design.yaml")))
+    nets = emc.critical_nets(spec.build_spec(cd, None), cd)
+    assert "buck/SW" in nets
+    monkeypatch.setattr(freeroute, "_drc", lambda p: DRC)
+    seen = {}
+    monkeypatch.setattr(finish, "finish", lambda *a, **k: seen.update(k) or
+                        {"open_before": 1, "open_after": 1, "kept": 0})
+    flow._finish_open({"pcb": str(tmp_path / "x.routed.kicad_pcb"), "unconnected": 1, "errors": 0}, {}, "GND",
+                      avoid=nets)
+    assert "buck/SW" in seen["avoid"]

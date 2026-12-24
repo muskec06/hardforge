@@ -26,7 +26,7 @@ PITCH = 0.05         # mm grid (0.1 loses the ~0.14 mm free lane between tracks 
 MARGIN = 0.01        # mm on top of clearance + half width
 VIA_COST = 25.0      # in grid steps
 RIP_MM = (1.5, 2.5, 3.5) # local rip-up radii around a boxed-in end
-AVOID_COST = 10.0    # times the step cost: under a switch node (its ground return would be cut)
+AVOID_COST = 10.0    # times the step cost: under a critical net (its ground return would be cut)
 AVOID_MM = 0.5       # around that copper
 WINDOW = 8.0         # mm around the ends that a search may use
 NEGOTIATE_ROUNDS = 30
@@ -142,7 +142,7 @@ class _Grid:
         return t, np.array(v_img, dtype=bool)
 
     def avoid_cost(self, names):
-        """Extra cost for a track that would run under or over the copper of these nets (switch nodes): it cuts
+        """Extra cost for a track that would run under or over the copper of these nets (switch nodes, pairs, sense lines): it cuts
         the ground beneath them. None when the board has no such net. A detour is taken when there is one; with
         none the connection is still made."""
         import numpy as np
@@ -509,7 +509,7 @@ def finish(pcb_in, pcb_out, fab: dict | None = None, pour_net: str = "GND", max_
     """Route the open connections of a routed board one by one; each kept only if KiCad DRC agrees (fewer open
     connections, no new error). Writes pcb_out (a copy of pcb_in when nothing was kept).
 
-    avoid: nets (switch nodes) a new track should not run under.
+    avoid: critical nets (emc.critical_nets) a new track should not run under.
     negotiate: when an end is boxed in, also try the negotiated local reroute. Off by default: on the gateway
     example (4–11 nets ripped within 1–3.5 mm of the MCU pin, 30 rounds) it never converged — the MCU's
     surroundings are at capacity. Single mode alone: 45 routed boards, open 90 → 81, no DRC error added."""

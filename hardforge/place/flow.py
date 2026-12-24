@@ -256,8 +256,9 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
     if do_route:
         if routing.get("pcb") and Path(routing["pcb"]).exists():
             grounds = [n["name"] for n in sp["nets"] if n.get("kind") == "ground"]
+            from hardforge.route import emc
             routing = _finish_open(routing, fab_rules, "GND" if "GND" in grounds or not grounds else grounds[0],
-                                   avoid=sorted({r["net"] for r in sp["rules"] if r["type"] == "noisy" and r.get("net")}))
+                                   avoid=emc.critical_nets(sp, cd))
         report["routing"] = routing
         report["route_repairs"] = route_repairs
         rt = routing
@@ -480,7 +481,7 @@ def _open_list(d: dict) -> list[dict]:
 
 def _finish_open(rt: dict, fab_rules: dict, pour: str, avoid: list | None = None) -> dict:
     """The routing left open connections and no copper error: route what the finish step can (each kept only
-    if KiCad DRC agrees; around, not under, the switch nodes `avoid`), then list what is still open so the user
+    if KiCad DRC agrees; around, not under, the critical nets `avoid`), then list what is still open so the user
     can close it in KiCad."""
     from collections import Counter
 
