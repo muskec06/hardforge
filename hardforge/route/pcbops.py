@@ -12,6 +12,7 @@ ops:
                                                          stranded targets, stitching vias
   ripup    in, out, nets, points, radius, keep             remove unlocked copper near failures
   clean    in, out                                        remove dangling track ends
+  loop_straps  in, out, net, loops                        ground track from a switching loop's capacitor to its IC
   trim     in, out, uuid                                  cut a needed track back to its last connection
   lock     in, out                                        mark every track/via locked (fixed for the next pass)
   widen    in, out, widths, clearance, edge, keepouts      widen tracks of high-current nets where they
@@ -453,6 +454,69 @@ def trim(a):
         return {"ok": False, "trimmed": 0}
     b.Save(a["out"])
     return {"ok": True, "trimmed": 1, "cut_mm": round(pcbnew.ToMM(int(len2 ** 0.5 * (1 - hi + lo))), 3)}
+
+
+STRAP_WIDTHS = (0.5, 0.35, 0.25)
+STRAP_MAX = 5.0
+
+
+def loop_straps(a):
+    """Before routing: a short fixed ground track from each switching-loop capacitor's ground pad to the IC's
+    nearest ground pad (straight, or one 45 degree bend), so that no other track, usually the supply feeding the
+    pin, runs between the two and cuts the loop's return on the component side. Skipped where it does not fit."""
+    b = pcbnew.LoadBoard(a["in"])
+    fps = {f.GetReference(): f for f in b.GetFootprints()}
+    clr = MM(float(a.get("clearance", 0.2)))
+    hard = [(p, p.GetEffectiveShape(pcbnew.F_Cu)) for p in b.GetPads() if p.IsOnLayer(pcbnew.F_Cu)]
+    hard += [(t, t.GetEffectiveShape(pcbnew.F_Cu)) for t in b.GetTracks() if t.IsOnLayer(pcbnew.F_Cu)]
+    rects = [tuple(MM(v) for v in r) for r in a.get("keepouts") or []]
+    done = []
+
+    def clear(pts, w, net):
+        for p, q in zip(pts, pts[1:]):
+            sg = pcbnew.SEG(p, q)
+            if any(o.GetNetCode() != net and sh.Collide(sg, w // 2 + clr) for o, sh in hard):
+                return False
+            if any(max(p.x, q.x) > r[0] and min(p.x, q.x) < r[2] and max(p.y, q.y) > r[1] and min(p.y, q.y) < r[3]
+                   for r in rects):
+                return False
+        return True
+
+    for refs in a.get("loops") or []:
+        parts = [fps[r] for r in refs if r in fps and not fps[r].IsFlipped()]
+        ics = [f for f in parts if len({p.GetNumber() for p in f.Pads() if p.GetNumber()}) > 2]
+        for f in parts:
+            pads = list(f.Pads())
+            if len(pads) != 2:
+                continue
+            for c in [p for p in pads if p.GetNetname().lstrip("/") == a["net"].lstrip("/")]:
+                net, s = c.GetNetCode(), c.GetPosition()
+                ends = [q for u in ics for q in u.Pads() if q.GetNetCode() == net and q.IsOnLayer(pcbnew.F_Cu)]
+                near = sorted(((q.GetPosition() - s).EuclideanNorm(), k) for k, q in enumerate(ends))
+                for dist, k in near[:1]:
+                    if dist > MM(STRAP_MAX):
+                        break
+                    e = ends[k].GetPosition()
+                    dx, dy = e.x - s.x, e.y - s.y
+                    m = min(abs(dx), abs(dy))
+                    sx, sy = (1 if dx > 0 else -1), (1 if dy > 0 else -1)
+                    V = pcbnew.VECTOR2I
+                    ways = [[s, V(s.x + sx * m, s.y + sy * m), e], [s, V(e.x - sx * m, e.y - sy * m), e], [s, e]]
+                    hit = next(((w, pts) for w in STRAP_WIDTHS for pts in ways if clear(pts, MM(w), net)), None)
+                    if hit is None:
+                        continue
+                    w, pts = hit
+                    for p, q in zip(pts, pts[1:]):
+                        if p == q:
+                            continue
+                        t = pcbnew.PCB_TRACK(b)
+                        t.SetStart(p); t.SetEnd(q); t.SetWidth(MM(w)); t.SetLayer(pcbnew.F_Cu)
+                        t.SetNetCode(net); t.SetLocked(True)
+                        b.Add(t)
+                    done.append({"cap": f.GetReference(), "to": f"{ends[k].GetParentFootprint().GetReference()}."
+                                 f"{ends[k].GetNumber()}", "mm": round(pcbnew.ToMM(int(dist)), 2), "width": w})
+    b.Save(a["out"])
+    return {"ok": True, "straps": done}
 
 
 def _by_uuid(b, uuid: str):
@@ -1065,7 +1129,7 @@ def heat(a):
     return {"ok": True, "heat": out}
 
 
-OPS = {"stranded": stranded, "heat": heat, "widen": widen, "clean": clean, "trim": trim, "ripup": ripup, "prepare": prepare, "import": do_import, "pour": pour, "lock": lock}
+OPS = {"stranded": stranded, "heat": heat, "widen": widen, "clean": clean, "trim": trim, "loop_straps": loop_straps, "ripup": ripup, "prepare": prepare, "import": do_import, "pour": pour, "lock": lock}
 
 if __name__ == "__main__":
     print(json.dumps(OPS[sys.argv[1]](json.loads(sys.argv[2]))), flush=True)

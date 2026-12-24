@@ -433,6 +433,8 @@ def _route(pcb: Path, out: Path, fab_rules: dict, cd, sp: dict, ko: list, fits: 
     heat = [{"ref": r["part"], "mm2": float(r["copper_mm2"])} for r in sp["rules"]
             if r["type"] == "heat" and r.get("copper_mm2") and not r.get("_invalid")]
     rt = freeroute.route_best(pcb, out, fab_rules, ko, pour_net=pour, widths=widths, pairs=pairs, heat=heat,
+                              loops=[r["parts"] for r in sp["rules"] if r["type"] == "hot_loop"
+                                     and not r.get("_invalid")],
                               critical=critical_nets(cd, sp, fab_rules) if critical_first else None,
                               escalate=freeroute.ESCALATION if deep else ())
     if rt.get("pcb") and Path(rt["pcb"]).exists():

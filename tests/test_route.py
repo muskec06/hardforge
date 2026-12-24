@@ -411,3 +411,44 @@ def test_finish_resolves_board_items_by_uuid():
     t = pcbnew.PCB_TRACK(b)
     b.Add(t)
     assert finish._item(b, t.m_Uuid.AsString()).m_Uuid.AsString() == t.m_Uuid.AsString()
+
+
+def test_loop_strap_joins_capacitor_and_ic_ground(tmp_path):
+    """A switching loop's capacitor gets a locked ground track to the IC's ground pad before routing; another
+    net's pad on every way between them means no strap, not a short."""
+    mm = pcbnew.FromMM
+
+    def board(blocked):
+        b = pcbnew.BOARD()
+        nets = {n: pcbnew.NETINFO_ITEM(b, n) for n in ("GND", "/VIN", "/SW", "/X")}
+        for n in nets.values():
+            b.Add(n)
+
+        def part(ref, pads):
+            f = pcbnew.FOOTPRINT(b)
+            f.SetReference(ref)
+            b.Add(f)
+            for k, (x, y, w, h, net) in enumerate(pads):
+                p = pcbnew.PAD(f)
+                p.SetNumber(str(k + 1))
+                p.SetSize(pcbnew.F_Cu, pcbnew.VECTOR2I(mm(w), mm(h)))
+                p.SetAttribute(pcbnew.PAD_ATTRIB_SMD)
+                p.SetLayerSet(p.SMDMask())
+                p.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
+                f.Add(p)
+                p.SetNet(nets[net])
+        part("U1", [(0, 0, 0.5, 2, "GND"), (1.27, 0, 0.5, 2, "/VIN"), (2.54, 0, 0.5, 2, "/SW")])
+        part("C1", [(-0.3, 3, 0.9, 0.9, "GND"), (1.3, 3, 0.9, 0.9, "/VIN")])
+        if blocked:
+            part("R1", [(-0.2, 1.8, 2, 0.4, "/X"), (-6, 1.8, 0.4, 0.4, "/X")])
+        p = tmp_path / f"b{blocked}.kicad_pcb"
+        b.Save(str(p))
+        return p
+
+    out = tmp_path / "o.kicad_pcb"
+    args = {"out": str(out), "net": "GND", "loops": [["C1", "U1"]]}
+    r = freeroute._ops("loop_straps", **{"in": str(board(False)), **args})
+    assert [(s["cap"], s["to"]) for s in r["straps"]] == [("C1", "U1.1")]
+    tr = list(pcbnew.LoadBoard(str(out)).GetTracks())
+    assert tr and all(t.IsLocked() and t.GetNetname() == "GND" for t in tr)
+    assert freeroute._ops("loop_straps", **{"in": str(board(True)), **args})["straps"] == []

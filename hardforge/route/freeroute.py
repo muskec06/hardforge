@@ -229,7 +229,8 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
           critical: Optional[list[str]] = None, pour_net: str = "GND", passes: Optional[int] = None,
           timeout: int = 240, pour_rounds: int = 3, rip_rounds: int = 2, rip_radius: float = 2.5,
           work: Optional[Path] = None, fanout: bool = True, widths: Optional[dict] = None,
-          pairs: Optional[list[dict]] = None, heat: Optional[list[dict]] = None, crystal: str = "full") -> dict:
+          pairs: Optional[list[dict]] = None, heat: Optional[list[dict]] = None, crystal: str = "full",
+          loops: Optional[list[list[str]]] = None) -> dict:
     """crystal: track-only keep-out under crystals (pcbops.crystal_rects): "full" (far layer + pad gaps),
     "far" (far layer only) or "off"."""
     if not available():
@@ -288,6 +289,13 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
     only_crit = lambda cl: [c for c in cl if not c.startswith("HF_CRIT")]      # noqa: E731
     no_pour = lambda cl: [c for c in cl if c.startswith("HF_POUR")]            # noqa: E731
 
+    straps = []
+    if loops:                 # the switching loops' ground return on the component side, before anything can cut it
+        dst = stage_pcb("loops")
+        straps = _ops("loop_straps", **{"in": str(cur), "out": str(dst), "net": pour_net, "loops": loops,
+                                        "keepouts": keepouts or [], "clearance": float(
+                                            fab.get("netclasses", {}).get("Default", {}).get("clearance", 0.2))})["straps"]
+        cur = dst
     fo = {"fanout_vias": 0, "pads": 0}
     if fanout:                # ground fanout first: a locked via next to every ground SMD pad
         fan = stage_pcb("fanout")
@@ -421,7 +429,7 @@ def route(pcb_in: Path, pcb_out: Path, fab: dict, keepouts: Optional[list] = Non
     return {"ok": not unc and not errors, "seconds": round(time.time() - t0, 1), "stages": stages,
             "fanout": {"vias": fo["fanout_vias"], "pads": fo["pads"]} if fanout else None,
             "router_failed": [st["stage"] for st in stages if st.get("ok") is False],
-            "pour": pour_rep, "gnd_rescue": rescue, "heat": heat_rep, "unconnected": len(unc),
+            "loop_straps": straps, "pour": pour_rep, "gnd_rescue": rescue, "heat": heat_rep, "unconnected": len(unc),
             "unconnected_nets": dict(Counter(_net_of(p[0]) for p in unc)),
             "violations": dict(viol), "errors": len(errors), "pcb": str(pcb_out),
             "current": current and current.get("nets"),
