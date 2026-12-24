@@ -256,7 +256,8 @@ def run(design_path: Path, out_dir: Optional[Path] = None, size: Optional[tuple]
     if do_route:
         if routing.get("pcb") and Path(routing["pcb"]).exists():
             grounds = [n["name"] for n in sp["nets"] if n.get("kind") == "ground"]
-            routing = _finish_open(routing, fab_rules, "GND" if "GND" in grounds or not grounds else grounds[0])
+            routing = _finish_open(routing, fab_rules, "GND" if "GND" in grounds or not grounds else grounds[0],
+                                   avoid=sorted({r["net"] for r in sp["rules"] if r["type"] == "noisy" and r.get("net")}))
         report["routing"] = routing
         report["route_repairs"] = route_repairs
         rt = routing
@@ -477,15 +478,17 @@ def _open_list(d: dict) -> list[dict]:
     return out
 
 
-def _finish_open(rt: dict, fab_rules: dict, pour: str) -> dict:
+def _finish_open(rt: dict, fab_rules: dict, pour: str, avoid: list | None = None) -> dict:
     """The routing left open connections and no copper error: route what the finish step can (each kept only
-    if KiCad DRC agrees), then list what is still open so the user can close it in KiCad."""
+    if KiCad DRC agrees; around, not under, the switch nodes `avoid`), then list what is still open so the user
+    can close it in KiCad."""
     from collections import Counter
 
     from hardforge.route import finish, freeroute
     pcb = Path(rt["pcb"])
     if rt.get("unconnected") and not rt.get("errors"):
-        fin = finish.finish(pcb, pcb.with_name(pcb.stem + ".finish.kicad_pcb"), fab_rules, pour_net=pour)
+        fin = finish.finish(pcb, pcb.with_name(pcb.stem + ".finish.kicad_pcb"), fab_rules, pour_net=pour,
+                            avoid=avoid)
         rt = {**rt, "finish": {k: fin[k] for k in ("open_before", "open_after", "kept")}}
         if fin["kept"]:
             import shutil

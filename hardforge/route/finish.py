@@ -26,6 +26,8 @@ PITCH = 0.05         # mm grid (0.1 loses the ~0.14 mm free lane between tracks 
 MARGIN = 0.01        # mm on top of clearance + half width
 VIA_COST = 25.0      # in grid steps
 RIP_MM = (1.5, 2.5, 3.5) # local rip-up radii around a boxed-in end
+AVOID_COST = 10.0    # times the step cost: under a switch node (its ground return would be cut)
+AVOID_MM = 0.5       # around that copper
 WINDOW = 8.0         # mm around the ends that a search may use
 NEGOTIATE_ROUNDS = 30
 
@@ -138,6 +140,27 @@ class _Grid:
                               (ex1 - self.x0) / PITCH, (ey1 - self.y0) / PITCH), fill=1)
         t = np.stack([np.array(t_imgs[lay], dtype=bool) for lay in self.layers])
         return t, np.array(v_img, dtype=bool)
+
+    def avoid_cost(self, names):
+        """Extra cost for a track that would run under or over the copper of these nets (switch nodes): it cuts
+        the ground beneath them. None when the board has no such net. A detour is taken when there is one; with
+        none the connection is still made."""
+        import numpy as np
+        from PIL import ImageDraw
+        want = {v for n in names or [] for v in (n.lstrip("/"), n.lstrip("/").replace("/", "_"))}
+        items = [it for it in self.pads + list(self.b.GetTracks()) if it.GetNetname().lstrip("/") in want]
+        if not items:
+            return None
+        out = np.zeros((len(self.layers), self.ny, self.nx))
+        for k, lay in enumerate(self.layers):
+            im = self.img()
+            dr = ImageDraw.Draw(im)
+            for it in items:
+                for o in self.stack:
+                    if o != lay and it.IsOnLayer(o):
+                        self.draw_poly(dr, self.grown(it, o, AVOID_MM + self.width / 2))
+            out[k][np.array(im, dtype=bool)] = AVOID_COST
+        return out
 
     def own_pads(self, net):
         """The net's own pad copper, shrunk by half a track width: free for its tracks (at a fine pitch the
@@ -321,7 +344,8 @@ def _route_one(a: dict) -> dict:
     src, dst = G.cells_of([ia], blocked), G.cells_of([ib], blocked)
     if not src or not dst:
         return {"ok": False, "why": "an end has no free grid cell"}
-    path, expanded = G.astar(blocked, vblock, src, dst)
+    cost = G.avoid_cost(a.get("avoid"))
+    path, expanded = G.astar(blocked, vblock, src, dst, cost=cost, vcost=cost)
     if path is None:
         return {"ok": False, "why": "no path", "expanded": expanded}
     n_tr, n_via, length = G.add(path, net)
@@ -481,10 +505,11 @@ def _negotiate(a: dict) -> dict:
 
 
 def finish(pcb_in, pcb_out, fab: dict | None = None, pour_net: str = "GND", max_conn: int = 6,
-           negotiate: bool = False) -> dict:
+           negotiate: bool = False, avoid: list | None = None) -> dict:
     """Route the open connections of a routed board one by one; each kept only if KiCad DRC agrees (fewer open
     connections, no new error). Writes pcb_out (a copy of pcb_in when nothing was kept).
 
+    avoid: nets (switch nodes) a new track should not run under.
     negotiate: when an end is boxed in, also try the negotiated local reroute. Off by default: on the gateway
     example (4–11 nets ripped within 1–3.5 mm of the MCU pin, 30 rounds) it never converged — the MCU's
     surroundings are at capacity. Single mode alone: 45 routed boards, open 90 → 81, no DRC error added."""
@@ -505,7 +530,7 @@ def finish(pcb_in, pcb_out, fab: dict | None = None, pour_net: str = "GND", max_
     base = {"width": float(nc.get("track_width", 0.2)), "clearance": float(nc.get("clearance", 0.2)),
             "via": float(nc.get("via_diameter", 0.6)), "drill": float(nc.get("via_drill", 0.3)),
             "edge": float(rules.get("min_copper_edge_clearance", 0.3)),
-            "hole_to_hole": float(rules.get("min_hole_to_hole", 0.5)), "pour_net": pour_net}
+            "hole_to_hole": float(rules.get("min_hole_to_hole", 0.5)), "pour_net": pour_net, "avoid": avoid or []}
     pcb_in, pcb_out = Path(pcb_in), Path(pcb_out)
     work = pcb_out.parent / "finish_work"
     work.mkdir(parents=True, exist_ok=True)

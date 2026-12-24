@@ -43,3 +43,44 @@ def test_finish_packages_are_installed_and_a_missing_one_is_loud(monkeypatch, tm
     monkeypatch.setitem(sys.modules, "numpy", None)
     with pytest.raises(ImportError):
         finish.finish(tmp_path / "a.kicad_pcb", tmp_path / "b.kicad_pcb")
+
+
+def test_a_new_track_goes_around_the_switch_node(tmp_path):
+    """A closed connection may not cut the ground under a switch node when there is a way around it."""
+    import pytest
+    pcbnew = pytest.importorskip("pcbnew")
+    from hardforge.route import finish
+    mm = pcbnew.FromMM
+    b = pcbnew.BOARD()
+    nets = {n: pcbnew.NETINFO_ITEM(b, n) for n in ("/A", "/buck_SW")}
+    for n in nets.values():
+        b.Add(n)
+    for p, q in (((0, 0), (20, 0)), ((20, 0), (20, 20)), ((20, 20), (0, 20)), ((0, 20), (0, 0))):
+        e = pcbnew.PCB_SHAPE(b, pcbnew.SHAPE_T_SEGMENT)
+        e.SetStart(pcbnew.VECTOR2I(mm(p[0]), mm(p[1])))
+        e.SetEnd(pcbnew.VECTOR2I(mm(q[0]), mm(q[1])))
+        e.SetLayer(pcbnew.Edge_Cuts)
+        b.Add(e)
+
+    def track(layer, net, x0, y0, x1, y1):
+        t = pcbnew.PCB_TRACK(b)
+        t.SetStart(pcbnew.VECTOR2I(mm(x0), mm(y0)))
+        t.SetEnd(pcbnew.VECTOR2I(mm(x1), mm(y1)))
+        t.SetWidth(mm(0.2))
+        t.SetLayer(layer)
+        b.Add(t)
+        t.SetNet(nets[net])
+        return str(t.m_Uuid.AsString())
+    ends = [track(pcbnew.B_Cu, "/A", x, 10, x + 0.5, 10) for x in (6, 13.5)]
+    track(pcbnew.F_Cu, "/buck_SW", 10, 8, 10, 12)
+    src = tmp_path / "a.kicad_pcb"
+    b.Save(str(src))
+
+    def crosses(avoid):
+        out = tmp_path / "b.kicad_pcb"
+        r = finish._route_one({"in": str(src), "out": str(out), "a": ends[0], "b": ends[1], "avoid": avoid})
+        assert r["ok"], r
+        sw = pcbnew.SEG(pcbnew.VECTOR2I(mm(10), mm(8)), pcbnew.VECTOR2I(mm(10), mm(12)))
+        return any(t.GetNetname() == "/A" and t.GetEffectiveShape(t.GetLayer()).Collide(sw, mm(0.3))
+                   for t in pcbnew.LoadBoard(str(out)).GetTracks() if t.Type() == pcbnew.PCB_TRACE_T)
+    assert crosses([]) and not crosses(["buck/SW"])
