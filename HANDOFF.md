@@ -652,3 +652,10 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   `_clean` silemiyordu ama ucu bağlantıyı geçip boşta kalıyordu. Yeni `pcbops trim` ucu son bağlantıya kadar keser; yalnızca bitmiş kartta ve finish'ten sonra
   çalışır (rotayı yönlendirmez, bench alınmadı). Kayıtlı boşta uçlu 10 kart dosyasının 10'unda uç gitti, açık/hata artmadı. Gateway: 4 açık (sınır 3) koşu değişkenliği;
   test BM1 gibi sınırı aşan koşuyu bir kez yineler, sınır 3 kaldı (art arda iki kötü koşu yine düşer).
+- **Buck giriş döngüsü (24 Ara):** kurallar kondansatörün yalnız VIN pedini yakın tutuyordu; GND dönüşü 4,7–8,5 mm'ydi ya da üst katmanda kopuktu. Üç parça:
+  (1) `Placer.tighten_loops`: seçilen yerleşimde yalnız döngü kondansatörleri (gerekirse aynı bloğun 2 pedli parçaları) oynar; iki ped birden sayılır.
+  Aynı terim tavlama maliyetindeyken kart kaydı: gateway 6 açık, HPWL +%13 → alınmadı. (2) `pcbops loop_straps`: rotadan önce kondansatör↔IC GND arasına
+  kilitli iz (≤3 mm; besleme izi araya giremez). (3) finish adımı kritik ağların (`emc.critical_nets`) altından geçmez, başka yol yoksa geçer: motor_driver'da
+  +3V3'ü buck_SW altından geçirip toprağı kesiyordu. Blok kuralındaki net adı yerel ("SW"), kartta "buck_SW": emc.critical_nets ikisini de verir.
+  Ölçüm: en yakın kondansatörün GND yolu 6 kartta 2,1–2,7 mm. BM1 aynı bench, 3'er koşu: main 0,67 açık/EMC 12,7 → 0,33/14. motor_driver 2 koşu 0/0, 5/5.
+  Kalan: imu_powerpath'te VSYS kondansatörünün besleme tarafı bazı koşularda ~13 mm dolanıyor; büyük kondansatörün dönüşü sınırlanmıyor.

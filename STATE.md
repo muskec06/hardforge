@@ -1,7 +1,7 @@
-# STATE — HardForge (2026-12-22)
+# STATE — HardForge (2026-12-24)
 ## Son yapılanlar (ayrıntı HANDOFF.md "3 Ara (devam)", "22 Ara")
-- 22 Ara gözden geçirme: Mimar sohbetine aylık kota (20/300/3000), sunucu geneli günlük Mimar tavanı (HF_ARCHITECT_DAILY=500), vekil arkasında Secure çerez, bozuk istek 400. Yavaş testler yeşil.
-- Tanıtım v4–v6 (docs/media/promo), docs/KURULUM.md. Lisans: tüm hakları saklı, depo geçici public (CI için).
+- 22 Ara gözden geçirme: Mimar sohbetine aylık kota (20/300/3000), sunucu geneli günlük Mimar tavanı (HF_ARCHITECT_DAILY=500), vekil arkasında Secure çerez, bozuk istek 400. Yavaş testler yeşil. Tanıtım v4–v6 (docs/media/promo), docs/KURULUM.md. Lisans: tüm hakları saklı, depo geçici public (CI için).
+- 24 Ara: buck giriş döngüsü: kondansatörün GND tarafı da yakın (tighten_loops), rotadan önce sabit GND izi (loop_straps), finish kritik hatların altından geçmiyor. İz kuyrukları kesiliyor (trim). Sunucu betiği `deploy/server.sh` hazır, gerçek sunucuda denenmedi.
 - 23 Ara: LCSC: 8 örnek 106/106, tüm bloklar dahil 159 satırın 152'si dolu (stokta olmayan 7: test_library_core NOT_STOCKED) (library/lcsc.csv; ped çizimleri EasyEDA ile karşılaştırıldı). STM32G431KBT6 → K8T6 (64 KB flash, aynı pinler; kullanıcı onayladı).
 - Katalog hatası düzeltildi: röle bobini kontak pedlerine bağlıydı; PC817 kodu delikli kılıftı. Adsız sembol pinleri artık `pins_source` ister (libcheck). Docker imajında numpy eksikti, finish adımı boşa dönüyordu: düzeltildi. CPL açı/konum artık parça başına (library/jlc_placement.csv); thermostat dosyaları kullanıcıda, JLCPCB önizlemesi bekleniyor.
 - Rakip raporu (docs/reports/2026-12-03-rakip-degerlendirme.md) önerileri 1–6 bitti: MCP'de Mimar araçları (Claude Code'dan tasarım) · /library açık blok kataloğu · açık kalan kartta 2. rota ·

@@ -418,7 +418,7 @@ def test_loop_strap_joins_capacitor_and_ic_ground(tmp_path):
     net's pad on every way between them means no strap, not a short."""
     mm = pcbnew.FromMM
 
-    def board(blocked):
+    def board(blocked, y=2.8):
         b = pcbnew.BOARD()
         nets = {n: pcbnew.NETINFO_ITEM(b, n) for n in ("GND", "/VIN", "/SW", "/X")}
         for n in nets.values():
@@ -438,7 +438,7 @@ def test_loop_strap_joins_capacitor_and_ic_ground(tmp_path):
                 f.Add(p)
                 p.SetNet(nets[net])
         part("U1", [(0, 0, 0.5, 2, "GND"), (1.27, 0, 0.5, 2, "/VIN"), (2.54, 0, 0.5, 2, "/SW")])
-        part("C1", [(-0.3, 3, 0.9, 0.9, "GND"), (1.3, 3, 0.9, 0.9, "/VIN")])
+        part("C1", [(-0.3, y, 0.9, 0.9, "GND"), (1.3, y, 0.9, 0.9, "/VIN")])
         if blocked:
             part("R1", [(-0.2, 1.8, 2, 0.4, "/X"), (-6, 1.8, 0.4, 0.4, "/X")])
         p = tmp_path / f"b{blocked}.kicad_pcb"
@@ -452,3 +452,5 @@ def test_loop_strap_joins_capacitor_and_ic_ground(tmp_path):
     tr = list(pcbnew.LoadBoard(str(out)).GetTracks())
     assert tr and all(t.IsLocked() and t.GetNetname() == "GND" for t in tr)
     assert freeroute._ops("loop_straps", **{"in": str(board(True)), **args})["straps"] == []
+    # a capacitor further than STRAP_MAX gets none: a long strap took another net's way out (motor_driver)
+    assert freeroute._ops("loop_straps", **{"in": str(board(False, pcbops.STRAP_MAX + 0.2)), **args})["straps"] == []

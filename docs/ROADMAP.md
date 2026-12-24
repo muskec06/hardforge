@@ -145,7 +145,7 @@ boyun sayılır. Datalogger 4 A Hall yolu: dar 7 mm → yalnız boyun; +24V 18.7
 turuyla çözülü; kristal (sabit iz + facing yerleşim), tvs_local, rota tamamlama adımı ve açık bağlantıların kullanıcıya
 gösterilmesi eklendi; regresyon ölçümü `hardforge bench` (temel: gateway 1, datalogger 3, BM1 0.5 açık). Karar: kalan 1–3
 açık bağlantı (MCU pin çıkışı kapasite sınırı; 7 deneme HANDOFF'ta) kullanıcı tarafından KiCad'de tamamlanır; EMC olduğu
-gibi kalır. Kalan M3: buck döngüsü rota kalitesi, HS çift menderesi, yerleşimin katman sayısına göre sıkılığı, doğrulanmış
+gibi kalır. Buck giriş döngüsü 24 Ara'da kısaltıldı (HANDOFF). Kalan M3: HS çift menderesi, yerleşimin katman sayısına göre sıkılığı, doğrulanmış
 LCSC verisi; JLCPCB'ye gerçek yükleme testi (kullanıcı).
 
 ## M4 — Ürün
