@@ -663,3 +663,6 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   switch pini↔bobin doğrusunu kapatmasın" cezası: yerleşim değişmedi (bobin IC'nin altında, pinler yanda). Çözüm TPS63001 bloğuna özel yerleşim şablonu ister.
 - CI: gece koşusu ayrı eşzamanlılık grubunda (main'e push onu iptal ediyordu, 24 Ara 08:53) ve commit zaten tam koşudan yeşil geçtiyse atlanır (75 dk/gece;
   depo private olunca Actions dakikası sınırlı). Push koşusu yalnız hızlı testleri çalıştırır; tam koşu gerekiyorsa workflow_dispatch.
+- Bench (25 Ara, 12bff43, boş makine, 2'şer koşu): gateway 3/3, datalogger 2/2, BM1 0/1, DRC 0, EMC 11/8/12 → gateway ve datalogger "same", BM1 yalnız EMC 13→12
+  (aynı yerleşimde koşular 12–15 arası). Temel DEĞİŞTİRİLMEDİ: yenisi açık bağlantı sınırını gevşetirdi (gateway 2.5→3, datalogger 1.5→2). Önceki yanlış "worse"
+  uyarılarının süre kısmı ölçümü başka işlerle aynı anda çalıştırmaktandı: bench'i tek başına çalıştır.
