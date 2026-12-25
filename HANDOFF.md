@@ -659,3 +659,7 @@ OTURUM 29 Kasım (facing kuralı ölçümü):
   +3V3'ü buck_SW altından geçirip toprağı kesiyordu. Blok kuralındaki net adı yerel ("SW"), kartta "buck_SW": emc.critical_nets ikisini de verir.
   Ölçüm: en yakın kondansatörün GND yolu 6 kartta 2,1–2,7 mm. BM1 aynı bench, 3'er koşu: main 0,67 açık/EMC 12,7 → 0,33/14. motor_driver 2 koşu 0/0, 5/5.
   Kalan: imu_powerpath'te VSYS kondansatörünün besleme tarafı bazı koşularda ~13 mm dolanıyor; büyük kondansatörün dönüşü sınırlanmıyor.
+- Denendi, alınmadı (24 Ara, imu_powerpath VSYS): (a) besleme pedine de sabit iz: L2'ye 2 via, tek koşu >10 dk (main ~5 dk); (b) sıkılaştırmada "kondansatör
+  switch pini↔bobin doğrusunu kapatmasın" cezası: yerleşim değişmedi (bobin IC'nin altında, pinler yanda). Çözüm TPS63001 bloğuna özel yerleşim şablonu ister.
+- CI: gece koşusu ayrı eşzamanlılık grubunda (main'e push onu iptal ediyordu, 24 Ara 08:53) ve commit zaten tam koşudan yeşil geçtiyse atlanır (75 dk/gece;
+  depo private olunca Actions dakikası sınırlı). Push koşusu yalnız hızlı testleri çalıştırır; tam koşu gerekiyorsa workflow_dispatch.

@@ -10,9 +10,10 @@ on:
 
 permissions:
   contents: read
+  actions: read                   # nightly: has this commit passed the full tests already?
 
-concurrency:
-  group: ci-${{ github.ref }}
+concurrency:                      # the nightly run has its own group: a push to main must not cancel it
+  group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'change' }}
   cancel-in-progress: true
 
 jobs:
@@ -20,9 +21,22 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
+      - name: Nightly only for a commit whose full tests have not passed yet
+        id: seen
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&status=success&per_page=100" \
+              --jq '[.workflow_runs[] | select(.event == "schedule" or .event == "workflow_dispatch")] | length' || echo 0)
+          echo "full runs passed on $GITHUB_SHA: $n"
+          if [ "$n" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.seen.outputs.skip != 'true'
       - uses: docker/setup-buildx-action@v3
+        if: steps.seen.outputs.skip != 'true'
       - name: Build test image (KiCad 10, Freerouting, no 3D models)
+        if: steps.seen.outputs.skip != 'true'
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -38,9 +52,10 @@ jobs:
         if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         run: docker run --rm hardforge:test python3 -m pytest -q -m "not slow"
       - name: Tests (all, including routing)
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.seen.outputs.skip != 'true'
         run: docker run --rm hardforge:test python3 -m pytest -q
       - name: Service smoke test
+        if: steps.seen.outputs.skip != 'true'
         run: |
           docker run -d --name hf -p 8080:8080 hardforge:test hardforge serve --root /data --host 0.0.0.0 --port 8080
           for i in $(seq 30); do curl -fs localhost:8080/api/health && break; sleep 2; done
